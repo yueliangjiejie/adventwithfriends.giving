@@ -1,6 +1,13 @@
 const giftColors = ['gold','blue','green','plum','cranberry'];
+// Five illustrations cycling every five doors read as a repeating template, and five colours at
+// once read as a jumble. The shapes stay (24 doors still look like 24 different parcels); the
+// colour is pulled back to two families, and doors 6/12/18/24 are gold so the last door lands as
+// the end of the countdown instead of looking like door 23.
+const goldDoors = new Set([6, 12, 18, 24]);
+const cranberryDoors = new Set([1, 3, 5, 8, 10, 13, 15, 17, 20, 22]);
 let boardPreviewStyle = 'classic';
 function giftVariant(number) { return giftColors[(number - 1 + Math.floor((number - 1)/6)) % giftColors.length]; }
+function giftTone(number) { return goldDoors.has(number) ? 'gold' : cranberryDoors.has(number) ? 'cran' : 'emer'; }
 function renderGift(number, {preview=false, door=null}={}) {
   const opened = !preview && calendar?.owner && calendar.opened.includes(number);
   const filled = Boolean(door?.filled);
@@ -10,7 +17,11 @@ function renderGift(number, {preview=false, door=null}={}) {
   // The 6px caption inside the gift was unreadable and is gone; the native title carries the
   // author on hover and on a long press, which is the only place a phone can show it.
   const hint = preview ? 'Tap to peek inside a sample gift' : filled ? (mine ? `Door ${number} — your note` : `Door ${number} — a note from ${authorName}`) : `Door ${number} — empty, tap to leave a note`;
-  return `<button class="door-button festive-gift gift-${giftVariant(number)} ${filled?'has-note':''} ${opened?'is-opened':''} ${mine?'is-mine':''}" ${preview?`data-preview-door="${number}"`:`data-door="${number}"`} aria-label="${escapeHTML(description)}" title="${escapeHTML(hint)}"><img class="gift-art" src="/art/gifts/${giftVariant(number)}.webp" alt="" width="256" height="256" decoding="async"><span class="gift-tag"><small>DEC</small>${number}</span>${filled?`<span class="gift-note-seal" aria-label="${mine?'Your note':'Note inside'}">${opened?uiIcon('check'):renderSticker(door.sticker)}</span>`:''}</button>`;
+  const tone = giftTone(number);
+  // The four milestone doors use the gold parcel outright. A gold ring around a blue box still
+  // reads as a blue box, and door 24 has to look like the end of the countdown.
+  const variant = tone === 'gold' ? 'gold' : giftVariant(number);
+  return `<button class="door-button festive-gift gift-${variant} tone-${tone} ${filled?'has-note':''} ${opened?'is-opened':''} ${mine?'is-mine':''}" ${preview?`data-preview-door="${number}"`:`data-door="${number}"`} aria-label="${escapeHTML(description)}" title="${escapeHTML(hint)}"><img class="gift-art" src="/art/gifts/${variant}.webp" alt="" width="256" height="256" decoding="async"><span class="gift-veil" aria-hidden="true"></span><span class="gift-tag"><small>DEC</small>${number}</span>${filled?`<span class="gift-note-seal" aria-label="${mine?'Your note':'Note inside'}">${opened?uiIcon('check'):renderSticker(door.sticker)}</span>`:''}</button>`;
 }
 function boutiqueCard() {
   return `<section class="boutique-card" aria-label="Gift boutique"><div class="boutique-art" aria-hidden="true"><span>✦</span></div><div class="boutique-copy"><p class="eyebrow">THE GIFT BOUTIQUE</p><h3>A little extra sparkle.</h3><p>Velvet wrapping. Gilded details.<br>A style made for someone special.</p><button class="boutique-button" data-boutique>Preview the collection <span>↗</span></button><small>$7.99 / calendar · planned · preview only</small><a class="boutique-pricing-link" href="/pricing" data-pricing-link>Pricing &amp; what’s included →</a></div></section>`;
