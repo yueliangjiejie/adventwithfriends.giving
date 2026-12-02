@@ -1,4 +1,16 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy & help — Advent Friends</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#123b32" />
+    <title>Privacy Notice | Advent Friends</title>
+    <meta name="description" content="What Advent Friends stores, who can read a note, what anonymous means, how long data stays, and how a parent can ask us to delete it." />
+    <link rel="canonical" href="https://adventwithfriends.giving/privacy.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Privacy Notice | Advent Friends" />
+    <meta property="og:description" content="What Advent Friends stores, who can read a note, and how to have data deleted." />
+    <meta property="og:url" content="https://adventwithfriends.giving/privacy.html" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261203-gift1" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261203-gift1" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261203-gift1" />
@@ -7,4 +19,341 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261203-gift1" />
     <link rel="manifest" href="/site.webmanifest?v=20261203-brand2" />
     <meta name="apple-mobile-web-app-title" content="Advent Friends" />
-<link rel="stylesheet" href="/styles.css"><body><main class="page-shell" style="max-width:720px;padding:40px 0"><a class="privacy-brand" href="/"><img src="/favicon-96.png?v=20261203-gift1" width="28" height="28" alt=""> Advent Friends</a><h1>Privacy & a little help</h1><p>Advent Friends saves your calendar name, theme, time zone, notes, optional promises, two-person confirmations, keepsake badges, Christmas wishes and reactions in its database so your friends can take part.</p><h2>Who can read a note?</h2><p>The maker can read a note when its day arrives. The browser that wrote it can reread it at any time. Other visitors can see the filled door, sticker and signature, but never the message or promise. Anonymous notes appear as “A friend”. Anyone with the calendar link can visit it, so share it thoughtfully.</p><h2>Your saved keys</h2><p>We store a random identity in your browser to recognize your calendars and notes. There is no sign-up. Clearing browser data or switching browsers can lose access. A recovery password, if you set one, lets you open your calendar as its maker on another device. We cannot recover a forgotten password.</p><h2>Removing a calendar</h2><p>The maker can choose “Delete this calendar” below their calendar. This deletes its notes, reactions and progress from the app. Images you have downloaded or shared remain wherever you saved them.</p><h2>Reports and abuse prevention</h2><p>You can report a note from its reading screen. Reports are saved for review; reporting does not immediately remove a note. The maker can delete the whole calendar. For short-term request limits, the app stores a one-way hash derived from the connecting IP address; those counters expire from active use after a few minutes.</p><h2>Sharing and posters</h2><p>Calendar links are public. Keep owner keys and recovery passwords private. The keepsake poster contains the calendar name and progress, without message text, promises or friends’ signatures. Your browser creates the poster locally. Promise confirmations are visible to the calendar maker and the note writer; anonymous signatures stay anonymous. Christmas wishes and badge progress are saved with the calendar.</p><h2>Paid extras, when sales open</h2><p>Optional purchases use a Waffo-hosted checkout. Card details are entered with Waffo, not stored in this app. The app keeps order references, amount, currency, payment status and the decoration granted to the calendar. Calendar deletion removes its notes and decorations; minimal order references may remain for purchase and refund reconciliation. Payment confirmation is checked on the server.</p><h2>Site services</h2><p>The site uses Cloudflare to serve pages and store calendar data. Browser fonts may be requested from Google Fonts; system fonts are used if unavailable. This version does not add advertising or analytics scripts.</p><p><a href="/THIRD_PARTY_NOTICES.md">Open-source credits</a></p></main></body></html>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" />
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      /* Page-scoped only. Every value below comes from the site's existing scale. */
+      .legal-wrap {
+        width: min(760px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+      .legal-header {
+        padding: 30px 0 0;
+      }
+      .legal-header .privacy-brand {
+        font-size: 16px;
+        color: var(--forest);
+      }
+      .legal-card {
+        margin: 22px 0 0;
+        padding: clamp(24px, 5vw, 48px);
+        background: var(--cream);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: 0 26px 50px -42px rgba(18, 59, 50, 0.7);
+        overflow-wrap: break-word;
+      }
+      .legal-card h1 {
+        margin: 0 0 10px;
+        font-family: var(--serif);
+        font-size: clamp(28px, 4.4vw, 38px);
+        line-height: 1.12;
+        letter-spacing: -0.01em;
+        color: var(--forest);
+      }
+      .legal-meta {
+        margin: 0;
+        font-size: var(--fs-label);
+        line-height: var(--lh-label);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: #8a6543;
+      }
+      .legal-card h2 {
+        margin: 34px 0 10px;
+        font-family: var(--serif);
+        font-size: 21px;
+        line-height: 1.24;
+        color: var(--forest);
+      }
+      .legal-card p,
+      .legal-card li {
+        font-size: var(--fs-body);
+        line-height: 1.66;
+        color: var(--ink);
+      }
+      .legal-card p {
+        margin: 0 0 14px;
+      }
+      .legal-card ul {
+        margin: 0 0 16px;
+        padding-left: 20px;
+      }
+      .legal-card li {
+        margin: 0 0 8px;
+      }
+      .legal-card li:last-child {
+        margin-bottom: 0;
+      }
+      .legal-card a {
+        color: var(--red-dark);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-thickness: 1px;
+      }
+      .legal-card a:hover {
+        color: var(--forest);
+      }
+      .legal-lead {
+        margin: 16px 0 0;
+        font-size: var(--fs-body);
+        line-height: 1.66;
+      }
+      .legal-summary {
+        margin: 22px 0 4px;
+        padding: 16px 20px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .legal-summary h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      .legal-summary ul {
+        margin: 0;
+      }
+      .legal-card p.legal-note {
+        font-size: var(--fs-body-s);
+        line-height: var(--lh-body-s);
+        color: #4a5a50;
+      }
+      .legal-footer {
+        flex-wrap: wrap;
+        gap: 6px 18px;
+      }
+      .legal-footer a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .legal-meta .meta-separator {
+        display: inline;
+      }
+      @media (max-width: 520px) {
+        .legal-meta span {
+          display: block;
+        }
+        .legal-meta .meta-separator {
+          display: none;
+        }
+      }
+      @media (max-width: 480px) {
+        .legal-wrap {
+          width: calc(100% - 32px);
+        }
+        .legal-card {
+          border-radius: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="legal-wrap">
+      <header class="legal-header">
+        <a class="privacy-brand" href="/"><img src="/favicon-96.png?v=20261203-gift1" width="28" height="28" alt="" /> Advent Friends</a>
+      </header>
+    </div>
+
+    <main class="legal-wrap">
+      <article class="legal-card">
+        <h1>Privacy notice</h1>
+        <p class="legal-meta">
+          <span>Effective December 3, 2026</span><span class="meta-separator"> &middot; </span><span>Advent Friends</span>
+        </p>
+        <p class="legal-lead">
+          Advent Friends is a free advent calendar that your friends fill with notes, one door at a time. This page
+          explains what the site stores, who is able to read it, and what we have chosen not to do. It is short enough to
+          read in one sitting, and specific enough to be checked against the site itself.
+        </p>
+
+        <section class="legal-summary" aria-labelledby="short-version">
+          <h2 id="short-version">The short version</h2>
+          <ul>
+            <li>We store the words people put into a calendar, plus the details needed to show those words to the right people.</li>
+            <li>There are no accounts. Your calendar belongs to the browser you made it in.</li>
+            <li>Nothing expires on its own. A calendar stays until its maker deletes it.</li>
+            <li>We do not sell or share your personal information.</li>
+          </ul>
+        </section>
+
+        <h2>Who runs Advent Friends</h2>
+        <p>
+          Advent Friends is an independent product, run by one person rather than a company. There is no support
+          department between you and that person, which is why every request on this page ends at the same address:
+          <a href="mailto:hello@adventwithfriends.giving">hello@adventwithfriends.giving</a>. A request sent there can
+          actually be acted on, including deletion.
+        </p>
+        <p>
+          The service is offered to people in the United States, and this notice describes that setup. Visitors from
+          other countries are welcome, but nothing here is written to satisfy another jurisdiction’s rules, and we would
+          rather say that plainly than claim protections we do not operate.
+        </p>
+
+        <h2>What the site stores</h2>
+        <p>Anything typed into a calendar is saved on our server, because that is what allows other people to see it:</p>
+        <ul>
+          <li>The calendar name, theme, Christmas year and time zone.</li>
+          <li>Notes left behind each door, up to 200 characters, plus any promise attached to a note.</li>
+          <li>The first name a note writer chooses to give, or nothing at all if they mark the note anonymous.</li>
+          <li>Stickers, reactions, Christmas wishes, promise confirmations and badge progress.</li>
+          <li>Reports that a note breaks the rules, and the order reference if a decoration was bought.</li>
+        </ul>
+        <p>
+          Recovery passwords are stored only as a slow one-way hash. We cannot read one back or regenerate it, so a forgotten
+          password stays forgotten.
+        </p>
+
+        <h2>Who can read a note</h2>
+        <p>
+          The maker of a calendar reads a note when its door opens. The browser that wrote a note can reread it at any
+          time. Everyone else holding the link sees a filled door, the sticker and the signature, but never the message
+          or the promise inside it. A note marked anonymous shows up as “A friend” to every visitor, including the maker.
+        </p>
+        <p>
+          Anyone with a calendar link can open that calendar. Links are not secret, so hand them out the way you would
+          hand out a party invitation, and keep a recovery password out of any thread you share the link in.
+        </p>
+
+        <h2>What “anonymous” actually means</h2>
+        <p>
+          Anonymous hides your name and your signature from other visitors. It does not mean the request arrives with no
+          technical trace at all.
+        </p>
+        <p>
+          To limit abuse, our server derives a one-way SHA-256 hash from the connecting IP address; the address itself
+          is never written to the database, and the hash cannot be turned back into an address. Those counters are
+          deleted after roughly two minutes. They exist to stop one person flooding a calendar, not to build a picture
+          of who visits the site.
+        </p>
+
+        <h2>What your browser keeps</h2>
+        <p>
+          The first time you open a calendar, your browser generates a long random identifier and stores it locally. That
+          identifier is how the server recognizes your calendar as yours and your notes as yours. We do not set cookies
+          anywhere on the site.
+        </p>
+        <p>
+          Because ownership lives in the browser and nowhere else, clearing site data, switching browsers or using a
+          private window loses it: the calendar still exists for everyone else, but it can no longer be proven yours. If
+          a browser blocks local storage entirely, the identifier is held in memory for the current page and disappears
+          when you reload. A recovery password, set at creation, is the only way back in from another device.
+        </p>
+
+        <h2>How long data stays</h2>
+        <p>
+          Calendars, notes, wishes, reactions and badges are kept indefinitely. Nothing is archived, aged out or cleared
+          when the year turns, so a calendar made for this Christmas still opens next Christmas with every note intact.
+        </p>
+        <p>
+          Data leaves for one of two reasons: the maker deletes the calendar, or someone writes to the address above and
+          we delete it by hand.
+        </p>
+
+        <h2>Deleting a calendar</h2>
+        <p>
+          The maker can choose “Delete this calendar” beneath the calendar itself. That removes its notes, reactions,
+          wishes, badges and progress from the service at once, with no waiting period and no email confirmation, since
+          we hold no email address to confirm anything to.
+        </p>
+        <p>
+          Two things survive a deletion, and both are worth knowing. Images, posters and screenshots you downloaded stay
+          wherever you saved or shared them. And the order reference for a purchased decoration is kept, without note
+          content, so a purchase or a refund can still be reconciled.
+        </p>
+        <p class="legal-note">
+          If the delete control cannot be reached, write to
+          <a href="mailto:hello@adventwithfriends.giving">hello@adventwithfriends.giving</a> with the calendar link in
+          the message. If a specific note is the problem, report it from its reading screen as well; a report is kept for
+          review, and on its own it does not remove the note.
+        </p>
+
+        <h2>Children and the family setting</h2>
+        <p>
+          Advent Friends is a family product. It is used by parents, by friends, and often by children opening doors with
+          an adult nearby, so it was built to ask for as little as possible from everyone.
+        </p>
+        <p>
+          There are no accounts, no email addresses, no profiles, no friend lists, no photo uploads and no address book.
+          The time zone is read from the browser so doors open on the right hour, and it is the only location-like
+          detail the site holds. What a child can add is a short note, a first name if they choose one, and a sticker.
+        </p>
+        <p>
+          We do not knowingly collect personal information from children under 13. The site never asks for an age, a birthday
+          or an email address, so nothing is verified at the door; what keeps collection small is the shape of the form
+          itself, which asks for a short note, an optional first name and a sticker. When we learn that a note contains
+          personal information from a child under 13, we delete the note. A parent or
+          guardian can ask us to remove a child’s note, or an entire calendar, by writing to
+          <a href="mailto:hello@adventwithfriends.giving">hello@adventwithfriends.giving</a> from any address they can
+          check. Include the calendar link if you have it. No account is needed, because no account exists, and no proof
+          of identity beyond the request itself is required.
+        </p>
+        <p>
+          The Children’s Online Privacy Protection Act (COPPA), which covers children under 13 in the United States, is
+          the standard these practices are built to meet: no collection that is not needed, no advertising, and a
+          deletion path a parent can use without an account.
+        </p>
+        <p>
+          Nothing on this site is used to advertise to children, and there is no advertising anywhere on the site to
+          target them with.
+        </p>
+
+        <h2>What we do not do</h2>
+        <p>We do not sell or share your personal information.</p>
+        <p>
+          There is no third-party analytics, no advertising network, no social pixel and no cross-site tracking on this
+          site, so there is no analytics banner to dismiss and no preference to set. We do not send marketing email,
+          because we never collect an address to send it to.
+        </p>
+
+        <h2>The services that make the site run</h2>
+        <p>Three providers sit behind the site. Each one sees only what its job requires.</p>
+        <ul>
+          <li>
+            <strong>Cloudflare</strong> serves the pages and hosts the calendar database. Requests pass through its
+            network, so it handles the technical details of a request in the ordinary way a host does.
+          </li>
+          <li>
+            <strong>Google Fonts</strong> delivers the typefaces. Your browser fetches those font files from Google,
+            which means Google sees the request and the IP address it came from. If the request fails, system fonts are
+            used instead and the page still works.
+          </li>
+          <li>
+            <strong>Waffo</strong> handles the optional paid decoration. Card details are entered on Waffo’s checkout
+            page and never reach our server. We keep the order reference, amount, currency and payment status so a
+            purchase or refund can be matched up afterwards.
+          </li>
+        </ul>
+        <p class="legal-note">
+          Open-source components and their licenses are listed in the
+          <a href="/THIRD_PARTY_NOTICES.md">third-party notices</a>.
+        </p>
+
+        <h2>Changes to this notice</h2>
+        <p>
+          If the way the site handles data changes, this page changes with it and the effective date at the top moves
+          forward. There is no mailing list and no account to notify, so this page is the only place the notice is
+          published. Anything that materially changes what is collected will be said plainly at the top, not buried in
+          the middle.
+        </p>
+
+        <h2>Contact</h2>
+        <p>
+          Questions, deletion requests, complaints and privacy concerns all go to one place:
+          <a href="mailto:hello@adventwithfriends.giving">hello@adventwithfriends.giving</a>. Replies come from a
+          person rather than a ticket queue, so allow a few days, and longer still in late December.
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer legal-wrap legal-footer">
+      <span>Advent Friends &middot; Friends Advent Calendar</span>
+      <span>
+        <a href="/">Home</a> &middot; <a href="/#how-it-works">How it works</a> &middot;
+        <a href="/pricing">Pricing</a> &middot; <a href="/privacy.html" aria-current="page">Privacy</a>
+      </span>
+    </footer>
+  </body>
+</html>

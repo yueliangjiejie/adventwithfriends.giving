@@ -95,6 +95,9 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
     review: seasonEnded(calendar),
     doors,
     filledCount: counts.length,
+    // Distinct people, not doors. "3 of 8 friends joined" style denominators are banned on
+    // purpose: 8 friends leaving one note each fills 8 doors and would read as "done".
+    friendCount: new Set(counts.map((item) => item.writer_token_hash)).size,
   };
 }
 
@@ -223,6 +226,10 @@ async function handle(request, env) {
 
     if (path[2] === "notes" && path.length === 3 && request.method === "POST") {
       if (seasonEnded(calendar)) return fail("This calendar is now in review mode and no longer accepts notes.", 409);
+      // The maker cannot fill their own doors: 24 doors arriving pre-filled would destroy the
+      // daily-unwrap ritual the whole product is built on. The maker's browser keeps an owner
+      // token, so this has to be enforced here, not only in the UI.
+      if (await isOwner(db, calendar, ownerCredential(request))) return fail("This is your own calendar. Notes come from friends — share your link so they can fill the doors.", 403);
       const data = await request.json().catch(() => null);
       if (!data || !Number.isInteger(Number(data.door)) || Number(data.door) < 1 || Number(data.door) > 24) return fail("Choose a valid door.");
       const door = Number(data.door);

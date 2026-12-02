@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#123b32" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found | Advent Friends</title>
+    <meta name="description" content="That page isn't here. Start a free advent calendar and let friends leave a note behind every door." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" />
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      .missing-shell { width: min(680px, calc(100% - 40px)); margin: 0 auto; padding: 76px 0 40px; text-align: center; }
+      .missing-card { background: var(--cream); border: 1px solid var(--line); border-radius: 22px; padding: 44px 30px 38px; box-shadow: 0 22px 48px -34px rgba(38, 56, 47, .5); }
+      .missing-mark { display: inline-grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 20px; border-radius: 50%; background: var(--red); color: #fff6e2; font-family: var(--serif); font-size: 27px; font-weight: 700; }
+      .missing-eyebrow { margin: 0 0 12px; font-size: 11px; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+      .missing-shell h1 { margin: 0 0 14px; font-family: var(--serif); font-size: 30px; line-height: 1.15; font-weight: 700; color: var(--forest); }
+      .missing-shell p { margin: 0 auto 28px; max-width: 44ch; font-size: 15px; line-height: 1.6; color: #4a5a50; }
+      .missing-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+      .missing-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border-radius: 999px; font-size: 13px; letter-spacing: .02em; text-decoration: none; }
+      .missing-primary { background: var(--forest); color: #fff6e2; }
+      .missing-secondary { background: transparent; color: var(--forest); border: 1px solid var(--line); }
+      .missing-note { margin-top: 24px; font-size: 13px; line-height: 1.65; color: var(--muted); }
+      @media (max-width: 420px) {
+        .missing-shell { padding-top: 44px; }
+        .missing-card { padding: 34px 20px 30px; }
+        .missing-shell h1 { font-size: 26px; }
+        .missing-actions a { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="snowfall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <main class="missing-shell">
+      <div class="missing-card">
+        <span class="missing-mark" aria-hidden="true">&#10022;</span>
+        <p class="missing-eyebrow">Door not found</p>
+        <h1>This door isn't on the calendar</h1>
+        <p>The link may have a typo, or the calendar it pointed to was deleted. Nothing is broken on your end.</p>
+        <div class="missing-actions">
+          <a class="missing-primary" href="/">Make a calendar</a>
+          <a class="missing-secondary" href="/#how-it-works">See how it works</a>
+        </div>
+        <p class="missing-note">Were you invited to one? Ask your friend to send the link again &mdash; it looks like <span>adventwithfriends.giving/calendar/&hellip;</span></p>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <span>Made with <span class="heart">&#9829;</span> and a little cinnamon</span>
+      <a href="/privacy.html">Privacy</a>
+    </footer>
+  </body>
+</html>

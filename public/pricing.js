@@ -2,7 +2,7 @@ async function renderPricing() {
   calendar = null;
   document.body.className = 'pricing-page';
   document.title = 'Pricing — Advent Friends';
-  document.querySelector('.top-nav [data-pricing-link]').setAttribute('aria-current', 'page');
+  document.querySelector('.top-nav [data-pricing-link]')?.setAttribute('aria-current', 'page');
   const catalog = await fetch('/shop-catalog.json').then(response => { if (!response.ok) throw new Error('Catalog unavailable'); return response.json(); }).catch(() => null);
   if (!/^\/pricing\/?$/.test(location.pathname)) return;
   const price = cents => `$${(cents / 100).toFixed(2)}`;

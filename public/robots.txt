@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /calendar/
+Disallow: /c/
+
+Sitemap: https://adventwithfriends.giving/sitemap.xml

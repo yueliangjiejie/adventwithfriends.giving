@@ -81,7 +81,7 @@ function home() {
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">A LITTLE CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Create an Advent Calendar With Friends</h1><p>24 surprises from your favorite people. One lovely Christmas countdown.</p></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Create an Advent Calendar With Friends</h1><p>Send one link, and friends fill the doors — up to three notes each.</p></div>
         <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
         <p class="board-caption">Pick a gift for a little peek. Make a calendar to fill it with real notes. <span>✦</span></p>
         <a class="mobile-create-link button button-primary" href="#make-calendar">Make my calendar <span>↓</span></a>
@@ -97,7 +97,7 @@ function home() {
             <div class="theme-options compact-themes">${Object.entries(themes).map(([key,theme])=>`<label class="theme-choice ${theme.className} ${key==='gingerbread'?'selected':''}"><input type="radio" name="theme" value="${key}" ${key==='gingerbread'?'checked':''}><span class="theme-emblem"><img src="/art/themes/${theme.artwork}.webp" width="52" height="52" alt="" decoding="async"></span><strong>${key==='gingerbread'?'Gingerbread':key==='snowy'?'Snowy':'Candy cane'}</strong><span class="theme-check">✓</span></label>`).join('')}</div>
             <details class="recovery-details"><summary>${uiIcon("key")} Add a recovery password <span>Optional · open your calendar on another device</span></summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Keep this safe. We cannot recover a forgotten password.</small></details>
             <button class="button button-primary button-wide create-cta" type="submit">Create my calendar <span>→</span></button>
-            <p class="create-reassurance">✓ Free to make &nbsp; ✓ No app &nbsp; ✓ No sign-up</p>
+            <p class="create-reassurance">✓ Free &nbsp; ✓ No download &nbsp; ✓ No account</p>
           </form>
           <p class="sidebar-privacy">Your notes stay secret until their day. A little anticipation is part of the magic.</p>
         </section>
@@ -165,6 +165,15 @@ async function loadCalendar(id) {
   }
 }
 
+function friendCount() { return calendar?.friendCount ?? 0; }
+
+// Prefer a door whose day has not arrived: a note behind a door the maker already opened is
+// read instantly, so it never becomes the little daily surprise the calendar is for.
+function nextEmptyDoor() {
+  if (!calendar) return null;
+  return calendar.doors.find((door) => !door.filled && !door.unlocked) || calendar.doors.find((door) => !door.filled) || null;
+}
+
 function renderCalendar() {
   document.title = `${calendar.ownerName}’s Advent Calendar — Advent Friends`;
   document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
@@ -177,13 +186,13 @@ function renderCalendar() {
   app.innerHTML = `
     <div class="festive-workspace active-workspace">
       <section class="calendar-main">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A CHRISTMAS COUNTDOWN MADE TOGETHER</p><h1 title="${escapeHTML(calendar.ownerName)}’s Christmas">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p>${owner ? 'Little gifts from the people who make your world brighter.' : `Tuck a little note into ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
-        <section class="doors-panel gift-board"><div class="door-grid" aria-label="24 advent calendar doors">${calendar.doors.map(renderDoor).join('')}</div></section>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A COUNTDOWN MADE TOGETHER</p><h1 title="${escapeHTML(calendar.ownerName)}’s Christmas">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p>${owner ? 'Little gifts from the people who know you best.' : `Leave a note in ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
+        <section class="doors-panel gift-board">${owner?'':'<p class="board-instruction">Tap an empty gift to leave a note.</p>'}<div class="door-grid" aria-label="24 advent calendar doors">${calendar.doors.map(renderDoor).join('')}</div></section>
         <div class="board-key"><span><i class="status-dot"></i> Waiting for a note</span><span><i class="status-dot filled-dot"></i> A surprise inside</span><span><i class="status-dot opened-dot"></i> Unwrapped</span></div>
       </section>
       <aside class="operation-sidebar" aria-label="Calendar actions">
-        <section class="create-panel calendar-control-panel"><div class="sidebar-heading"><span class="tiny-star">✦</span><span>${owner?'YOUR LITTLE CHRISTMAS':'LEAVE A LITTLE LOVE'}</span></div><h2>${owner?'More friends. More magic.':'Make their day.'}</h2><p class="sidebar-intro">${owner?`${emptyCount} gifts are waiting for a friend’s note.`:'Choose an empty gift, pick a sticker and leave a note. It stays secret until its day.'}</p>
-          <div class="sidebar-progress"><span><strong>${calendar.filledCount}</strong> / 24 gifts filled</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
+        <section class="create-panel calendar-control-panel"><div class="sidebar-heading"><span class="tiny-star">✦</span><span>${owner?'YOUR LITTLE CHRISTMAS':'LEAVE A LITTLE LOVE'}</span></div><h2>${owner?'Room for a few more friends.':'Make their day.'}</h2><p class="sidebar-intro">${owner?`${emptyCount} gifts are waiting for a friend’s note.`:'Choose an empty gift, pick a sticker and leave a note. It stays secret until its day.'}</p>
+          <div class="sidebar-progress"><span><strong>${friendCount()}</strong> ${friendCount() === 1 ? 'friend has left a note' : 'friends have left notes'}.</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
           <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
@@ -206,8 +215,8 @@ function renderCalendar() {
   document.querySelector("#owner-help").addEventListener("click", () => owner ? recoveryInfo() : ownerLogin());
   document.querySelector("#delete-calendar")?.addEventListener("click", deleteCalendar);
   document.querySelector('#fill-next')?.addEventListener('click', () => {
-    const empty = calendar.doors.find(door => !door.filled);
     if (calendar.review) return showToast('This calendar is in review mode now.');
+    const empty = nextEmptyDoor();
     if (empty) onDoor(empty.number); else showToast('Every gift already has a little note!');
   });
   bindBoutique();
@@ -234,19 +243,23 @@ async function onDoor(number) {
   }
   if (door.note) return showNote(door.note);
   if (door.filled) return showToast(door.unlocked ? `This note is ready for ${calendar.ownerName} to read.` : `A little note is waiting. This door opens on December ${number}.`);
-  if (calendar.review) return showToast("This calendar is in its cozy review mode now.");
+  if (calendar.review) return showToast("This calendar is closed for the season.");
+  // Owner reached an empty door. Filled doors already returned above, so there is no
+  // "already has a note" case to preserve here. Point the maker at the invite instead of
+  // letting them fill their own calendar (the API rejects it too).
+  if (calendar.owner) return showToast("This is your own calendar. Share the link so friends can fill the doors.");
   showNoteForm(number);
 }
 
 function showNoteForm(number) {
   openModal(`
-    <button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A LITTLE NOTE FOR ${escapeHTML(calendar.ownerName.toUpperCase())}</p><h2>Fill door ${number}</h2><p class="modal-subtitle">Pick a sticker, add your words, and tuck it away for December ${number}.</p>
+    <button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A LITTLE NOTE FOR DOOR ${number}</p><h2>Fill door ${number}</h2><p class="modal-subtitle">Pick a sticker and add your words. ${escapeHTML(calendar.ownerName)} will find this when door ${number} opens.</p>
     <form id="note-form" class="note-form">
       <label class="field-label">Choose a little sticker</label><div class="sticker-options">${stickers.map((sticker, index) => `<label class="sticker-choice"><input type="radio" name="sticker" aria-label="${stickerLabel(sticker)}" value="${sticker}" ${index === 0 ? "checked" : ""}><span>${renderSticker(sticker)}</span></label>`).join("")}</div>
       <label class="field-label" for="note-body">Your note <span class="field-hint">Up to 200 characters</span></label><textarea id="note-body" name="body" rows="4" required placeholder="A favorite memory, a thank-you, or something you love about them…"></textarea><div class="character-count"><span id="note-count">0</span> / 200</div>
       <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label>
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
-      <button class="button button-primary button-wide" type="submit">Tuck it behind door ${number} <span>✦</span></button>
+      <button class="button button-primary button-wide" type="submit">Leave it behind door ${number} <span>✦</span></button>
     </form>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   const textarea = modalContent.querySelector("textarea");
@@ -267,9 +280,9 @@ function showNoteForm(number) {
     if (signature) localSet("hf-signature", signature);
     busy = true;
     button.disabled = true;
-    button.textContent = "Tucking your note away…";
+    button.textContent = "Saving your note…";
     try {
-      await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", writerToken: writerToken() }) });
+      await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", writerToken: writerToken() }) });
       modal.close();
       showToast("Your little note is tucked away. Thank you!");
       await loadCalendar(calendar.id);
@@ -277,7 +290,7 @@ function showNoteForm(number) {
     } catch (error) {
       showToast(error.message);
       button.disabled = false;
-      button.innerHTML = `Tuck it behind door ${number} <span>✦</span>`;
+      button.innerHTML = `Leave it behind door ${number} <span>✦</span>`;
     } finally { busy = false; }
   });
 }
@@ -314,15 +327,33 @@ async function reportNote(noteId) {
 function openSentNote(doorNumber) {
   if (!calendar) return;
   const ownDoor = calendar.doors.find((door) => door.number === doorNumber && door.mine && door.note);
-  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="sent-art">${uiIcon("mail")}</div><p class="eyebrow">DELIVERED WITH A LITTLE LOVE</p><h2>Your note is tucked away!</h2><p class="modal-subtitle">${escapeHTML(calendar.ownerName)} will find it on its special day. Want to make a calendar of your own?</p><button class="button button-primary button-wide" id="modal-make-calendar">I want to make one too <span>→</span></button>${ownDoor ? `<button class="text-button centered" id="reread-my-note">Reread my note</button>` : ""}`);
+  // A friend may fill three doors. Asking for the second and third note right here is what
+  // actually fills a calendar: 24 doors / 3 notes per friend = 8 friends, and one note per
+  // visitor never gets there.
+  const mineCount = calendar.doors.filter((door) => door.mine).length;
+  const nextEmpty = calendar.doors.find((door) => !door.filled);
+  const canAddAnother = mineCount < 3 && Boolean(nextEmpty) && !calendar.review;
+  const primary = canAddAnother
+    ? `<button class="button button-primary button-wide" id="modal-add-another">Leave another note (${mineCount + 1}/3) <span>→</span></button>`
+    : `<button class="button button-primary button-wide" id="modal-make-calendar">I want to make one too <span>→</span></button>`;
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="sent-art">${uiIcon("mail")}</div><p class="eyebrow">DELIVERED WITH A LITTLE LOVE</p><h2>Your note is tucked away!</h2><p class="modal-subtitle">${escapeHTML(calendar.ownerName)} will find this when door ${doorNumber} opens.${canAddAnother ? " You can fill up to three doors — each one is a separate surprise." : ""}</p>${primary}${canAddAnother ? `<button class="text-button centered" id="modal-make-calendar">Make a calendar of my own →</button>` : ""}${ownDoor ? `<button class="text-button centered" id="reread-my-note">Reread my note</button>` : ""}`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   modalContent.querySelector("#modal-make-calendar").addEventListener("click", () => { modal.close(); history.pushState({}, "", "/#make-calendar"); home(); document.querySelector("#make-calendar").scrollIntoView({ behavior: "smooth" }); });
+  modalContent.querySelector("#modal-add-another")?.addEventListener("click", () => {
+    modal.close();
+    const target = nextEmptyDoor();
+    if (target) showNoteForm(target.number);
+  });
   modalContent.querySelector("#reread-my-note")?.addEventListener("click", () => { modal.close(); showNote(ownDoor.note); });
 }
 
 async function shareCalendar() {
   const url = calendarLink();
-  const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: `A little Christmas magic for ${calendar.ownerName} — leave a note behind a door!`, url };
+    // Owner shares the invitation written for the friend receiving it; a guest sharing someone
+  // else's calendar must not claim authorship of it.
+  const shareText = calendar.owner ? 'I made an advent calendar. Pick a door and leave me a note — I’ll open it on that day.'
+    : `Leave a note behind a door on ${calendar.ownerName}’s advent calendar — they’ll open it on that day.`;
+  const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: shareText, url };
   try {
     if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) await navigator.share(shareData);
     else await navigator.clipboard.writeText(url);
@@ -398,7 +429,7 @@ function unwrapDoor(door) {
   const finish = () => {
     if (door.note) showNote(door.note);
     else {
-      openModal('<button class="modal-close" aria-label="Close">×</button><h2>A little room for wonder</h2><p>No note today, but your tree has a new ornament. ✦</p>');
+      openModal('<button class="modal-close" aria-label="Close">×</button><h2>No note today</h2><p>Your tree has a new ornament waiting. ✦</p>');
       modalContent.querySelector('.modal-close').onclick = () => modal.close();
       offerChristmasWish(door.number);
     }

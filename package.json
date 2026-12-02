@@ -7,6 +7,7 @@
     "deploy": "node scripts/check-deploy.mjs && wrangler pages deploy public --project-name holiday-friends-advent --branch main",
     "db:local": "wrangler d1 migrations apply DB --local",
     "db:remote": "wrangler d1 migrations apply DB --remote",
+    "test:type": "node tests/typography.cjs",
     "test:api": "node tests/api-integration.mjs",
     "test:browser": "node tests/browser-acceptance.cjs",
     "build": "wrangler pages functions build functions --outdir .wrangler/release --compatibility-date 2026-12-02 --compatibility-flags nodejs_compat",
@@ -22,8 +23,7 @@
     "test:help": "node tests/help.cjs",
     "test:pricing": "node tests/pricing.cjs",
     "test:commerce": "node tests/commerce.mjs",
-    "test:commerce:browser": "node tests/commerce-browser.cjs",
-    "share:render": "node scripts/render-share-card.cjs"
+    "test:commerce:browser": "node tests/commerce-browser.cjs"
   },
   "devDependencies": {
     "wrangler": "4.169.1"

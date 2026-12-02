@@ -6,5 +6,5 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "holiday-friends-advent"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "9b86df2d-740c-420b-9403-11540606b7d2"
 migrations_dir = "migrations"
