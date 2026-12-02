@@ -19,9 +19,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261203-gift1" />
     <link rel="manifest" href="/site.webmanifest?v=20261203-brand2" />
     <meta name="apple-mobile-web-app-title" content="Advent Friends" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" />
+    <link rel="preload" href="/fonts/d4c68940b7.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/6da252de0c.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts.css" />
     <link rel="stylesheet" href="/styles.css" />
     <style>
       /* Page-scoped only. Every value below comes from the site's existing scale. */
@@ -309,16 +309,15 @@
         </p>
 
         <h2>The services that make the site run</h2>
-        <p>Three providers sit behind the site. Each one sees only what its job requires.</p>
+        <p>Two providers sit behind the site, and the typefaces are served from our own domain. Each one sees only what its job requires.</p>
         <ul>
           <li>
             <strong>Cloudflare</strong> serves the pages and hosts the calendar database. Requests pass through its
             network, so it handles the technical details of a request in the ordinary way a host does.
           </li>
           <li>
-            <strong>Google Fonts</strong> delivers the typefaces. Your browser fetches those font files from Google,
-            which means Google sees the request and the IP address it came from. If the request fails, system fonts are
-            used instead and the page still works.
+            <strong>Our own domain</strong> serves the two typefaces. They are hosted alongside the pages, not fetched
+            from a font CDN, so no third party sees the font request or the address it came from.
           </li>
           <li>
             <strong>Waffo</strong> handles the optional paid decoration. Card details are entered on Waffo’s checkout
