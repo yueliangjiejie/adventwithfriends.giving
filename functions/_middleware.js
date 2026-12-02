@@ -47,6 +47,11 @@ export async function onRequest(context) {
     .on('meta[name="description"], meta[property="og:description"]', {element(el) { if (pricing) el.setAttribute('content', 'A free 24-gift Christmas calendar with private notes, shared adventures and keepsakes. Explore what is included and preview optional Velvet & Gold styling.'); }})
     .on('meta[property="og:image"]', {element(el) {el.setAttribute('content', `${url.origin}/share-card.jpg?v=20261203-brand3`);}})
     .on('head', {element(el) {el.append(`<meta property="og:url" content="${url.origin}${match ? '/calendar/' + match[1] : pricing ? '/pricing' : '/'}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`, {html: true});}})
+    // One canonical per public page, derived from the path rather than hard-coded, so the value
+    // follows the hostname: the pages.dev preview and adventwithfriends.giving each self-canonicalise
+    // instead of the preview pointing search engines at production. Calendar pages are noindex, so
+    // they get no canonical at all — a canonical on a private page only invites a crawl.
+    .on('head', {element(el) { if (!match) el.append(`<link rel="canonical" href="${url.origin}${pricing ? '/pricing' : '/'}">`, {html: true}); }})
     .on('head', {element(el) { if (url.pathname === '/') el.append(`<script type="application/ld+json">${identity}</script>`, {html: true}); }})
     .transform(html);
 }
