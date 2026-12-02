@@ -6,9 +6,10 @@ const calendarGuide = [
 ];
 function renderHowItWorks() {
   return `<section class="visual-guide" id="how-it-works" aria-labelledby="guide-heading">
-    <div class="guide-heading"><p class="eyebrow">HOW IT WORKS</p><h2 id="guide-heading">Four simple steps to<br>your Christmas calendar.</h2><p class="guide-tagline">A name. A link. 24 little reasons to smile.</p><p class="guide-caption"><small>Real mobile screens, with example names and notes.</small></p></div>
+    <div class="guide-heading"><p class="eyebrow">HOW IT WORKS</p><h2 id="guide-heading">Four simple steps to<br>your Christmas calendar.</h2><p class="guide-tagline">Every screen below is the real thing, not a mockup.</p><p class="guide-caption"><small>Real mobile screens, with example names and notes.</small></p></div>
     <ol class="guide-steps">${calendarGuide.map((step,index)=>`<li class="guide-step"><button class="guide-screen-button" data-guide-screen="${index}" aria-label="Enlarge step ${index+1}: ${step.title}"><span class="guide-phone"><span class="phone-camera" aria-hidden="true"></span><img src="/guide/${step.image}.webp" alt="${step.alt}" width="390" height="780" loading="lazy" decoding="async"></span><span class="enlarge-hint">See the real screen ↗</span></button><div class="guide-step-heading"><span class="guide-number" aria-hidden="true">${index+1}</span><h3>${step.title}</h3></div><p>${step.description}</p><button class="guide-action" data-guide-action="${index}">${step.action} <span aria-hidden="true">→</span></button></li>`).join('')}</ol>
-    <div class="guide-finale"><div><p class="eyebrow">YOUR FRIENDS BRING THE MAGIC</p><h3>Your first surprise starts with a name.</h3><p>Free to create. No app, no sign-up — just a little Christmas together.</p></div><button class="button button-primary" id="guide-create-calendar">Make my free calendar <span>↑</span></button></div>
+    <p class="guide-swipe" aria-hidden="true">Swipe to see each step →</p>
+    <div class="guide-finale"><div><p class="eyebrow">YOUR FRIENDS BRING THE MAGIC</p><h3>Your first surprise starts with a name.</h3><p>Free to create. No download, no account — just a little Christmas together.</p></div><button class="button button-primary" id="guide-create-calendar">Make my free calendar <span>↑</span></button></div>
   </section>`;
 }
 function focusGuideCreate() {
