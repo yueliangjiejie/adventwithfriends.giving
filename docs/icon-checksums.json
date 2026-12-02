@@ -1,0 +1,54 @@
+[
+  {
+    "file": "public/favicon.svg",
+    "sha256": "1ba5f55c9cb704edfb1de6ca94ea15e06b1d49c18605a57abb19e74725cf689f"
+  },
+  {
+    "file": "public/favicon.ico",
+    "sha256": "c43811105e1a81e6c48eafd13025e39c8a42ccc37f022062d8d1fdcccde6aee0"
+  },
+  {
+    "file": "public/favicon.png",
+    "sha256": "b140da5d11c5b623e6ffbaec827bedb5488df982c47e502e44375842ff5e1454"
+  },
+  {
+    "file": "public/apple-touch-icon.png",
+    "sha256": "0d5baab8b02d7f5c2feeda4db055332759ecdf8e29222b321bccfd39ab8fa899"
+  },
+  {
+    "file": "public/icon-maskable-512.png",
+    "sha256": "2b80b5971f4ec394b8d6db86356e128738a073f5607ed85cd8cc7bde97b8d2ff"
+  },
+  {
+    "file": "public/site.webmanifest",
+    "sha256": "e622733226738e5f108c5a87539939132f85b43ef179a543192e3e3753d0a77e"
+  },
+  {
+    "file": "public/favicon-16.png",
+    "sha256": "2b2b2353271aebe65ae434b7c7944036480635ecfc9f4195269963c8f13b996c"
+  },
+  {
+    "file": "public/favicon-32.png",
+    "sha256": "f3ed43cb0271f92eb98dbdd2ea0d6ad6648d9e601541de78b4bc0f9198cb295d"
+  },
+  {
+    "file": "public/favicon-48.png",
+    "sha256": "1c4a0087158ed80480560334ea9949360103c20f5e481c8e6053bf2d358917be"
+  },
+  {
+    "file": "public/favicon-64.png",
+    "sha256": "553cbd02f2c761969d730def470dcc0a5426f5efa3e1d7879c1ba9ade7c6e9fd"
+  },
+  {
+    "file": "public/favicon-96.png",
+    "sha256": "b140da5d11c5b623e6ffbaec827bedb5488df982c47e502e44375842ff5e1454"
+  },
+  {
+    "file": "public/favicon-192.png",
+    "sha256": "912dac660639980ad1da5d4731e80a35ad1e6fb228e12cb4862c79b4afc8dadd"
+  },
+  {
+    "file": "public/favicon-512.png",
+    "sha256": "5dfc9e7ebc92d83067a4e6d8ed44299e73410f4def061a48e251d650ea4f8cc4"
+  }
+]

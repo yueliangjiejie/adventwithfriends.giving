@@ -1,0 +1,137 @@
+[
+  {
+    "file": "public/vendor/confetti/LICENSE",
+    "bytes": 743,
+    "sha256": "fd44477c30a832a1dee9ef0b6cfb34677fbe5ef58c0cf655d27c646f11bb2f7a"
+  },
+  {
+    "file": "public/vendor/confetti/confetti.browser.min.js",
+    "bytes": 10808,
+    "sha256": "cfc4a191c3ae300777c25e27aa81cb2d25bb898c8632aa61787f305876a981c8"
+  },
+  {
+    "file": "public/vendor/tabler/LICENSE",
+    "bytes": 1073,
+    "sha256": "d5a3f948ae5cb95bfc4d2f767ef2bf6a778815b0ddb2d1c48037744cf636518e"
+  },
+  {
+    "file": "public/vendor/tabler/bell.svg",
+    "bytes": 442,
+    "sha256": "477add236d7e12253cf4672b7a915efa65f6f47c147581206fe8ee8a1714fa6a"
+  },
+  {
+    "file": "public/vendor/tabler/candy.svg",
+    "bytes": 698,
+    "sha256": "d06b421acb7adab84ee31446ac596346924a68fb733e7050b70683b371f7077b"
+  },
+  {
+    "file": "public/vendor/tabler/check.svg",
+    "bytes": 326,
+    "sha256": "1445caacdd4e35f6a7c680e3c820856a5ffdb96c2c9c8a6963b4485727ff662b"
+  },
+  {
+    "file": "public/vendor/tabler/christmas-tree.svg",
+    "bytes": 496,
+    "sha256": "d831d844dd53130516a427d617410143aea54bd518a2ec0bfffc177658286aab"
+  },
+  {
+    "file": "public/vendor/tabler/cookie.svg",
+    "bytes": 1039,
+    "sha256": "15ccee0c06dad88cf7ed83e7a9a5323dff3fe9ff65d1ba9b7e93b257f6436fb5"
+  },
+  {
+    "file": "public/vendor/tabler/flag.svg",
+    "bytes": 419,
+    "sha256": "7b3e344eece31afbb0487ac652cfb08684a61310d7fa3d1c5c389051a31275f6"
+  },
+  {
+    "file": "public/vendor/tabler/gift.svg",
+    "bytes": 620,
+    "sha256": "6e13db7a208317057bd28fa4339aaa92ae0a7b675721ee9a12dc0eaed6585c57"
+  },
+  {
+    "file": "public/vendor/tabler/heart-handshake.svg",
+    "bytes": 570,
+    "sha256": "a65d88e047e4ec927b473437e3d249c1e49489623ebd4e7c098f3e907debfe96"
+  },
+  {
+    "file": "public/vendor/tabler/heart.svg",
+    "bytes": 409,
+    "sha256": "1e7501724e159b4df06ae32c6c5525cd7839fe0f72f988c3b03c807922dd6df7"
+  },
+  {
+    "file": "public/vendor/tabler/help.svg",
+    "bytes": 461,
+    "sha256": "b02ac2ee3fc36740e2b41afb3c6da36465930ab20ee56583f20d676a38ab3503"
+  },
+  {
+    "file": "public/vendor/tabler/home.svg",
+    "bytes": 466,
+    "sha256": "364f70af3c90a9ef4178610227bf68c0b43b897241f146a8e56faf9724cc9c42"
+  },
+  {
+    "file": "public/vendor/tabler/key.svg",
+    "bytes": 679,
+    "sha256": "d90d2ef0f1a2fc753bf828eb39d66c26272a1c6d12c37908a0e402d11043d8e6"
+  },
+  {
+    "file": "public/vendor/tabler/link.svg",
+    "bytes": 472,
+    "sha256": "214ffeeaec4d3c9b87da4ffd3b8b65f39ce6ecbce1af6f90dbbe568830d5615f"
+  },
+  {
+    "file": "public/vendor/tabler/lock-heart.svg",
+    "bytes": 676,
+    "sha256": "d3a6c7974350aee0247a332ff755cbc218c045cb8d928ca51e20f77d9eb19538"
+  },
+  {
+    "file": "public/vendor/tabler/mail.svg",
+    "bytes": 443,
+    "sha256": "276c612a6bd26a4765bca06425e3335b8ff349e6df1899ef9a360c6a71b20d49"
+  },
+  {
+    "file": "public/vendor/tabler/mood-happy.svg",
+    "bytes": 441,
+    "sha256": "2b33e2a3c2fa42e1eea0c04e8148caa189936149efadca8f83a843ec1e7297d2"
+  },
+  {
+    "file": "public/vendor/tabler/mug.svg",
+    "bytes": 577,
+    "sha256": "6f6441953f586093059cb813d9532c92f09e6f7d7b6e203c5abbad50ab78b760"
+  },
+  {
+    "file": "public/vendor/tabler/photo.svg",
+    "bytes": 541,
+    "sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b"
+  },
+  {
+    "file": "public/vendor/tabler/snowflake.svg",
+    "bytes": 840,
+    "sha256": "6811875d56ebd37c7ad5ece934819dce845244904b25349bd70002394f7d8290"
+  },
+  {
+    "file": "public/vendor/tabler/sock.svg",
+    "bytes": 525,
+    "sha256": "3c9b423f4c9d84eb592e2c406c27f5beebf56a49c59397e7ce6f205467964fbf"
+  },
+  {
+    "file": "public/vendor/tabler/sprite.svg",
+    "bytes": 8498,
+    "sha256": "ea082031c94b9c91746a394b69fecf4d3fb0723879337b167f7ec4f257e487e8"
+  },
+  {
+    "file": "public/vendor/tabler/star.svg",
+    "bytes": 432,
+    "sha256": "db32f571d306a19532772fb182d0d94aafe36175c7d9d4352519da92448016ee"
+  },
+  {
+    "file": "public/vendor/tabler/trash.svg",
+    "bytes": 526,
+    "sha256": "7a2589ce64766746193cd49dc87707fe43ba75eaf3af015393e200b8fe8fd608"
+  },
+  {
+    "file": "public/vendor/waffo/LICENSE",
+    "bytes": 1070,
+    "sha256": "3624ac205ba6bf245947ca1cd7a7d20766d5e6477358d96ecc1d7b664509880d"
+  }
+]

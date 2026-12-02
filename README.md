@@ -1,0 +1,59 @@
+# Advent Friends — Friends Advent Calendar
+
+A mobile-first Advent calendar built with static HTML/CSS/JavaScript and Cloudflare Pages Functions + D1.
+
+See [开发计划.md](./开发计划.md) for the current build status and the staged town, unwrapping, reactions, daily prompts, and keepsake poster roadmap.
+
+## Local setup
+
+1. Install Node.js 20+ and run `npm install`.
+2. Create the local D1 database and apply the schema:
+
+   ```sh
+   npx wrangler d1 migrations apply DB --local
+   ```
+
+3. Start the Pages dev server with `npm run dev` and open the local URL Wrangler prints.
+
+The first migration creates calendars, owner recovery sessions, private notes, and reports. Wrangler uses a local D1 database for development.
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the current release state and verification commands.
+
+## Cloudflare setup
+
+1. Create a D1 database named `holiday-friends-advent` with `npx wrangler d1 create holiday-friends-advent`.
+2. Copy its database ID into `wrangler.toml` in place of the all-zero placeholder.
+3. Apply the migration to D1 with `npm run db:remote`.
+4. Deploy the Pages output with `npm run deploy`, then attach the Pages project to the intended domain.
+
+The app uses the same-origin `/api/*` Pages Function routes; no API key is shipped to browsers. A recovery password is optional. Without one, owner access stays on the browser that created the calendar.
+
+## Sharing and privacy behavior
+
+- A share URL identifies a calendar, not its owner.
+- Notes and attached promises are returned only to the calendar owner after their door unlocks, or to the author browser that submitted that note.
+- Public calendar reads expose door occupancy, sticker, and non-anonymous signature so friends can see which doors are filled.
+- Browser identity provides the no-sign-up author experience; clearing browser storage creates a new author identity.
+- Calendar dates unlock using the owner's saved IANA time zone. Past doors open immediately, and the calendar becomes read-only after December 24.
+
+## Artwork and interaction sources
+
+See [开源素材调研.md](./开源素材调研.md) and [third-party notices](./public/THIRD_PARTY_NOTICES.md). SVG and confetti assets are bundled locally with their original licenses.
+
+The richer Christmas artwork and shared-promise/wish gameplay are documented in [ART_DIRECTION.md](./docs/ART_DIRECTION.md). Run `npm run test:magic` and `npm run test:magic:browser` using the same test environment setup above.
+
+`npm run test:layout` verifies the calendar-first gift board and action sidebar (requires Playwright, configured like the browser suite). Colorful gift prompts and local asset paths are recorded in docs/gift-art-prompts.json. The boutique is a clearly marked style preview; checkout is not enabled.
+
+See [CURRENT_VERIFICATION.md](./docs/CURRENT_VERIFICATION.md) for the latest actual runtime and test evidence, including the distinction between local D1 acceptance and production readiness.
+
+The four-step screenshot guide is documented in [HOW_IT_WORKS.md](./docs/HOW_IT_WORKS.md). Use `npm run test:guide` to check it and `npm run capture:guide` to refresh local example screenshots.
+
+The approved red-and-gold gift icon family, paths, generation and verification are documented in [BRAND_ICONS.md](./docs/BRAND_ICONS.md). Use `npm run test:icons` to verify its local delivery.
+
+The six-card benefits section is documented in [WHY_PLAY.md](./docs/WHY_PLAY.md). Use `npm run test:benefits` to check its actions and responsive layout; `npm run capture:keepsake` regenerates its local exported poster example.
+
+Contextual Help and the SVG icon refresh are documented in [HELP_AND_ICONS.md](./docs/HELP_AND_ICONS.md). Use `npm run test:help` to verify the modal, recovery handoff and home/owner/friend actions.
+
+The dedicated `/pricing` page and honest free/preview availability are documented in [PRICING.md](./docs/PRICING.md). Use `npm run test:pricing` for direct access, mobile navigation, real style previews and maker-calendar return checks.
+
+Waffo Pancake checkout scaffolding, local-fixture test boundaries and required secure configuration are documented in [WAFFO_INTEGRATION.md](./docs/WAFFO_INTEGRATION.md). Product pricing and gameplay priorities are in [MONETIZATION_AND_GAMEPLAY.md](./docs/MONETIZATION_AND_GAMEPLAY.md). Sales remain closed.

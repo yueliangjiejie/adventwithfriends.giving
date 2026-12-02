@@ -1,0 +1,313 @@
+const themes = new Set(["gingerbread", "snowy", "candy"]);
+const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
+const enc = new TextEncoder();
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+function fail(message, status = 400) {
+  return json({ error: message }, status);
+}
+
+function token() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hash(value) {
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 120000, hash: "SHA-256" }, key, 256);
+  return [...new Uint8Array(bits)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function currentDate(timezone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
+}
+
+function isUnlocked(calendar, door) {
+  const now = currentDate(calendar.timezone);
+  if (now.year > calendar.calendar_year) return true;
+  return now.year === calendar.calendar_year && now.month === 12 && now.day >= door;
+}
+
+function seasonEnded(calendar) {
+  const now = currentDate(calendar.timezone);
+  return now.year > calendar.calendar_year || (now.year === calendar.calendar_year && now.month === 12 && now.day >= 25);
+}
+
+async function getCalendar(db, id) {
+  return db.prepare("SELECT * FROM calendars WHERE id = ?").bind(id).first();
+}
+
+async function isOwner(db, calendar, suppliedToken) {
+  if (!suppliedToken) return false;
+  const tokenHash = await hash(suppliedToken);
+  if (tokenHash === calendar.owner_token_hash) return true;
+  return Boolean(await db.prepare("SELECT 1 FROM owner_sessions WHERE calendar_id = ? AND token_hash = ?").bind(calendar.id, tokenHash).first());
+}
+
+function ownerCredential(request) {
+  return request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
+}
+
+function publicCalendar(calendar, notes, owner, writerHash = "") {
+  const counts = notes.results;
+  const doors = Array.from({ length: 24 }, (_, index) => {
+    const number = index + 1;
+    const note = counts.find((item) => item.door_number === number);
+    const unlocked = isUnlocked(calendar, number);
+    const mine = Boolean(note && writerHash && note.writer_token_hash === writerHash);
+    return {
+      number,
+      filled: Boolean(note),
+      unlocked,
+      author: note ? (note.anonymous ? "A friend" : note.author_name) : "",
+      sticker: note?.sticker || "",
+      mine,
+      note: note && ((owner && unlocked) || mine)
+        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
+        : null,
+    };
+  });
+  return {
+    id: calendar.id,
+    ownerName: calendar.owner_name,
+    theme: calendar.theme,
+    year: calendar.calendar_year,
+    timezone: calendar.timezone,
+    owner,
+    review: seasonEnded(calendar),
+    doors,
+    filledCount: counts.length,
+  };
+}
+
+async function collection(db, calendarId, actor) {
+  if (!actor) return { medals: 0, gold: false };
+  const condition = actor === 'owner' ? '' : ' AND writer_token_hash = ?';
+  const args = actor === 'owner' ? [calendarId] : [calendarId, actor];
+  const count = await db.prepare(`SELECT COUNT(*) AS medals FROM notes WHERE calendar_id = ? AND promise IS NOT NULL AND owner_confirmed = 1 AND writer_confirmed = 1${condition}`).bind(...args).first();
+  const badge = await db.prepare("SELECT 1 FROM crafted_badges WHERE calendar_id = ? AND actor_key = ?").bind(calendarId, actor).first();
+  return { medals: count.medals, gold: Boolean(badge) };
+}
+
+async function handle(request, env) {
+  if (!env.DB) return fail("The calendar database is not configured yet.", 503);
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
+  const db = env.DB;
+  if (request.method !== "GET") {
+    if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return fail("Please submit from this calendar website.", 403);
+    if (Number(request.headers.get("content-length")) > 8192) return fail("This request is too large.", 413);
+    const group = path[2] === "owner-session" ? "recovery" : path.length === 1 ? "create" : "write";
+    const window = Math.floor(Date.now() / 60000);
+    const key = await hash(`${request.headers.get("cf-connecting-ip") || "local"}:${group}`);
+    const usage = await db.prepare("INSERT INTO request_limits (key, window, count) VALUES (?, ?, 1) ON CONFLICT(key, window) DO UPDATE SET count = count + 1 RETURNING count").bind(key, window).first();
+    if (usage.count > (group === "write" ? 60 : 10)) return fail("A few too many tries. Please wait a minute and try again.", 429);
+    await db.prepare("DELETE FROM request_limits WHERE window < ?").bind(window - 2).run();
+  }
+
+  if (path.length === 1 && path[0] === "calendars" && request.method === "POST") {
+    const data = await request.json().catch(() => null);
+    if (!data || typeof data.ownerName !== "string" || !data.ownerName.trim() || data.ownerName.trim().length > 40) return fail("Please enter a name up to 40 characters.");
+    if (!themes.has(data.theme)) return fail("Choose one of the available Christmas themes.");
+    if (typeof data.timezone !== "string" || data.timezone.length > 80) return fail("Your time zone could not be read.");
+    try { currentDate(data.timezone); } catch { return fail("Please use a valid time zone."); }
+    const year = Number(data.year);
+    const today = currentDate(data.timezone);
+    const currentYear = today.month === 12 && today.day >= 25 ? today.year + 1 : today.year;
+    if (!Number.isInteger(year) || year !== currentYear) return fail("That Christmas year is not available.");
+    if (typeof data.ownerToken !== "string" || data.ownerToken.length < 32) return fail("Please refresh and try again.");
+    let salt = null;
+    let passHash = null;
+    if (data.ownerPassword) {
+      if (typeof data.ownerPassword !== "string" || data.ownerPassword.length < 8 || data.ownerPassword.length > 100) return fail("Your recovery password must be 8–100 characters.");
+      salt = token();
+      passHash = await passwordHash(data.ownerPassword, salt);
+    }
+    const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+    await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString()).run();
+    return json({ id, ownerToken: data.ownerToken });
+  }
+
+  if (path.length >= 2 && path[0] === "calendars") {
+    const id = path[1];
+    const calendar = await getCalendar(db, id);
+    if (!calendar) return fail("This calendar could not be found. It may have been deleted.", 404);
+
+    if (path.length === 2 && request.method === "GET") {
+      const supplied = ownerCredential(request);
+      const owner = await isOwner(db, calendar, supplied);
+      const writerToken = request.headers.get("x-writer-token") || "";
+      const writerHash = writerToken ? await hash(writerToken) : "";
+      const notes = await db.prepare("SELECT id, door_number, sticker, body, author_name, anonymous, promise, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
+      const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
+      const appearance = await db.prepare("SELECT 1 FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
+      return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance)}, opened: opened.results.map(row => row.door),
+        collection: await collection(db, id, owner ? 'owner' : writerHash),
+        fortunes: owner ? (await db.prepare("SELECT door, fortune_index AS fortuneIndex FROM fortune_draws WHERE calendar_id = ?").bind(id).all()).results : [] });
+    }
+
+    if (path[2] === "open" && path.length === 3 && request.method === "POST") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
+      const data = await request.json().catch(() => null);
+      if (!data) return fail("Please send valid form data.");
+      if (!Number.isInteger(data.door) || data.door < 1 || data.door > 24 || !isUnlocked(calendar, data.door)) return fail("This door is still locked.", 409);
+      await db.prepare("INSERT OR IGNORE INTO opened_doors(calendar_id, door) VALUES (?, ?)").bind(id, data.door).run();
+      return json({ opened: true });
+    }
+    if (path[2] === "reaction" && path.length === 3 && request.method === "POST") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
+      const data = await request.json().catch(() => null);
+      if (!data) return fail("Please send valid form data.");
+      if (!["❤️", "😂", null].includes(data.reaction)) return fail("Choose a reaction.");
+      const note = await db.prepare("SELECT door_number FROM notes WHERE calendar_id = ? AND id = ?").bind(id, data.noteId).first();
+      const opened = note && await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id = ? AND door = ?").bind(id, note.door_number).first();
+      if (!note || !opened || !isUnlocked(calendar, note.door_number)) return fail("Open this note first.", 403);
+      await db.prepare("UPDATE notes SET reaction = ? WHERE id = ? AND calendar_id = ?").bind(data.reaction, data.noteId, id).run();
+      return json({ reaction: data.reaction });
+    }
+
+    if (path[2] === "promise-confirm" && path.length === 3 && request.method === "POST") {
+      const data = await request.json().catch(() => null);
+      if (!data || !["owner", "writer"].includes(data.role) || typeof data.noteId !== "string") return fail("Choose your side of this promise.");
+      const owner = await isOwner(db, calendar, ownerCredential(request));
+      const writer = request.headers.get("x-writer-token") || "";
+      const note = await db.prepare("SELECT * FROM notes WHERE calendar_id = ? AND id = ?").bind(id, data.noteId).first();
+      if (!note || !note.promise || !isUnlocked(calendar, note.door_number)) return fail("This promise is not ready yet.", 409);
+      if (data.role === "owner" ? !owner : (owner || !writer || await hash(writer) !== note.writer_token_hash)) return fail("Only the two people in this promise can confirm their own side.", 403);
+      const opened = await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id = ? AND door = ?").bind(id, note.door_number).first();
+      if (!opened) return fail("The calendar maker needs to open this door first.", 409);
+      const column = data.role === "owner" ? "owner_confirmed" : "writer_confirmed";
+      await db.prepare(`UPDATE notes SET ${column} = 1 WHERE id = ? AND calendar_id = ?`).bind(note.id, id).run();
+      const updated = await db.prepare("SELECT owner_confirmed, writer_confirmed FROM notes WHERE id = ?").bind(note.id).first();
+      return json({ ownerConfirmed: Boolean(updated.owner_confirmed), writerConfirmed: Boolean(updated.writer_confirmed), collection: await collection(db, id, owner ? 'owner' : await hash(writer)) });
+    }
+    if (path[2] === "craft-badge" && path.length === 3 && request.method === "POST") {
+      const owner = await isOwner(db, calendar, ownerCredential(request));
+      const writer = request.headers.get("x-writer-token") || "";
+      const actor = owner ? 'owner' : writer ? await hash(writer) : '';
+      if (!actor) return fail("Open your calendar or your own note to collect a badge.", 403);
+      const progress = await collection(db, id, actor);
+      if (progress.medals < 3) return fail("Complete three shared promises to craft your gold badge.", 409);
+      await db.prepare("INSERT OR IGNORE INTO crafted_badges(calendar_id, actor_key, created_at) VALUES (?, ?, ?)").bind(id, actor, new Date().toISOString()).run();
+      return json(await collection(db, id, actor));
+    }
+    if (path[2] === "fortune" && path.length === 3 && request.method === "POST") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the maker can draw this calendar's Christmas wishes.", 403);
+      const data = await request.json().catch(() => null);
+      if (!data || !Number.isInteger(data.door) || !isUnlocked(calendar, data.door) || data.door < 1 || data.door > 24) return fail("This Christmas wish is still waiting for its day.", 409);
+      const opened = await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id = ? AND door = ?").bind(id, data.door).first();
+      if (!opened) return fail("Open this door before drawing its Christmas wish.", 409);
+      const index = crypto.getRandomValues(new Uint32Array(1))[0] % 24;
+      await db.prepare("INSERT OR IGNORE INTO fortune_draws(calendar_id, door, fortune_index) VALUES (?, ?, ?)").bind(id, data.door, index).run();
+      return json(await db.prepare("SELECT door, fortune_index AS fortuneIndex FROM fortune_draws WHERE calendar_id = ? AND door = ?").bind(id, data.door).first());
+    }
+
+    if (path[2] === "notes" && path.length === 3 && request.method === "POST") {
+      if (seasonEnded(calendar)) return fail("This calendar is now in review mode and no longer accepts notes.", 409);
+      const data = await request.json().catch(() => null);
+      if (!data || !Number.isInteger(Number(data.door)) || Number(data.door) < 1 || Number(data.door) > 24) return fail("Choose a valid door.");
+      const door = Number(data.door);
+      if (typeof data.body !== "string" || !data.body.trim() || [...data.body.trim()].length > 200) return fail("Your note must be 1–200 characters.");
+      if (!stickers.has(data.sticker)) return fail("Choose a sticker for your note.");
+      if (typeof data.writerToken !== "string" || data.writerToken.length < 32) return fail("Refresh the page and try again.");
+      const anonymous = Boolean(data.anonymous);
+      const author = anonymous ? null : (typeof data.authorName === "string" ? data.authorName.trim() : "");
+      if (!anonymous && (!author || author.length > 40)) return fail("Add a name up to 40 characters, or choose anonymous.");
+      const promise = typeof data.promise === "string" ? data.promise.trim() : "";
+      if (promise.length > 100) return fail("Your little promise must be 100 characters or less.");
+      const writerHash = await hash(data.writerToken);
+      const existingCount = await db.prepare("SELECT COUNT(*) AS count FROM notes WHERE calendar_id = ? AND writer_token_hash = ?").bind(id, writerHash).first();
+      if (existingCount.count >= 3) return fail("You have already filled three doors on this calendar.", 409);
+      const occupied = await db.prepare("SELECT id FROM notes WHERE calendar_id = ? AND door_number = ?").bind(id, door).first();
+      if (occupied) return fail("Someone just filled that door. Please choose another one.", 409);
+      const noteId = crypto.randomUUID();
+      try {
+        await db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, writer_token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, writerHash, new Date().toISOString()).run();
+      } catch (error) {
+        if (String(error).includes("UNIQUE")) return fail("Someone just filled that door. Please choose another one.", 409);
+        if (String(error).includes("writer_note_limit")) return fail("You have already filled three doors on this calendar.", 409);
+        throw error;
+      }
+      return json({ id: noteId, door });
+    }
+
+    if (path[2] === "owner-session" && path.length === 3 && request.method === "POST") {
+      const data = await request.json().catch(() => null);
+      if (!data || typeof data.password !== "string") return fail("Enter your recovery password.");
+      if (!calendar.password_hash || !calendar.password_salt) return fail("This calendar has no recovery password set.", 403);
+      const candidate = await passwordHash(data.password, calendar.password_salt);
+      if (candidate !== calendar.password_hash) return fail("That password did not match.", 403);
+      const sessionToken = token();
+      await db.prepare("INSERT INTO owner_sessions (token_hash, calendar_id, created_at) VALUES (?, ?, ?)")
+        .bind(await hash(sessionToken), id, new Date().toISOString()).run();
+      return json({ ownerToken: sessionToken });
+    }
+
+    if (path[2] === "review" && path.length === 3 && request.method === "GET") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can open the review.", 403);
+      if (!seasonEnded(calendar)) return fail("Full review opens after December 24.", 409);
+      const notes = await db.prepare("SELECT id, door_number AS door, sticker, body, author_name, anonymous, promise FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
+      return json({ notes: notes.results.map((note) => ({ ...note, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
+    }
+
+    if (request.method === "DELETE" && path.length === 2) {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can delete this calendar.", 403);
+      await db.prepare("DELETE FROM calendars WHERE id = ?").bind(id).run();
+      return json({ deleted: true });
+    }
+  }
+
+  if (path.length === 2 && path[0] === "notes" && request.method === "GET") {
+    const writerToken = request.headers.get("x-writer-token") || "";
+    if (!writerToken) return fail("Your saved author identity is needed to reread this note.", 403);
+    const note = await db.prepare("SELECT id, calendar_id, door_number AS door, sticker, body, author_name, anonymous, promise, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE id = ?").bind(path[1]).first();
+    if (!note || (await hash(writerToken)) !== note.writer_token_hash) return fail("This note is not linked to this browser.", 403);
+    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
+  }
+
+  if (path.length === 2 && path[0] === "notes" && path[1] === "report" && request.method === "POST") {
+    const data = await request.json().catch(() => null);
+    if (!data || typeof data.noteId !== "string" || typeof data.reporterToken !== "string" || !["unkind", "spam", "other"].includes(data.reason)) return fail("Choose a reason for your report.");
+    const exists = await db.prepare("SELECT id FROM notes WHERE id = ?").bind(data.noteId).first();
+    if (!exists) return fail("This note could not be found.", 404);
+    try {
+      await db.prepare("INSERT INTO reports (id, note_id, reporter_hash, reason, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), data.noteId, await hash(data.reporterToken), data.reason, new Date().toISOString()).run();
+    } catch (error) {
+      if (String(error).includes("UNIQUE")) return fail("You have already reported this note.", 409);
+      throw error;
+    }
+    return json({ reported: true });
+  }
+
+  return fail("Not found.", 404);
+}
+
+export async function onRequest(context) {
+  try {
+    return await handle(context.request, context.env);
+  } catch (error) {
+    console.error("API request failed", error);
+    return fail("Something went wrong. Please try again.", 500);
+  }
+}

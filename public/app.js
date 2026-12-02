@@ -1,0 +1,506 @@
+const app = document.querySelector("#app");
+const modal = document.querySelector("#modal");
+const modalContent = document.querySelector("#modal-content");
+const themes = {
+  gingerbread: { name: "Gingerbread village", artwork: "gingerbread", caption: "Cinnamon, cookies & cozy little wishes", className: "theme-gingerbread" },
+  snowy: { name: "Snowy wonderland", artwork: "snowy", caption: "A quiet, twinkly winter night", className: "theme-snowy" },
+  candy: { name: "Candy cane lane", artwork: "candy", caption: "Peppermint stripes & merry mischief", className: "theme-candy" },
+};
+const stickers = ["🎁", "🍪", "☕", "⭐", "❤️", "🧦"];
+let calendar = null;
+let busy = false;
+const sessionStorageFallback = new Map();
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+}
+
+function localGet(key) {
+  try { return localStorage.getItem(key) || sessionStorageFallback.get(key) || null; } catch { return sessionStorageFallback.get(key) || null; }
+}
+
+function localSet(key, value) {
+  sessionStorageFallback.set(key, value);
+  try { localStorage.setItem(key, value); } catch { /* Keep this visit usable when storage is blocked. */ }
+}
+
+function randomToken() {
+  return [...crypto.getRandomValues(new Uint8Array(32))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function ownerToken(id) { return localGet(`hf-owner-${id}`) || ""; }
+
+function writerToken() {
+  let value = localGet("hf-writer");
+  if (!value) { value = randomToken(); localSet("hf-writer", value); }
+  return value;
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(`/api/${path}`, {
+    ...options,
+    headers: { "content-type": "application/json", ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  return data;
+}
+
+function dateInTimezone(timezone) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+  const parsed = Object.fromEntries(parts.map((part) => [part.type, Number(part.value)]));
+  return { year: parsed.year, month: parsed.month, day: parsed.day };
+}
+
+function calendarYear() {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+  const today = dateInTimezone(timezone);
+  return today.month === 12 && today.day >= 25 ? today.year + 1 : today.year;
+}
+
+function showToast(message) {
+  let toast = document.querySelector(".toast");
+  if (!toast) { toast = document.createElement("div"); toast.className = "toast"; toast.setAttribute("role", "status"); document.body.append(toast); }
+  toast.textContent = message;
+  toast.classList.add("visible");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("visible"), 2600);
+}
+
+function openModal(markup) {
+  modal.removeAttribute("aria-labelledby");
+  modalContent.innerHTML = markup;
+  if (!modal.open) modal.showModal();
+}
+
+function home() {
+  calendar = null;
+  document.title = "Free Advent Calendar With Friends | Advent Friends";
+  document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
+  document.body.className = "home-page";
+  app.innerHTML = `
+    <div class="festive-workspace home-workspace">
+      <section class="calendar-main" aria-labelledby="home-title">
+        <div class="board-heading">${helpButton()}<p class="eyebrow">A LITTLE CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Create an Advent Calendar With Friends</h1><p>24 surprises from your favorite people. One lovely Christmas countdown.</p></div>
+        <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
+        <p class="board-caption">Pick a gift for a little peek. Make a calendar to fill it with real notes. <span>✦</span></p>
+        <a class="mobile-create-link button button-primary" href="#make-calendar">Make my calendar <span>↓</span></a>
+      </section>
+      <aside class="operation-sidebar" aria-label="Create and personalize your calendar">
+        <section id="make-calendar" class="create-panel">
+          <div class="sidebar-heading"><span class="tiny-star">✦</span><span>YOUR CHRISTMAS STARTS HERE</span></div>
+          <h2>Make a little magic.</h2><p class="sidebar-intro">Your friends fill the gifts. You open a little love every day.</p>
+          <form id="create-form">
+            <label class="field-label" for="owner-name">Your name <span>as your friends know you</span></label>
+            <input class="text-input" id="owner-name" name="ownerName" maxlength="40" placeholder="e.g. Charlie" required autocomplete="nickname">
+            <label class="field-label theme-label">Choose your Christmas world</label>
+            <div class="theme-options compact-themes">${Object.entries(themes).map(([key,theme])=>`<label class="theme-choice ${theme.className} ${key==='gingerbread'?'selected':''}"><input type="radio" name="theme" value="${key}" ${key==='gingerbread'?'checked':''}><span class="theme-emblem"><img src="/art/themes/${theme.artwork}.webp" width="52" height="52" alt="" decoding="async"></span><strong>${key==='gingerbread'?'Gingerbread':key==='snowy'?'Snowy':'Candy cane'}</strong><span class="theme-check">✓</span></label>`).join('')}</div>
+            <details class="recovery-details"><summary>${uiIcon("key")} Add a recovery password <span>Optional · open your calendar on another device</span></summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Keep this safe. We cannot recover a forgotten password.</small></details>
+            <button class="button button-primary button-wide create-cta" type="submit">Create my calendar <span>→</span></button>
+            <p class="create-reassurance">✓ Free to make &nbsp; ✓ No app &nbsp; ✓ No sign-up</p>
+          </form>
+          <p class="sidebar-privacy">Your notes stay secret until their day. A little anticipation is part of the magic.</p>
+        </section>
+        ${boutiqueCard()}
+      </aside>
+    </div>
+    ${renderHowItWorks()}
+    ${renderWhyPlay()}
+  `;
+  document.querySelectorAll('[data-preview-door]').forEach(button=>button.addEventListener('click',()=>previewGift(Number(button.dataset.previewDoor))));
+  bindBoutique();
+  bindCalendarGuide();
+  bindWhyPlay();
+  document.querySelector("#create-form").addEventListener("submit", createCalendar);
+  document.querySelectorAll(".theme-choice input").forEach((input) => input.addEventListener("change", () => {
+    document.querySelectorAll(".theme-choice").forEach((card) => card.classList.toggle("selected", card.contains(input)));
+    document.querySelector("#preview-board").className = `gift-board ${themes[input.value].className}`;
+  }));
+  const anchor = ['#how-it-works', '#make-calendar', '#why-play'].includes(location.hash) ? document.querySelector(location.hash) : null;
+  if (anchor) requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  else window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+async function createCalendar(event) {
+  event.preventDefault();
+  if (busy) return;
+  const form = new FormData(event.currentTarget);
+  const button = event.currentTarget.querySelector("button[type=submit]");
+  const ownerName = String(form.get("ownerName") || "").trim();
+  const theme = String(form.get("theme") || "gingerbread");
+  const ownerPassword = String(form.get("ownerPassword") || "");
+  if (ownerPassword && ownerPassword.length < 8) return showToast("Use at least 8 characters for your recovery password.");
+  busy = true;
+  button.disabled = true;
+  button.innerHTML = "Making a little magic… <span>✦</span>";
+  const ownerSecret = randomToken();
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+  try {
+    const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
+    localSet(`hf-owner-${result.id}`, result.ownerToken);
+    history.pushState({}, "", `/calendar/${result.id}`);
+    await loadCalendar(result.id);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  } catch (error) {
+    showToast(error.message);
+    button.disabled = false;
+    button.innerHTML = "Create my calendar <span aria-hidden=\"true\">→</span>";
+  } finally { busy = false; }
+}
+
+function calendarLink(id = calendar?.id) { return `${location.origin}/calendar/${encodeURIComponent(id)}`; }
+
+async function loadCalendar(id) {
+  document.body.className = "calendar-page";
+  app.innerHTML = `<section class="loading-state"><div class="loading-snow">✦</div><p>Unwrapping your calendar…</p></section>`;
+  const headers = { "x-writer-token": writerToken() };
+  if (ownerToken(id)) headers.authorization = `Bearer ${ownerToken(id)}`;
+  try {
+    calendar = await api(`calendars/${encodeURIComponent(id)}`, { headers });
+    renderCalendar();
+    const purchase = new URLSearchParams(location.search).get("purchase");
+    if (purchase && calendar.owner && !modal.open) showPurchaseStatus(purchase);
+  } catch (error) {
+    app.innerHTML = `<section class="error-card"><div class="error-art">${uiIcon("gift")}</div><p class="eyebrow">A LITTLE MIX-UP</p><h1>We couldn’t find that calendar.</h1><p>${escapeHTML(error.message)}</p><a class="button button-primary" href="/">Make a new calendar</a></section>`;
+  }
+}
+
+function renderCalendar() {
+  document.title = `${calendar.ownerName}’s Advent Calendar — Advent Friends`;
+  document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
+  const theme = themes[calendar.theme] || themes.gingerbread;
+  document.body.className = `calendar-page ${theme.className}`;
+  const owner = calendar.owner;
+  const emptyCount = 24 - calendar.filledCount;
+  const openToday = owner && calendar.doors.find((door) => door.unlocked && door.filled && !door.mine && !calendar.opened.includes(door.number));
+  const progress = Math.round((calendar.filledCount / 24) * 100);
+  app.innerHTML = `
+    <div class="festive-workspace active-workspace">
+      <section class="calendar-main">
+        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A CHRISTMAS COUNTDOWN MADE TOGETHER</p><h1 title="${escapeHTML(calendar.ownerName)}’s Christmas">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p>${owner ? 'Little gifts from the people who make your world brighter.' : `Tuck a little note into ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
+        <section class="doors-panel gift-board"><div class="door-grid" aria-label="24 advent calendar doors">${calendar.doors.map(renderDoor).join('')}</div></section>
+        <div class="board-key"><span><i class="status-dot"></i> Waiting for a note</span><span><i class="status-dot filled-dot"></i> A surprise inside</span><span><i class="status-dot opened-dot"></i> Unwrapped</span></div>
+      </section>
+      <aside class="operation-sidebar" aria-label="Calendar actions">
+        <section class="create-panel calendar-control-panel"><div class="sidebar-heading"><span class="tiny-star">✦</span><span>${owner?'YOUR LITTLE CHRISTMAS':'LEAVE A LITTLE LOVE'}</span></div><h2>${owner?'More friends. More magic.':'Make their day.'}</h2><p class="sidebar-intro">${owner?`${emptyCount} gifts are waiting for a friend’s note.`:'Choose an empty gift, pick a sticker and leave a note. It stays secret until its day.'}</p>
+          <div class="sidebar-progress"><span><strong>${calendar.filledCount}</strong> / 24 gifts filled</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
+          <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>
+          ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
+          ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
+          ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">Read all ${calendar.filledCount} notes →</button>`:''}
+          <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
+          <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?'Open on another device':'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
+        </section>
+        ${boutiqueCard()}
+        <div class="sidebar-return"><span>Make a little Christmas of your own.</span><button class="text-button" id="make-one">Make my calendar →</button></div>
+      </aside>
+      <section class="calendar-extras" aria-label="Your Christmas village and keepsakes"></section>
+      <div class="share-url"><span>SHARE THE MAGIC</span><code>${escapeHTML(calendarLink())}</code><button class="text-button" id="copy-link-bottom">Copy link</button></div>
+    </div>`;
+  document.querySelectorAll("[data-open-door]").forEach((button) => button.addEventListener("click", () => onDoor(Number(button.dataset.openDoor))));
+  document.querySelectorAll(".door-button").forEach((button) => button.addEventListener("click", () => onDoor(Number(button.dataset.door))));
+  document.querySelector("#share-calendar").addEventListener("click", shareCalendar);
+  document.querySelector("#copy-link").addEventListener("click", copyCalendarLink);
+  document.querySelector("#copy-link-bottom").addEventListener("click", copyCalendarLink);
+  document.querySelector("#make-one").addEventListener("click", () => { history.pushState({}, "", "/#make-calendar"); home(); document.querySelector("#make-calendar").scrollIntoView({ behavior: "smooth" }); });
+  document.querySelector("#owner-help").addEventListener("click", () => owner ? recoveryInfo() : ownerLogin());
+  document.querySelector("#delete-calendar")?.addEventListener("click", deleteCalendar);
+  document.querySelector('#fill-next')?.addEventListener('click', () => {
+    const empty = calendar.doors.find(door => !door.filled);
+    if (calendar.review) return showToast('This calendar is in review mode now.');
+    if (empty) onDoor(empty.number); else showToast('Every gift already has a little note!');
+  });
+  bindBoutique();
+  document.querySelector("#check-purchase")?.addEventListener("click",()=>showPurchaseStatus(localGet(`hf-purchase-${calendar.id}`)));
+  renderGrowth();
+  document.querySelector("#review-all")?.addEventListener("click", reviewAll);
+}
+
+function renderDoor(door) {
+  return renderGift(door.number, { door });
+}
+
+async function onDoor(number) {
+  const door = calendar.doors.find((item) => item.number === number);
+  if (!door) return;
+  if (calendar.owner && door.unlocked) {
+    const alreadyOpened = calendar.opened.includes(number);
+    try {
+      await api(`calendars/${calendar.id}/open`, { method: "POST", headers: { authorization: `Bearer ${ownerToken(calendar.id)}` }, body: JSON.stringify({ door: number }) });
+      if (!calendar.opened.includes(number)) calendar.opened.push(number);
+      renderCalendar();
+      return alreadyOpened && door.note ? showNote(door.note) : unwrapDoor(door);
+    } catch (error) { return showToast(error.message); }
+  }
+  if (door.note) return showNote(door.note);
+  if (door.filled) return showToast(door.unlocked ? `This note is ready for ${calendar.ownerName} to read.` : `A little note is waiting. This door opens on December ${number}.`);
+  if (calendar.review) return showToast("This calendar is in its cozy review mode now.");
+  showNoteForm(number);
+}
+
+function showNoteForm(number) {
+  openModal(`
+    <button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A LITTLE NOTE FOR ${escapeHTML(calendar.ownerName.toUpperCase())}</p><h2>Fill door ${number}</h2><p class="modal-subtitle">Pick a sticker, add your words, and tuck it away for December ${number}.</p>
+    <form id="note-form" class="note-form">
+      <label class="field-label">Choose a little sticker</label><div class="sticker-options">${stickers.map((sticker, index) => `<label class="sticker-choice"><input type="radio" name="sticker" aria-label="${stickerLabel(sticker)}" value="${sticker}" ${index === 0 ? "checked" : ""}><span>${renderSticker(sticker)}</span></label>`).join("")}</div>
+      <label class="field-label" for="note-body">Your note <span class="field-hint">Up to 200 characters</span></label><textarea id="note-body" name="body" rows="4" required placeholder="A favorite memory, a thank-you, or something you love about them…"></textarea><div class="character-count"><span id="note-count">0</span> / 200</div>
+      <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label>
+      <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
+      <button class="button button-primary button-wide" type="submit">Tuck it behind door ${number} <span>✦</span></button>
+    </form>`);
+  modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  const textarea = modalContent.querySelector("textarea");
+  textarea.addEventListener("input", () => { modalContent.querySelector("#note-count").textContent = [...textarea.value].length; });
+  const anonymous = modalContent.querySelector("#anonymous");
+  const authorName = modalContent.querySelector("#author-name");
+  anonymous.addEventListener("change", () => { authorName.disabled = anonymous.checked; authorName.required = !anonymous.checked; });
+  modalContent.querySelector("#note-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const button = event.currentTarget.querySelector("button[type=submit]");
+    const signature = String(form.get("authorName") || "").trim();
+    if (!form.get("anonymous") && !signature) return showToast("Add your name or choose anonymous.");
+    const body = String(form.get("body") || "").trim();
+    if (!body) return showToast("Write a little note first.");
+    if ([...body].length > 200) return showToast("Keep your note to 200 characters or fewer.");
+    if (signature) localSet("hf-signature", signature);
+    busy = true;
+    button.disabled = true;
+    button.textContent = "Tucking your note away…";
+    try {
+      await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", writerToken: writerToken() }) });
+      modal.close();
+      showToast("Your little note is tucked away. Thank you!");
+      await loadCalendar(calendar.id);
+      openSentNote(number);
+    } catch (error) {
+      showToast(error.message);
+      button.disabled = false;
+      button.innerHTML = `Tuck it behind door ${number} <span>✦</span>`;
+    } finally { busy = false; }
+  });
+}
+
+function showNote(note) {
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span><span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span></div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><button class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button>`);
+  modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  renderReaction(note);
+  renderPromise(note);
+  offerChristmasWish(note.door);
+  modalContent.querySelector("#report-note").addEventListener("click", () => reportNote(note.id));
+}
+
+async function reviewAll() {
+  try {
+    const result = await api(`calendars/${encodeURIComponent(calendar.id)}/review`, { headers: { authorization: `Bearer ${ownerToken(calendar.id)}` } });
+    const notes = result.notes;
+    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
+    modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  } catch (error) { showToast(error.message); }
+}
+
+async function reportNote(noteId) {
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">HELP KEEP THIS COZY</p><h2>Report this note</h2><p class="modal-subtitle">Tell us what’s wrong so this calendar can stay kind.</p><form id="report-form" class="note-form"><label class="radio-line"><input type="radio" name="reason" value="unkind" checked> Unkind or hurtful</label><label class="radio-line"><input type="radio" name="reason" value="spam"> Spam</label><label class="radio-line"><input type="radio" name="reason" value="other"> Something else</label><button class="button button-primary button-wide">Send report</button></form>`);
+  modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  modalContent.querySelector("#report-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const reason = new FormData(event.currentTarget).get("reason");
+    try { await api("notes/report", { method: "POST", body: JSON.stringify({ noteId, reason, reporterToken: writerToken() }) }); modal.close(); showToast("Thanks for helping keep it kind."); }
+    catch (error) { showToast(error.message); }
+  });
+}
+
+function openSentNote(doorNumber) {
+  if (!calendar) return;
+  const ownDoor = calendar.doors.find((door) => door.number === doorNumber && door.mine && door.note);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="sent-art">${uiIcon("mail")}</div><p class="eyebrow">DELIVERED WITH A LITTLE LOVE</p><h2>Your note is tucked away!</h2><p class="modal-subtitle">${escapeHTML(calendar.ownerName)} will find it on its special day. Want to make a calendar of your own?</p><button class="button button-primary button-wide" id="modal-make-calendar">I want to make one too <span>→</span></button>${ownDoor ? `<button class="text-button centered" id="reread-my-note">Reread my note</button>` : ""}`);
+  modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  modalContent.querySelector("#modal-make-calendar").addEventListener("click", () => { modal.close(); history.pushState({}, "", "/#make-calendar"); home(); document.querySelector("#make-calendar").scrollIntoView({ behavior: "smooth" }); });
+  modalContent.querySelector("#reread-my-note")?.addEventListener("click", () => { modal.close(); showNote(ownDoor.note); });
+}
+
+async function shareCalendar() {
+  const url = calendarLink();
+  const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: `A little Christmas magic for ${calendar.ownerName} — leave a note behind a door!`, url };
+  try {
+    if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) await navigator.share(shareData);
+    else await navigator.clipboard.writeText(url);
+    showToast(navigator.share ? "Your calendar is ready to share!" : "Calendar link copied!");
+  } catch (error) { if (error.name !== "AbortError") copyCalendarLink(); }
+}
+
+async function copyCalendarLink() {
+  try { await navigator.clipboard.writeText(calendarLink()); showToast("Calendar link copied!"); }
+  catch { openModal(`<button class="modal-close" aria-label="Close">×</button><h2>Copy your calendar link</h2><p class="modal-subtitle">Tap and hold the link to copy it.</p><input class="text-input copy-fallback" value="${escapeHTML(calendarLink())}" readonly>`); modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close()); modalContent.querySelector("input").select(); }
+}
+
+async function ownerLogin() {
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">WELCOME BACK, CALENDAR MAKER</p><h2>Open your calendar</h2><p class="modal-subtitle">Enter the recovery password you set when you made this calendar.</p><form id="owner-login-form" class="note-form"><label class="field-label" for="login-password">Recovery password</label><input class="text-input" type="password" id="login-password" name="password" required autocomplete="current-password"><button class="button button-primary button-wide">Open as owner <span>→</span></button></form>`);
+  modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  modalContent.querySelector("#owner-login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = new FormData(event.currentTarget).get("password");
+    try {
+      const result = await api(`calendars/${encodeURIComponent(calendar.id)}/owner-session`, { method: "POST", body: JSON.stringify({ password }) });
+      localSet(`hf-owner-${calendar.id}`, result.ownerToken);
+      modal.close();
+      await loadCalendar(calendar.id);
+      showToast("You’re back in your calendar!");
+    } catch (error) { showToast(error.message); }
+  });
+}
+
+function recoveryInfo() {
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="sent-art">${uiIcon("key")}</div><p class="eyebrow">YOUR CALENDAR IS SAVED</p><h2>You’re recognized as the maker</h2><p class="modal-subtitle">This browser has your owner key. If you set a recovery password, you can use it to open this calendar on another device.</p><button class="button button-primary button-wide" id="recovery-done">Got it</button>`);
+  modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+  modalContent.querySelector("#recovery-done").addEventListener("click", () => modal.close());
+}
+
+async function deleteCalendar() {
+  if (!confirm("Delete this calendar and all of its notes? This can’t be undone.")) return;
+  try {
+    await api(`calendars/${encodeURIComponent(calendar.id)}`, { method: "DELETE", headers: { authorization: `Bearer ${ownerToken(calendar.id)}` } });
+    localSet(`hf-owner-${calendar.id}`, "");
+    history.pushState({}, "", "/");
+    showToast("Your calendar has been deleted.");
+    home();
+  } catch (error) { showToast(error.message); }
+}
+
+function route() {
+  if (/^\/pricing\/?$/.test(location.pathname)) return renderPricing();
+  const match = location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
+  if (match) loadCalendar(decodeURIComponent(match[1]));
+  else home();
+}
+
+window.addEventListener("popstate", route);
+modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+
+const dailyPrompts = ['Send someone a little thank-you.', 'Make yourself a cozy drink.', 'Share a favorite winter memory.', 'Leave a kind note for a friend.', 'Play your favorite holiday song.', 'Take a peaceful winter walk.', 'Tell someone what makes them special.', 'Make a tiny paper snowflake.', 'Read a story under a blanket.', 'Share a funny memory.', 'Offer someone a helping hand.', 'Take a photo of something festive.', 'Make time for a friend.', 'Try a cozy holiday recipe.', 'Give someone a sincere compliment.', 'Enjoy five quiet minutes.', 'Send a song to someone you miss.', 'Make a small handmade gift.', 'Notice three things you appreciate.', 'Ask a friend about their favorite tradition.', 'Share a smile or a kind message.', 'Plan something lovely for the new year.', 'Thank someone who helped you.', 'Celebrate the little moments you shared.'];
+function renderGrowth() {
+  const count = (calendar.opened || []).length;
+  const section = document.createElement('section');
+  section.className = `town ${count === 24 ? 'golden-town' : ''}`;
+  section.innerHTML = `<div class="town-heading"><p class="eyebrow">BUILT WITH LITTLE ACTS OF LOVE</p><h2>Your little Christmas village</h2></div>${winterScene(calendar.doors, calendar.opened || [], calendar.theme)}<div class="town-progress"><span><strong>${calendar.filledCount}/24</strong> village lights glowing</span><span><strong>${count}/24</strong> tree treasures</span></div>${count === 24 ? '<p class="town-snow">Your golden Christmas is here.</p>' : '<p>Every note lights a window. Every opened door decorates the tree.</p>'}`;
+  document.querySelector('.calendar-extras').append(section);
+  renderSnowman();
+  const now = dateInTimezone(calendar.timezone);
+  if(now.year === calendar.year && now.month === 12 && now.day <= 24) {
+    const prompt = document.createElement('p'); prompt.className='daily-prompt'; prompt.textContent=`December ${now.day} · ${dailyPrompts[now.day-1]}`; section.append(prompt);
+  }
+  if(calendar.owner && calendar.review) {
+    const button=document.createElement('button'); button.className='button button-light';button.textContent='Save our 24 days poster';button.onclick=makePoster;section.append(button);
+  }
+}
+function unwrapDoor(door) {
+  const finish = () => {
+    if (door.note) showNote(door.note);
+    else {
+      openModal('<button class="modal-close" aria-label="Close">×</button><h2>A little room for wonder</h2><p>No note today, but your tree has a new ornament. ✦</p>');
+      modalContent.querySelector('.modal-close').onclick = () => modal.close();
+      offerChristmasWish(door.number);
+    }
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">DECEMBER ${door.number} · A MOMENT JUST FOR YOU</p><div class="present-stage"><div class="paper-halo"></div><div class="present"><div class="present-note">A little love<br>is tucked inside</div><div class="paper-panel paper-left"></div><div class="paper-panel paper-right"></div><div class="present-lid"><span></span></div><div class="present-ribbon"></div><svg class="present-seal"><use href="/vendor/tabler/sprite.svg#star"/></svg></div></div><h2>A little surprise…</h2><button class="button button-primary button-wide" id="unwrap-now">Pull the ribbon</button><button class="text-button centered" id="unwrap-skip">Skip animation</button><label class="check-label"><input type="checkbox" id="unwrap-sound">Gentle sound</label>`);
+  let timer, finished = false;
+  const reveal = () => { if (finished) return; finished = true; clearTimeout(timer); finish(); };
+  const cancel = () => { clearTimeout(timer); finished = true; modal.removeEventListener('close', cancel); };
+  modal.addEventListener('close', cancel, { once: true });
+  modalContent.querySelector('.modal-close').onclick = () => modal.close();
+  const sound = modalContent.querySelector('#unwrap-sound');
+  sound.checked = localGet('hf-sound') === 'yes';
+  sound.onchange = () => localSet('hf-sound', sound.checked ? 'yes' : 'no');
+  modalContent.querySelector('#unwrap-skip').onclick = reveal;
+  modalContent.querySelector('#unwrap-now').onclick = async (event) => {
+    event.currentTarget.disabled = true;
+    if (sound.checked) {
+      try {
+        const ctx = new AudioContext(), oscillator = ctx.createOscillator(), gain = ctx.createGain();
+        oscillator.connect(gain); gain.connect(ctx.destination);
+        oscillator.frequency.setValueAtTime(520, ctx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + .3);
+        gain.gain.setValueAtTime(.045, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .45);
+        oscillator.start(); oscillator.stop(ctx.currentTime + .45); oscillator.onended = () => ctx.close();
+      } catch { /* Visual unwrapping works if audio is unavailable. */ }
+    }
+    modalContent.querySelector('.present-stage').classList.add('is-unwrapped');
+    const canvas = document.createElement('canvas'); canvas.className = 'gift-particles'; modalContent.append(canvas);
+    if (window.confetti) window.confetti.create(canvas, { resize: true })({ particleCount: 42, spread: 85, startVelocity: 16, gravity: .65, ticks: 75, origin: { x: .5, y: .48 }, colors: ['#d5ae60','#b63c31','#487a60','#fff5dc'], disableForReducedMotion: true });
+    timer = setTimeout(reveal, 1100);
+  };
+}
+
+function renderReaction(note) {
+  const row = document.createElement('div'); row.className = 'reaction-row';
+  const choices = [['❤️', 'heart', 'Love'], ['😂', 'mood-happy', 'Made me laugh']];
+  if (calendar.owner) {
+    for (const [reaction, icon, label] of choices) {
+      const button = document.createElement('button'); button.className = 'button button-light';
+      button.innerHTML = `${uiIcon(icon)}<span>${label}</span>`;
+      button.setAttribute('aria-pressed', String(note.reaction === reaction));
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          await api(`calendars/${calendar.id}/reaction`, { method:'POST', headers:{ authorization:`Bearer ${ownerToken(calendar.id)}` }, body:JSON.stringify({ noteId:note.id, reaction }) });
+          note.reaction = reaction;
+          row.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        } catch (error) { showToast(error.message); }
+        finally { button.disabled = false; }
+      };
+      row.append(button);
+    }
+  } else if (note.reaction) {
+    const [, icon, label] = choices.find(([value]) => value === note.reaction) || choices[0];
+    row.innerHTML = `<span class="reaction-received">${uiIcon(icon)}${escapeHTML(calendar.ownerName)} responded: ${label.toLowerCase()}</span>`;
+  }
+  modalContent.querySelector('.letter-paper').after(row);
+}
+async function makePoster() {
+  if (!calendar?.owner || !calendar.review) return;
+  try {
+    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1440;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = calendar.theme === 'snowy' ? '#173e51' : calendar.theme === 'candy' ? '#702f39' : '#123b32';
+    ctx.fillRect(0, 0, 1080, 1440);
+    const backdrop = new Image(); backdrop.src = '/art/emerald-christmas-background.webp';
+    await backdrop.decode(); ctx.drawImage(backdrop, 0, 0, 1080, 1440);
+    ctx.fillStyle = 'rgba(2, 31, 23, .62)'; ctx.fillRect(0, 0, 1080, 1440);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#f6dfaa';
+    ctx.font = '24px Georgia'; ctx.fillText('ADVENT FRIENDS', 540, 150);
+    ctx.font = 'bold 78px Georgia'; ctx.fillText('Our 24 days', 540, 290);
+    ctx.font = '42px Georgia'; ctx.fillText(calendar.ownerName, 540, 380, 920);
+    let scene = winterScene(calendar.doors, calendar.opened || [], calendar.theme);
+    const sprite = await fetch('/vendor/tabler/sprite.svg').then(response => response.text());
+    const villageResponse = await fetch('/art/village-diorama.webp');
+    if (!villageResponse.ok) throw new Error('The village artwork could not be loaded. Please try again.');
+    const villageData = await new Promise((resolve, reject) => {
+      const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject;
+      villageResponse.blob().then(blob => reader.readAsDataURL(blob)).catch(reject);
+    });
+    scene = scene.replace('/art/village-diorama.webp', villageData);
+    scene = scene.replace('<defs>', `<defs>${sprite.replace(/<\/?svg[^>]*>/g, '')}`)
+      .replaceAll('/vendor/tabler/sprite.svg#', '#').replace('<defs>', '<defs><style>.village-window{fill:#384b52}.village-window.is-lit{fill:#ffdb84}</style>').replace('viewBox=', 'width="920" height="518" viewBox=');
+    const image = new Image();
+    const sceneURL = URL.createObjectURL(new Blob([scene], { type: 'image/svg+xml' }));
+    try { image.src = sceneURL; await image.decode(); ctx.drawImage(image, 80, 465, 920, 518); }
+    finally { URL.revokeObjectURL(sceneURL); }
+    ctx.fillStyle = '#fff6e7'; ctx.font = '32px Georgia';
+    ctx.fillText(`${calendar.filledCount} little notes · ${(calendar.opened || []).length} ornament${(calendar.opened || []).length === 1 ? "" : "s"}`, 540, 1090);
+    ctx.font = 'italic 30px Georgia'; ctx.fillText('Little moments. A Christmas to keep.', 540, 1180);
+    ctx.font = '26px Georgia'; ctx.fillText(`Christmas ${calendar.year} · Made together`, 540, 1300);
+    if (calendar.collection?.gold) { ctx.font = '24px Georgia'; ctx.fillText('✦ TOGETHERNESS GOLD BADGE ✦', 540, 1380); }
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Your poster could not be saved. Please try again.');
+    const file = new File([blob], `our-24-days-${calendar.year}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Our 24 days' }); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (error) { showToast(error.message); }
+}
+
+route();

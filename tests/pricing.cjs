@@ -1,0 +1,61 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch();
+ const base=process.env.TEST_URL||'http://localhost:8788';
+ const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+ const errors=[],writes=[];let id,key;
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('request',request=>{if(request.url().includes('/api/')&&request.method()!=='GET')writes.push(request.url());});
+ await page.route('https://fonts.googleapis.com/**',route=>route.abort());
+ try{
+  const response=await page.goto(`${base}/pricing`);assert.equal(response.status(),200);
+  await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing — Advent Friends');
+  const html=await response.text();assert(html.includes('<title>Pricing — Advent Friends</title>'));
+  assert(html.includes('property="og:url" content="'+base+'/pricing"'));
+  for(const selector of ['#free-plan-title','#pricing-faq-title']){
+   const brightness=await page.locator(selector).evaluate(el=>{const [r,g,b]=getComputedStyle(el).color.match(/\d+/g).map(Number);return(.2126*r+.7152*g+.0722*b)/255;});
+   assert(brightness<.4,'Paper-panel headings need dark, readable text');
+  }
+  const summary=await page.locator('.pricing-faq summary').first().boundingBox(),toggle=await page.locator('.pricing-faq .help-toggle').first().boundingBox();
+  assert(toggle.x+toggle.width>summary.x+summary.width-20,'FAQ toggle belongs at the right edge');
+  assert.equal(await page.locator('.price-card').count(),2);assert.equal(await page.locator('.plan-price strong').innerText(),'$0');
+  assert((await page.locator('.pricing-disclosure').innerText()).includes('Purchases are not open'));
+  assert.equal(await page.locator('.top-nav [aria-current="page"]').innerText(),'Pricing');
+  for(const [sku,amount] of [['snowflakes_20','$4.99'],['snowflakes_45','$9.99'],['snowflakes_100','$19.99'],['wrap_gold','$2.99'],['wrap_frosted','$4.99'],['wrap_aurora','$9.99'],['wrap_deluxe','$19.99'],['calendar_gold','$7.99']])assert((await page.locator(`[data-shop-product="${sku}"]`).innerText()).includes(amount));
+  assert((await page.locator('.shop-payment-flow').innerText()).includes('Waffo'));
+  assert((await page.locator('.shop-sales-status').innerText()).includes('Sales are not open'));
+  for(const width of [1280,813,390,320]){
+   await page.setViewportSize({width,height:863});await page.evaluate(()=>scrollTo(0,0));
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow at ${width}`);
+   assert(await page.locator('.top-nav [data-pricing-link]').isVisible());
+   const navigation=await page.locator('.top-nav').boundingBox();assert(navigation.x+navigation.width<=width);
+   if(width===1280||width===390){fs.mkdirSync('docs/previews',{recursive:true});await page.screenshot({path:`docs/previews/pricing-${width}.png`,fullPage:true});}
+  }
+  await page.locator('.pricing-faq summary').first().click();assert(await page.locator('.pricing-faq details').first().evaluate(el=>el.open));
+  await page.locator('.top-nav [data-help]').click();await page.waitForSelector('.help-sheet');await page.locator('#help-continue').click();await page.waitForSelector('#owner-name');assert(await page.locator('#owner-name').evaluate(el=>el===document.activeElement));
+  await page.locator('.top-nav [data-pricing-link]').click();await page.waitForSelector('#pricing-title');
+  await page.locator('[data-pricing-preview]').click();await page.waitForSelector('#try-velvet');assert.equal(new URL(page.url()).pathname,'/');
+  await page.locator('#try-velvet').click();assert(await page.locator('.gift-board').evaluate(el=>el.classList.contains('preview-velvet')));
+  await page.locator('.style-preview-notice button').click();assert.equal(await page.locator('.preview-velvet').count(),0);
+  assert.equal(writes.length,0,'Pricing, Help and style preview must not create data or payment requests');
+  await page.locator('.boutique-pricing-link').click();await page.waitForSelector('#pricing-title');await page.locator('[data-pricing-create]').first().click();await page.waitForSelector('#owner-name');
+  await page.locator('#owner-name').fill('Pricing check');await page.locator('.create-cta').click();await page.waitForURL('**/calendar/*');await page.waitForSelector('#delete-calendar');
+  id=new URL(page.url()).pathname.split('/').pop();key=await page.evaluate(id=>localStorage.getItem(`hf-owner-${id}`),id);
+  await page.locator('.top-nav [data-pricing-link]').click();await page.waitForSelector('[data-pricing-return]');
+  await page.reload();await page.waitForSelector('[data-pricing-return]');
+  await page.locator('[data-pricing-preview]').click();await page.waitForSelector('#try-velvet');assert.equal(new URL(page.url()).pathname,`/calendar/${id}`);assert(await page.locator('#delete-calendar').isVisible());
+  await page.locator('#try-velvet').click();assert(await page.locator('.gift-board').evaluate(el=>el.classList.contains('preview-velvet')));
+  await page.locator('.top-nav [data-pricing-link]').click();await page.waitForSelector('#pricing-title');
+  await page.locator('[data-pricing-return]').click();await page.waitForSelector('#delete-calendar');assert.equal(new URL(page.url()).pathname,`/calendar/${id}`);
+  await page.locator('.top-nav [data-pricing-link]').click();await page.waitForSelector('#pricing-title');
+  await page.goBack();await page.waitForSelector('#delete-calendar');assert((await page.title()).includes('Pricing check'));
+  await page.goForward();await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing — Advent Friends');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: direct /pricing metadata, real free/preview availability, header/sidebar/footer entry, 1280/813/390/320 layout, Help/create CTA, actual style preview/restore without writes, maker return after refresh, history and owner identity preserved.');
+ }finally{
+  if(id&&key)await fetch(`${base}/api/calendars/${id}`,{method:'DELETE',headers:{authorization:`Bearer ${key}`}});
+  await browser.close();
+ }
+})().catch(error=>{console.error(error);process.exit(1)});

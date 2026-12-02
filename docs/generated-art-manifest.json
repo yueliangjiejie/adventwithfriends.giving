@@ -1,0 +1,67 @@
+[
+  {
+    "file": "public/art/emerald-christmas-background.webp",
+    "bytes": 265048,
+    "sha256": "87af2cb12b8ada4de5f71841914ffe2f47623a69e4c5278ed83c53f280b65290"
+  },
+  {
+    "file": "public/art/foil-wrapping.webp",
+    "bytes": 197798,
+    "sha256": "3bae85bdee55511c9fe45166f2a56093f7171d9dd1e82fef6484bf1d6da20e17"
+  },
+  {
+    "file": "public/art/gifts/blue.webp",
+    "bytes": 32540,
+    "sha256": "68ae6fd291b5ac83fdb01563958c1662a56d8b4710b1ff626bc528cdb68fc044"
+  },
+  {
+    "file": "public/art/gifts/cranberry.webp",
+    "bytes": 25846,
+    "sha256": "6b9d7ee0b617eff01a95b7f1b77bd83504f30405f3373a29048da011f46be4a4"
+  },
+  {
+    "file": "public/art/gifts/gold.webp",
+    "bytes": 28346,
+    "sha256": "8e70a092e2ac7f1fa1e64f920c3feca5e19fde7a16c3219cdc1354498fcc093a"
+  },
+  {
+    "file": "public/art/gifts/green.webp",
+    "bytes": 28168,
+    "sha256": "b52473fb2d664b05eb98875501c6faa07f6bcc7da4a1467efff9a0b91e8f4474"
+  },
+  {
+    "file": "public/art/gifts/plum.webp",
+    "bytes": 28414,
+    "sha256": "1fa1cb9345dee43468dc25d9393e30660462fa70781d4ac731113a6a69c1d39a"
+  },
+  {
+    "file": "public/art/gilded-frame.webp",
+    "bytes": 270602,
+    "sha256": "6d4577707a5fcf1ffa655af1db5a4a6a7a0e325376e2e4e1e39cb9da0d5c0b8d"
+  },
+  {
+    "file": "public/art/lumi-refined.webp",
+    "bytes": 40960,
+    "sha256": "669cb20849404d0ab24528b9930c25a754b5f91d6eb04d70fd219de895212e88"
+  },
+  {
+    "file": "public/art/village-diorama.webp",
+    "bytes": 260606,
+    "sha256": "81044b952b6f0cbe48730de9dc698fca6ce448a08479a670b6ccb5e73bb649d8"
+  },
+  {
+    "file": "public/art/themes/candy.webp",
+    "bytes": 9362,
+    "sha256": "98278bea3c3a7a4b823534616d8f43cccfe9bb039bda4035b47687bc39552f9e"
+  },
+  {
+    "file": "public/art/themes/gingerbread.webp",
+    "bytes": 9972,
+    "sha256": "d28817dd06a93ffd66f334f9f111bc61d40975a31e585371b13d6962e52d0e6e"
+  },
+  {
+    "file": "public/art/themes/snowy.webp",
+    "bytes": 9904,
+    "sha256": "fd355dcca5c370e78e8e3521d73dcf0d0a68c71b2a1e10cc294368ba6d0e564f"
+  }
+]

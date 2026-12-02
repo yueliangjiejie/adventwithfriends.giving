@@ -1,0 +1,31 @@
+{
+  "tool": "built-in imagegen",
+  "transparent_background": true,
+  "assets": [
+    {
+      "file": "public/art/gifts/cranberry.webp",
+      "original": "docs/art-originals/gifts/cranberry.png",
+      "prompt": "Use case: stylized-concept. Single colorful Christmas gift box game sprite, square canvas, genuinely transparent background. vibrant cranberry RED wrapping with tiny warm-white dots, wide polished GOLD satin ribbon and abundant gold bow. Premium handcrafted 3D storybook game art, soft rounded cube, front view with very slight top-down perspective so front face occupies most of image, satin ribbon cross on front, large lush sculptural double-loop bow on top. Warm festive illumination, luminous highlights, delightful, vibrant, charming, polished. Gift centered and fills 85 percent of canvas with consistent generous clear margin around bow and box, fully visible, no cropped parts. No text, no numbers, no tags, no ground, no scenery, no watermark. This is a clickable advent-calendar gift, readable at 90 pixels."
+    },
+    {
+      "file": "public/art/gifts/blue.webp",
+      "original": "docs/art-originals/gifts/blue.png",
+      "prompt": "Use case: stylized-concept. Single colorful Christmas gift box game sprite, square canvas, genuinely transparent background. bright cobalt BLUE wrapping with tiny white snowflake motifs, wide polished GOLD satin ribbon and a large cheerful gold bow. Premium handcrafted 3D storybook game art, soft rounded cube, front view with very slight top-down perspective so front face occupies most of image, satin ribbon cross on front, large lush sculptural double-loop bow on top. Warm festive illumination, luminous highlights, delightful, vibrant, charming, polished. Gift centered and fills 85 percent of canvas with consistent generous clear margin around bow and box, fully visible, no cropped parts. No text, no numbers, no tags, no ground, no scenery, no watermark. This is a clickable advent-calendar gift, readable at 90 pixels."
+    },
+    {
+      "file": "public/art/gifts/green.webp",
+      "original": "docs/art-originals/gifts/green.png",
+      "prompt": "Use case: stylized-concept. Single colorful Christmas gift box game sprite, square canvas, genuinely transparent background. vivid emerald GREEN wrapping with diagonal gold stripes, rich cherry RED satin ribbon and a large cheerful red bow. Premium handcrafted 3D storybook game art, soft rounded cube, front view with very slight top-down perspective so front face occupies most of image, satin ribbon cross on front, large lush sculptural double-loop bow on top. Warm festive illumination, luminous highlights, delightful, vibrant, charming, polished. Gift centered and fills 85 percent of canvas with consistent generous clear margin around bow and box, fully visible, no cropped parts. No text, no numbers, no tags, no ground, no scenery, no watermark. This is a clickable advent-calendar gift, readable at 90 pixels."
+    },
+    {
+      "file": "public/art/gifts/gold.webp",
+      "original": "docs/art-originals/gifts/gold.png",
+      "prompt": "Use case: stylized-concept. Single colorful Christmas gift box game sprite, square canvas, genuinely transparent background. sunny GOLDEN YELLOW wrapping with tiny cream stars, bright cherry RED satin ribbon and large cheerful red bow. Premium handcrafted 3D storybook game art, soft rounded cube, front view with very slight top-down perspective so front face occupies most of image, satin ribbon cross on front, large lush sculptural double-loop bow on top. Warm festive illumination, luminous highlights, delightful, vibrant, charming, polished. Gift centered and fills 85 percent of canvas with consistent generous clear margin around bow and box, fully visible, no cropped parts. No text, no numbers, no tags, no ground, no scenery, no watermark. This is a clickable advent-calendar gift, readable at 90 pixels."
+    },
+    {
+      "file": "public/art/gifts/plum.webp",
+      "original": "docs/art-originals/gifts/plum.png",
+      "prompt": "Use case: stylized-concept. Single colorful Christmas gift box game sprite, square canvas, genuinely transparent background. rich vivid PURPLE wrapping with vertical lavender and gold stripes, polished GOLD satin ribbon and large cheerful gold bow. Premium handcrafted 3D storybook game art, soft rounded cube, front view with very slight top-down perspective so front face occupies most of image, satin ribbon cross on front, large lush sculptural double-loop bow on top. Warm festive illumination, luminous highlights, delightful, vibrant, charming, polished. Gift centered and fills 85 percent of canvas with consistent generous clear margin around bow and box, fully visible, no cropped parts. No text, no numbers, no tags, no ground, no scenery, no watermark. This is a clickable advent-calendar gift, readable at 90 pixels."
+    }
+  ]
+}

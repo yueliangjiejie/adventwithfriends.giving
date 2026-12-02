@@ -1,0 +1,20 @@
+{
+  "currency": "USD",
+  "billing": "one_time",
+  "provider": "waffo",
+  "salesOpen": false,
+  "snowflakePacks": [
+    { "id": "snowflakes_20", "name": "20 snowflakes", "amountCents": 499, "quantity": 20 },
+    { "id": "snowflakes_45", "name": "45 snowflakes", "amountCents": 999, "quantity": 45 },
+    { "id": "snowflakes_100", "name": "100 snowflakes", "amountCents": 1999, "quantity": 100 }
+  ],
+  "noteStyles": [
+    { "id": "wrap_gold", "name": "Gold foil", "amountCents": 299, "snowflakeCost": 5, "scope": "one_note" },
+    { "id": "wrap_frosted", "name": "Frosted", "amountCents": 499, "snowflakeCost": 8, "scope": "one_note" },
+    { "id": "wrap_aurora", "name": "Northern lights", "amountCents": 999, "snowflakeCost": 12, "scope": "one_note" },
+    { "id": "wrap_deluxe", "name": "Deluxe gift styles", "amountCents": 1999, "snowflakeCost": null, "scope": "one_note" }
+  ],
+  "calendarGifts": [
+    { "id": "calendar_gold", "name": "Golden calendar", "amountCents": 799, "scope": "one_calendar", "description": "A coordinated gold look for all 24 gifts on one calendar." }
+  ]
+}

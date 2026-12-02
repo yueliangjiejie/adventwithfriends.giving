@@ -1,0 +1,17 @@
+{
+  "tool": "built-in imagegen",
+  "assets": [
+    {
+      "file": "public/art/village-diorama.webp",
+      "original": "docs/art-originals/village-diorama.png",
+      "transparent_background": false,
+      "prompt": "Use case: stylized-concept. Production game background, landscape aspect 16:9, premium handcrafted miniature Christmas village diorama, rich tactile 3D storybook realism matching polished satin holiday gift box game sprites. Deep emerald and midnight teal night, ornate gingerbread chalets on left and right, richly carved timber, frosted roofs and powdered sugar snow, red velvet and restrained gilded details, charming miniature paths, distant soft golden bokeh, exquisite warm material highlights. A large realistic richly branched evergreen fir tree dominates exactly the center, tip at 16 percent image height, base at 86 percent height, foliage width roughly 28 percent canvas at base, unadorned dark green tree with textured needles and a dusting of snow, NO ornaments and NO garland on the central tree (these will be added interactively by code). Houses framing it have dim unlit windows, no strong baked-in window light. Leave the bottom 12 percent as a smooth snowy foreground to overlay a 24-bulb festive light string. No characters, no text, no letters, no UI, no frame, no watermark. Luxurious joyful Christmas atmosphere, composed entire scene fully visible, polished real art, never flat clipart."
+    },
+    {
+      "file": "public/art/lumi-refined.webp",
+      "original": "docs/art-originals/lumi-refined.png",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Single full-body friendly little snowman guide game character, genuinely transparent background, square image. Premium tactile miniature 3D storybook character matching rich Christmas gift box game sprites. Fluffy sparkling snow texture, softly rounded white snow body, warm friendly smile, dark small eyes, little carrot nose, tiny charcoal buttons, exquisitely tailored deep emerald velvet top hat with antique gold trim and red band, rich red knitted scarf with gold edging. Small twig hands, one waving hello, little golden star pin. Warm soft studio lighting, realistic beautiful material detail, charming and cozy, visible at 100px. Entire character fully visible centered with a small clear margin, no scenery, no background, no text, no watermark, no hard ground shadow."
+    }
+  ]
+}

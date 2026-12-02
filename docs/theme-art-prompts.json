@@ -1,0 +1,29 @@
+[
+  {
+    "key": "gingerbread",
+    "prompt": "Use case: stylized-concept. Asset type: transparent small Christmas theme-selection illustration for an emerald and gold mobile advent calendar. Subject: one adorable freshly baked gingerbread person cookie, warm cinnamon brown, beautifully piped ivory icing, red bow tie and two tiny ruby icing buttons, slight three-quarter depth, joyful tiny face. Style: premium handcrafted Christmas ornament/product render, softly rounded dimensional forms, exquisite tangible material detail, tasteful jewel colors, warm studio lighting, same high quality as a polished Christmas gift box. Composition: exactly ONE centered object or tightly grouped ornament, fully visible with generous even transparent padding, square image. Must be legible at 48 pixels tall, strong bold silhouette, simple coherent details, no extra surrounding decoration. Background: truly transparent alpha, no scene or tile or circular badge, no cast ground shadow. No text, no numerals, no logo, no watermark. This is a polished miniature illustration, not a line icon, not emoji.",
+    "tool": "built-in image_gen",
+    "transparent_background": true,
+    "original": "docs/art-originals/themes/gingerbread.png",
+    "asset": "public/art/themes/gingerbread.webp",
+    "size": "156×156; displayed at 52×52"
+  },
+  {
+    "key": "snowy",
+    "prompt": "Use case: stylized-concept. Asset type: transparent small Christmas theme-selection illustration for an emerald and gold mobile advent calendar. Subject: one luxurious snow globe with an elegant small gold base, inside a miniature snow-covered evergreen tree and tiny warm-lit cottage, crystalline frosty glass highlights and a few tiny snow dots, clearly readable tree silhouette. Style: premium handcrafted Christmas ornament/product render, softly rounded dimensional forms, exquisite tangible material detail, tasteful jewel colors, warm studio lighting, same high quality as a polished Christmas gift box. Composition: exactly ONE centered object or tightly grouped ornament, fully visible with generous even transparent padding, square image. Must be legible at 48 pixels tall, strong bold silhouette, simple coherent details, no extra surrounding decoration. Background: truly transparent alpha, no scene or tile or circular badge, no cast ground shadow. No text, no numerals, no logo, no watermark. This is a polished miniature illustration, not a line icon, not emoji.",
+    "tool": "built-in image_gen",
+    "transparent_background": true,
+    "original": "docs/art-originals/themes/snowy.png",
+    "asset": "public/art/themes/snowy.webp",
+    "size": "156×156; displayed at 52×52"
+  },
+  {
+    "key": "candy",
+    "prompt": "Use case: stylized-concept. Asset type: transparent small Christmas theme-selection illustration for an emerald and gold mobile advent calendar. Subject: two glossy red and ivory striped peppermint candy canes gently crossed, tied with a small emerald satin bow with a tiny gold detail, bold unmistakable candy cane silhouette. Style: premium handcrafted Christmas ornament/product render, softly rounded dimensional forms, exquisite tangible material detail, tasteful jewel colors, warm studio lighting, same high quality as a polished Christmas gift box. Composition: exactly ONE centered object or tightly grouped ornament, fully visible with generous even transparent padding, square image. Must be legible at 48 pixels tall, strong bold silhouette, simple coherent details, no extra surrounding decoration. Background: truly transparent alpha, no scene or tile or circular badge, no cast ground shadow. No text, no numerals, no logo, no watermark. This is a polished miniature illustration, not a line icon, not emoji.",
+    "tool": "built-in image_gen",
+    "transparent_background": true,
+    "original": "docs/art-originals/themes/candy.png",
+    "asset": "public/art/themes/candy.webp",
+    "size": "156×156; displayed at 52×52"
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "name": "holiday-friends-advent-calendar",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "node scripts/check-deploy.mjs && wrangler pages deploy public --project-name holiday-friends-advent --branch main",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "test:api": "node tests/api-integration.mjs",
+    "test:browser": "node tests/browser-acceptance.cjs",
+    "build": "wrangler pages functions build functions --outdir .wrangler/release --compatibility-date 2026-12-02 --compatibility-flags nodejs_compat",
+    "test:magic": "node tests/shared-magic.mjs",
+    "test:magic:browser": "node tests/shared-magic-browser.cjs",
+    "test:layout": "node tests/calendar-first.cjs",
+    "test:guide": "node tests/how-it-works.cjs",
+    "capture:guide": "node scripts/capture-guide.cjs",
+    "icons:generate": "node scripts/generate-brand-icons.cjs",
+    "test:icons": "node tests/brand-icons.cjs",
+    "test:benefits": "node tests/why-play.cjs",
+    "capture:keepsake": "node scripts/capture-benefit-poster.cjs",
+    "test:help": "node tests/help.cjs",
+    "test:pricing": "node tests/pricing.cjs",
+    "test:commerce": "node tests/commerce.mjs",
+    "test:commerce:browser": "node tests/commerce-browser.cjs",
+    "share:render": "node scripts/render-share-card.cjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.169.1"
+  },
+  "overrides": {
+    "ws": "8.23.0"
+  },
+  "dependencies": {
+    "@waffo/pancake-ts": "0.29.0"
+  }
+}
