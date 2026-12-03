@@ -13,14 +13,18 @@ const assert=require('node:assert/strict');
   await owner.goto(base);await owner.locator('#owner-name').fill('Gold entitlement fixture');await owner.locator('.create-cta').click();await owner.waitForURL('**/calendar/*');await owner.waitForSelector('.winter-scene');id=new URL(owner.url()).pathname.split('/').pop();key=await owner.evaluate(id=>localStorage.getItem(`hf-owner-${id}`),id);
   await owner.locator('.operation-sidebar [data-boutique]').click();await owner.waitForSelector('#buy-gold-calendar');assert(await owner.locator('#buy-gold-calendar').isDisabled());await owner.locator('.modal-close').click();
   await owner.goto(`${base}/calendar/${id}?purchase=${randomUUID()}`);await owner.waitForSelector('#purchase-message');await owner.waitForFunction(()=>document.querySelector('#purchase-message').textContent.includes('not available'));assert.equal(await owner.locator('.owned-gold').count(),0);await owner.locator('.modal-close').click();
-  // Local fixture, not a real Waffo payment. The public runtime defaults to prod when no mode is configured.
-  orderId=randomUUID();sql(`INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at) VALUES('${orderId}','${id}','calendar_gold','prod',799,'paid','2026-12-03T00:00:00Z'); INSERT INTO calendar_entitlements(calendar_id,sku,environment,order_id,active) VALUES('${id}','calendar_gold','prod','${orderId}',1);`);
+  // Local fixtures, not Waffo payments. Test and production entitlements must stay isolated.
+  const state=await (await owner.request.get(`${base}/api/shop/status`)).json();assert(['test','prod'].includes(state.environment));
+  const wrongEnvironment=state.environment==='test'?'prod':'test';
+  orderId=randomUUID();sql(`INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at) VALUES('${orderId}','${id}','calendar_gold','${wrongEnvironment}',799,'paid','2026-12-03T00:00:00Z'); INSERT INTO calendar_entitlements(calendar_id,sku,environment,order_id,active) VALUES('${id}','calendar_gold','${wrongEnvironment}','${orderId}',1);`);
+  await owner.goto(`${base}/calendar/${id}`);await owner.waitForSelector('.winter-scene');assert.equal(await owner.locator('.owned-gold').count(),0,'An entitlement from the other environment must not decorate this calendar');
+  sql(`UPDATE shop_orders SET environment='${state.environment}' WHERE id='${orderId}'; UPDATE calendar_entitlements SET environment='${state.environment}' WHERE order_id='${orderId}';`);
   await owner.goto(`${base}/calendar/${id}`);await owner.waitForSelector('.owned-gold');assert.equal(await owner.locator('[data-door]').count(),24);
   await owner.locator('.operation-sidebar [data-boutique]').click();assert((await owner.locator('#modal-content').innerText()).includes('owns this look'));assert.equal(await owner.locator('#buy-gold-calendar').count(),0);await owner.locator('#owned-gold-done').click();
   await guest.goto(`${base}/calendar/${id}`);await guest.waitForSelector('.owned-gold');await guest.reload();await guest.waitForSelector('.owned-gold');
   sql(`UPDATE calendar_entitlements SET active=0 WHERE order_id='${orderId}';`);
   await guest.reload();await guest.waitForSelector('.winter-scene');assert.equal(await guest.locator('.owned-gold').count(),0);assert.equal(await guest.locator('[data-door]').count(),24);await guest.locator('#fill-next').click();await guest.waitForSelector('#note-form');assert(await guest.locator('#note-body').isVisible());
-  assert.deepEqual(errors,[]);console.log('PASS: real Pages/D1 paid-appearance fixture persists for maker and friend; false success URL grants nothing; unconfigured purchase disabled; owned style does not resell; revocation keeps all 24 gifts and free note flow. No real payment was made.');
+  assert.deepEqual(errors,[]);console.log('PASS: real Pages/D1 paid-appearance fixture persists for maker and friend; test/prod entitlements isolated; false success URL grants nothing; unconfigured purchase disabled; owned style does not resell; revocation keeps all 24 gifts and free note flow. No real payment was made.');
  }finally{
   if(orderId){sql(`DELETE FROM calendar_entitlements WHERE order_id='${orderId}'; DELETE FROM shop_orders WHERE id='${orderId}';`);}
   if(id&&key)await fetch(`${base}/api/calendars/${id}`,{method:'DELETE',headers:{authorization:`Bearer ${key}`}});

@@ -3,6 +3,13 @@ compatibility_date = "2026-12-02"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "public"
 
+[vars]
+WAFFO_SALES_ENABLED = "false"
+WAFFO_ENVIRONMENT = "test"
+WAFFO_STORE_ID = "STO_2rJSlknHoq7wJUzneh9v41"
+WAFFO_GOLD_PRODUCT_ID = "PROD_2kUw8bHAhwgRUXzYT4IKFd"
+PUBLIC_ORIGIN = "https://adventwithfriends.giving"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "holiday-friends-advent"
