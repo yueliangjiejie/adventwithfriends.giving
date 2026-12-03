@@ -803,6 +803,36 @@ table tr:first-child th {
 }
 
 
+/* ---------- reactions: cream paper chips, not gold-on-forest ---------- */
+
+.reaction-row { color: var(--pp-ink-2) !important; }
+
+.reaction-row .button,
+.reaction-row .button-light {
+  gap: 8px !important;
+  min-width: 104px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  color: var(--pp-ink-2) !important;
+  background-color: var(--pp-paper-hi) !important;
+  background-image: var(--pp-grain), linear-gradient(178deg, #fffbef, #f3e6cd) !important;
+  background-size: 180px 180px, 100% 100% !important;
+  background-blend-mode: multiply, normal !important;
+  box-shadow: 0 0 0 1px rgba(170, 134, 76, 0.45), 0 2px 0 rgba(150, 116, 66, 0.22) !important;
+}
+
+.reaction-row .button[aria-pressed=true],
+.reaction-row .button-light[aria-pressed=true] {
+  background-image: var(--pp-grain), linear-gradient(178deg, #f6e6c0, #eed7a4) !important;
+  box-shadow: 0 0 0 2px rgba(168, 56, 74, 0.55), 0 2px 0 rgba(150, 116, 66, 0.22) !important;
+  color: var(--pp-ink) !important;
+}
+
+.reaction-row .button .ui-icon { color: #a8384a !important; }
+
+.reaction-received { color: var(--pp-ink-2) !important; }
+.reaction-received .ui-icon { color: #a8384a !important; }
+
 /* ---------- 14. 404 and the legal page ---------- */
 
 .missing-card,
