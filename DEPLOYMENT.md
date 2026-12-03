@@ -6,25 +6,22 @@
 |---|---|
 | Cloudflare Pages project | `holiday-friends-advent` |
 | Production URL | https://holiday-friends-advent.pages.dev |
-| Custom domain | `adventwithfriends.giving` + `www` — bound to the project, **DNS record still pending** (see below) |
+| Custom domain | `adventwithfriends.giving` + `www` — **both Active**, verified HTTPS and app content |
 | Repository | https://github.com/yueliangjiejie/adventwithfriends.giving (private, branch `main`) |
 | D1 database | `holiday-friends-advent` / `9b86df2d-740c-420b-9403-11540606b7d2` (WNAM) |
 | D1 migrations | all five applied to remote (13 tables) |
 | Contact address | `hello@adventwithfriends.giving` forwarding enabled to a verified destination; actual receipt **not yet confirmed** |
 
-## Custom-domain activation
+## Custom domains are active
 
-The zone is active on Cloudflare, but Pages reports `CNAME record not set` for the apex and www.
-The latest HTTPS check timed out; the existing DNS records could not be inspected with the current
-OAuth scope. The token has no `DNS:Edit` permission, so activation needs the dashboard:
+Both apex and www now report Active in the Pages API and serve this application over HTTPS.
+Earlier Pending / CNAME record not set findings below are historical. Current source deployment is
+`15a7a278de438c06c2f67095af31046ad4b4bd1b`, immutable URL
+https://a08592d0.holiday-friends-advent.pages.dev .
 
-1. Cloudflare dashboard → Workers & Pages → `holiday-friends-advent` → **Custom domains**.
-2. The row for `adventwithfriends.giving` shows *Pending*. Use its **Retry / Activate** action and
-   accept the offer to add the DNS record automatically. Repeat for `www`.
-3. If the automatic step is not offered, go to **DNS → Records**, replace only conflicting records for the apex and www (preserve MX/TXT and unrelated records), then add `CNAME adventwithfriends.giving → holiday-friends-advent.pages.dev`
-   (Proxied) and the same for `www`.
-
-The latest Pages API check still reports `CNAME record not set` for both names. After adding the records, wait for both custom-domain statuses to become Active and verify HTTPS before calling the domain live.
+The current Wrangler OAuth has no DNS edit scope. If reactivating domains later, use the Pages
+Custom domains flow or DNS dashboard; preserve MX/TXT and unrelated records when replacing an
+apex/www record.
 
 ## Release procedure
 
@@ -131,3 +128,16 @@ Mail verification found Email Routing ready, three public Cloudflare MX records,
 record, an enabled hello rule and a verified matching destination. This proves configuration only.
 Use an independent sender for receipt testing; sending from the forwarding destination back to
 itself can be suppressed by the mailbox provider. User has not yet confirmed receipt.
+
+## Final domain acceptance
+
+`TEST_URL=https://adventwithfriends.giving npm run test:browser` passed with Playwright: password
+creation, a separate friend browser, anonymous future promise privacy, reading an unlocked note,
+reaction round-trip, recovery in a third browser and mobile fit. The temporary production calendar
+was deleted; a read-only name-based count found zero remaining launch-check calendars. Review and
+PNG export were covered locally, not by changing dates in production. Both domains return 404 for
+`/_seed.html` and an invalid route. Shop status remains salesOpen:false.
+
+Email Routing logs show one delivered forward at 2026-12-03 03:33:16 UTC with SPF/DKIM/DMARC pass
+and no error. The user reports no visible receipt yet; inbox placement and receipt remain unconfirmed.
+Retention and EU targeting also await confirmation.
