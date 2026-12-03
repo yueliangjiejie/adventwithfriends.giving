@@ -35,6 +35,8 @@
   Cache-Control: public, max-age=3600
 /luxury.css
   Cache-Control: public, max-age=3600
+/paper.css
+  Cache-Control: public, max-age=3600
 /pricing.css
   Cache-Control: public, max-age=3600
 /styles.css
