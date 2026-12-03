@@ -65,10 +65,16 @@ for (const rule of rules) {
 }
 assert.deepEqual([...trackings], ['.12em'], `eyebrows must share one letter-spacing, found ${[...trackings].join(' / ')}`);
 
-// 5. the deferred Google Fonts request stays out of the stylesheet
+// 5. self-hosted fonts are loaded from the head and their preload targets exist
 const styles = fs.readFileSync(path.join(CSS_DIR, 'styles.css'), 'utf8');
 assert(!styles.includes('@import'), 'styles.css must not @import fonts: it serialises the render path');
 const index = fs.readFileSync(path.join(CSS_DIR, 'index.html'), 'utf8');
-assert(index.includes('rel="preconnect"') && index.includes('fonts.gstatic.com') && index.includes('&display=swap'), 'index.html must preconnect and load the font stylesheet itself');
+assert(index.includes('rel="stylesheet" href="/fonts.css"'), 'index.html must load the self-hosted font stylesheet');
+const fonts = fs.readFileSync(path.join(CSS_DIR, 'fonts.css'), 'utf8');
+assert(!/https?:\/\//.test(fonts), 'fonts.css must not request remote fonts');
+assert(fonts.includes('font-display: swap'), 'self-hosted fonts must allow fallback text while loading');
+const preloads = [...index.matchAll(/<link[^>]*rel="preload"[^>]*href="(\/fonts\/[^"?]+)"[^>]*as="font"/g)];
+assert(preloads.length >= 2, 'preload the first-paint body and heading fonts');
+for (const [, file] of preloads) assert(fs.existsSync(path.join(CSS_DIR, file.slice(1))), `missing preloaded font ${file}`);
 
 console.log(`PASS: ${TOKENS.length} type tokens, 0 readable sizes under 11px, ${glyphUses.length} documented glyph exceptions, 11px tokens used only by ${floorRuleCount} eyebrow/footer rules, one eyebrow tracking, fonts loaded from <head>.`);

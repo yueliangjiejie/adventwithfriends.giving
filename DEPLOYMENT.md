@@ -12,21 +12,19 @@
 | D1 migrations | all five applied to remote (13 tables) |
 | Contact address | `hello@adventwithfriends.giving` → Cloudflare Email Routing → verified personal inbox |
 
-## The one blocker left
+## Custom-domain activation
 
-The zone is active on Cloudflare, but the apex still carries the registrar **parking record**, so
-`https://adventwithfriends.giving` resolves to a parking page instead of the Pages project. The
-wrangler OAuth token in use has no `DNS:Edit` scope, so this has to be done once from the dashboard:
+The zone is active on Cloudflare, but Pages reports `CNAME record not set` for the apex and www.
+The latest HTTPS check timed out; the existing DNS records could not be inspected with the current
+OAuth scope. The token has no `DNS:Edit` permission, so activation needs the dashboard:
 
 1. Cloudflare dashboard → Workers & Pages → `holiday-friends-advent` → **Custom domains**.
 2. The row for `adventwithfriends.giving` shows *Pending*. Use its **Retry / Activate** action and
    accept the offer to add the DNS record automatically. Repeat for `www`.
-3. If the automatic step is not offered, go to **DNS → Records**, delete the two parking records for
-   `adventwithfriends.giving`, then add `CNAME adventwithfriends.giving → holiday-friends-advent.pages.dev`
+3. If the automatic step is not offered, go to **DNS → Records**, replace only conflicting records for the apex and www (preserve MX/TXT and unrelated records), then add `CNAME adventwithfriends.giving → holiday-friends-advent.pages.dev`
    (Proxied) and the same for `www`.
 
-Certificate is already issued (Let's Encrypt, valid to 2027-03-02), and TLS handshakes succeed, so
-once the record points at Pages the site is live immediately.
+The latest Pages API check still reports `CNAME record not set` for both names. After adding the records, wait for both custom-domain statuses to become Active and verify HTTPS before calling the domain live.
 
 ## Release procedure
 
@@ -64,7 +62,7 @@ patched 8.23.0.
   reporting and deletion.
 - `npm run test:browser` needs Playwright reachable from Node; `PLAYWRIGHT_MODULE` can point at an
   existing install.
-- `npm run test:typography` enforces the seven-step type scale (no text under 11px except eyebrow and
+- `npm run test:type` enforces the seven-step type scale (no text under 11px except eyebrow and
   footer legal). Run it before any CSS change that touches font size.
 
 ## Known limits, stated plainly
@@ -90,3 +88,23 @@ dashboard and no notification system.
 
 The database request limiter is a first abuse-control layer. Browser identity enforces the three-note
 experience, so clearing storage creates a new identity. Watch real usage before changing limits.
+
+## Follow-up verification — 2026-12-03
+
+GitHub is private and main was confirmed synced at f0dff4e before this follow-up. Pages serves that version at its pages.dev address. The configured isolated D1 exists and reports no pending remote migrations. Both custom domains still report Pending / CNAME record not set; the domain request timed out in this check. Current Wrangler OAuth has zone read but no DNS editing permission, and browser-control connection attempts timed out. No DNS records were changed in this follow-up.
+
+Brand screenshots and the sample keepsake were recaptured locally. The capture and browser acceptance scripts now follow the current Leave it behind door form, and the type check validates the actual self-hosted fonts rather than a removed Google Fonts request.
+
+## Audit follow-up
+
+`test:api` now checks that both original and recovered owner credentials receive 403 when submitting
+a note and leave door counts unchanged. `npm run test:release` verifies that the deploy guard rejects
+`public/_seed.html` and placeholder D1 IDs. Do not deploy through a path that skips this guard.
+
+Current production and the latest immutable deployment return 404 for `/_seed.html`. The earliest
+deployment returns 200 for this path, but its body is byte-identical to an arbitrary invalid path
+(the old SPA fallback), with no inline script or owner bootstrap detected. Historical traffic logs
+were not available, so absence of past external access is not established.
+
+Confirm the contact mailbox actually receives mail, the intended cross-year retention rule and EU
+targeting before treating the current privacy copy as approved. Payment remains closed.

@@ -17,6 +17,8 @@ async function request(path, method='GET', data, token, writer, status=200) {
 try {
  const created=await request('calendars','POST',{ownerName:'Integration <friend>',theme:'gingerbread',year,timezone:'America/New_York',ownerToken:owner,ownerPassword:'integration-password'});ids.push(created.id);const c=`calendars/${created.id}`;
  const note=(door,writer=author)=>({door,writerToken:writer,sticker:'⭐',body:'A private Christmas memory',promise:'Cocoa together',authorName:'Author <b>safe</b>'});
+ await request(`${c}/notes`,'POST',note(10),owner,null,403);
+ assert.equal((await request(c)).filledCount,0,'rejected owner submission must not fill a door');
  const n1=await request(`${c}/notes`,'POST',note(1));
  await request(`${c}/notes`,'POST',{...note(24),anonymous:true});
  await request(`${c}/notes`,'POST',note(3));
@@ -39,6 +41,8 @@ try {
  assert.equal((await request(c,'GET',null,null,author)).doors[0].note.reaction,'😂');
  await request(`${c}/owner-session`,'POST',{password:'wrong-password'},null,null,403);
  const session=await request(`${c}/owner-session`,'POST',{password:'integration-password'});assert((await request(c,'GET',null,session.ownerToken)).owner);
+ await request(`${c}/notes`,'POST',note(10,stranger),session.ownerToken,null,403);
+ assert.equal((await request(c)).filledCount,3,'recovered owners must also be unable to submit');
  await request('notes/report','POST',{noteId:n1.id,reason:'unkind',reporterToken:author});
  await request('notes/report','POST',{noteId:n1.id,reason:'unkind',reporterToken:author},null,null,409);
  await request(`${c}/review`,'GET',null,owner,null,409);

@@ -1,4 +1,4 @@
-# Holiday Friends gift icon
+# Advent Friends gift icon
 
 The approved identity is the existing **cranberry-red gift with a golden bow**, exactly matching docs/art-originals/gifts/cranberry.png and the user-supplied artwork. The old star/snowflake mark has been replaced in the live header and favicon.
 
@@ -28,6 +28,6 @@ These checks are local. Production publication and cache checks remain part of t
 
 ## 名称统一（2026-12-03）
 
-用户确认页头显示 Advent Friends，功能副标题 Friends Advent Calendar，页面标题 Free Advent Calendar With Friends | Advent Friends，首屏 H1 为 Create an Advent Calendar With Friends。网站结构化数据、隐私页、Pricing、桌面图标名称、分享标题和纪念海报同步。礼物图标本体不变；Manifest 使用 brand2 版本引用，分享 PNG/SVG 使用项目已有礼物与深绿背景重新渲染。内部 Cloudflare 项目名、数据库名与浏览器凭据键未改。
+用户确认页头显示 Advent Friends，功能副标题 Friends Advent Calendar，页面标题 Free Advent Calendar With Friends | Advent Friends，首屏 H1 为 Create an Advent Calendar With Friends。网站结构化数据、隐私页、Pricing、桌面图标名称、分享标题和纪念海报同步。礼物图标本体不变；Manifest 使用 brand2 版本引用，分享 JPEG 使用项目已有礼物与深绿背景渲染。内部 Cloudflare 项目名、数据库名与浏览器凭据键未改。
 
-可编辑分享源为 public/share-card.svg，通过 scripts/render-share-card.cjs 输出 1200×630 PNG；命令 npm run share:render。名称、完整 H1、不溢出/不重叠及旧图标资产校验已纳入 test:icons。截图 docs/previews/advent-friends-813.png 和 advent-friends-390.png。
+当前分享图为 public/share-card.jpg，1200×630 JPEG，并以 brand3 查询版本接入 Open Graph/Twitter；旧 SVG/PNG 渲染脚本已不在当前版本中。名称、完整 H1、不溢出/不重叠及旧图标资产校验已纳入 test:icons。截图 docs/previews/advent-friends-813.png 和 advent-friends-390.png。
