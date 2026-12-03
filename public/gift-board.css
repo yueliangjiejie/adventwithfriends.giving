@@ -31,24 +31,11 @@ body.home-page,body.calendar-page{background:#052d25}body:before{background-imag
 .top-nav{margin-left:auto}
 .brand-name{font-size:18px}.brand-description{font-size:var(--fs-label)}.top-nav{gap:10px}.home-workspace .board-heading h1{font-size:25px}}
 
-/* ---------- door tone system ----------
-   The five gift illustrations still cycle (24 doors keep their different shapes), but the colour
-   is pulled back to two families so the grid reads as a designed wall instead of a jumble, and
-   doors 6/12/18/24 are gold so the countdown has a visible destination. The tint is a masked
-   colour layer rather than a filter: filters cannot hit a target hue reliably across five
-   differently-lit source images, a colour-blended mask can. */
-.gift-board .gift-blue{--tone-mask:url(/art/gifts/blue.webp)}
-.gift-board .gift-green{--tone-mask:url(/art/gifts/green.webp)}
-.gift-board .gift-gold{--tone-mask:url(/art/gifts/gold.webp)}
-.gift-board .gift-plum{--tone-mask:url(/art/gifts/plum.webp)}
-.gift-board .gift-cranberry{--tone-mask:url(/art/gifts/cranberry.webp)}
-.gift-board .tone-cran{--tone:#a8343a}
-.gift-board .tone-emer{--tone:#14493c}
+/* ---------- door artwork ----------
+   Every door now ships its own full-colour parcel (door-01 … door-24), so the masked tint layer
+   that used to pull five illustrations into two colour families is retired. The veil element is
+   kept in the markup but stays hidden; nothing tints the artwork any more. */
 .gift-board .gift-veil{display:none;position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:8px}
-.gift-board :is(.tone-cran,.tone-emer) .gift-veil{display:block;background-color:var(--tone);mix-blend-mode:color;-webkit-mask-image:var(--tone-mask);mask-image:var(--tone-mask);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
-.gift-board .tone-gold .gift-veil{display:block;border-radius:9px;box-shadow:inset 0 0 0 1.5px #d7ad62,inset 0 0 0 3.5px #0e3a2f,0 0 0 1px #d7ad6255,0 0 14px 1px #d7ad6259}
-.gift-board .tone-gold .gift-art{filter:drop-shadow(0 0 5px #d7ad62aa) drop-shadow(0 5px 4px #3c0c23aa)}
-.gift-board .tone-gold .gift-tag{background:linear-gradient(160deg,#f6dfa8,#d9b169);border-color:#b08c45;color:#5c2a18}
 .gift-board .gift-note-seal{z-index:2}
 /* Velvet & Gold replaces the artwork entirely, so the tint layer has nothing to tint. */
 .gift-board:is(.preview-velvet,.owned-gold) .gift-veil{display:none}
