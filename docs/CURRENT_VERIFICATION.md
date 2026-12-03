@@ -11,7 +11,7 @@
 - 原主人与恢复主人投稿 403、拒绝后门计数不变的 API 回归通过。test:release 验证干净发布允许、`public/_seed.html` 与占位 D1 拒绝。
 - 两正式域名的 `/_seed.html` 和随机无效路径均 404。最早 d95d322d 部署的 200 已确认是旧 SPA 回退，与随机无效路径字节完全相同，无内联脚本或主人身份注入标记。没有完整历史访问日志，不能认定从未被外部访问。
 - 邮件：Cloudflare 路由 Ready，公开三条 MX / 单一 SPF，hello 转发规则启用且目标已验证。过去 24 小时有一条北京时间 11:33:16 的 forward / delivered 事件，SPF、DKIM、DMARC 均 pass，无错误且非垃圾标记。用户随后在目标 Gmail 垃圾邮件中找到同一封测试邮件，并提供截图确认。收信链路已实测通过；垃圾邮件归类仍需通过 Gmail 的“不是垃圾邮件”纠正，未声称所有未来邮件都会进入收件箱。
-- Waffo 用户测试店铺 `STO_2rJSlknHoq7wJUzneh9v41` / 商品 `PROD_2kUw8bHAhwgRUXzYT4IKFd` 已写入非密钥配置。官方测试商品链接实测显示 Advent Friends、Golden Calendar — Velvet & Gold、总价 $7.99 和 Test Mode；没有提交付款。Merchant ID 与测试私钥仍缺，回调/自动交付仍待真实沙盒验收。
+- Waffo 用户测试店铺 `STO_2rJSlknHoq7wJUzneh9v41` / 商品 `PROD_2kUw8bHAhwgRUXzYT4IKFd` 已写入并部署非密钥配置（cd5fba5）。线上配置核对五项一致，salesOpen:false、environment:test。公开商品数据确认 ONE_TIME、USD 7.99、interval:null、无试用。官方测试商品链接实测显示 Advent Friends、Golden Calendar — Velvet & Gold、总价 $7.99 和 Test Mode；没有提交付款。Merchant ID 与测试私钥仍缺，回调/自动交付仍待真实沙盒验收。
 - 当前测试配置的 test:commerce 与 test:commerce:browser 通过：本地 D1/官方 SDK 签名样本、金额/环境校验、回调重放、退款撤销、另一个环境的权益不显示、主人与好友刷新持久化。远端会话/付款仍为测试替身或样本，不能算平台真实交易。
 - Waffo 销售关闭，正式 `/api/shop/status` 为 salesOpen:false；真实付款、交付、退款与付费恢复未完成。保留期和 EU 目标范围仍待运营确认。
 - 美国市场评审已同步完成状态，撤回未经数据支持的邀请转化率、季节营收断言和绝对法律适用判断；付费包装对照、静态价格正文和埋点仍列为待办。

@@ -13,7 +13,7 @@
 | 付款环境 / 销售开关 | `test` / `false` |
 | 回调地址 | `https://adventwithfriends.giving/api/shop/webhook` |
 
-通过官方测试商品链接打开收银台，实测显示商品 Golden Calendar — Velvet & Gold、商店 Advent Friends、总价 $7.99，页面有 Test Mode 标识，没有月费字样。没有填写个人/付款资料，没有提交付款。
+通过官方测试商品链接打开收银台，实测显示商品 Golden Calendar — Velvet & Gold、商店 Advent Friends、总价 $7.99，页面有 Test Mode 标识，没有月费字样。没有填写个人/付款资料，没有提交付款。进一步读取公开商品数据确认 `pricingType=ONE_TIME`、`currency=USD`、`price=7.99`、`interval=null`、`trialDays=null`。
 
 [测试商品预览](https://pancake.waffo.ai/store/advent-friends-1fry2iuj/product/PROD_2kUw8bHAhwgRUXzYT4IKFd?test=true) 只用于检查展示；本站付费入口仍须调用自己的 `/api/shop/checkout`，把订单与日历绑定，不能仅替换成裸商品链接。
 
@@ -62,3 +62,10 @@ PUBLIC_ORIGIN 必须对应访问页面和收银台返回地址。生产必须 HT
 - https://docs.waffo.ai/integrate/ai-integration.md
 - https://docs.waffo.ai/api-reference/endpoints/orders/create-checkout-session.md
 - https://docs.waffo.ai/api-reference/webhooks.md
+
+## 本轮部署核验
+
+配置提交 `cd5fba5` 已推送并部署，地址 https://426695aa.holiday-friends-advent.pages.dev 。
+Cloudflare production 配置中 Store ID、Product ID、test 环境、销售 false 和 PUBLIC_ORIGIN 五项均与仓库相符。正式站 `/api/shop/status` 返回 `salesOpen:false, environment:test, availableSkus:[]`。
+
+本轮最终核对时 `WAFFO_MERCHANT_ID`、`WAFFO_PRIVATE_KEY` 在 Cloudflare 均未配置；仍需操作者安全填写后才能由本站签名创建绑定日历的订单。接下来是商户商品归属校验、test Webhook 注册及真实沙盒交易/交付/退款验收，不是直接开启正式收费。
