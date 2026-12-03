@@ -803,6 +803,80 @@ table tr:first-child th {
 }
 
 
+/* ---------- guide steps: readable copy, art as a side illustration ---------- */
+
+.visual-guide .guide-steps {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 22px 26px !important;
+}
+
+.visual-guide .guide-step {
+  display: grid !important;
+  grid-template-columns: 172px minmax(0, 1fr) !important;
+  gap: 18px !important;
+  align-items: start !important;
+  padding: 16px 18px !important;
+  background: rgba(255, 253, 246, 0.74) !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  box-shadow: 0 0 0 1px rgba(170, 134, 76, 0.3), 0 6px 12px rgba(60, 42, 12, 0.1) !important;
+}
+
+.visual-guide .guide-screen-button {
+  width: 172px !important;
+  margin: 0 !important;
+}
+
+.visual-guide .guide-phone {
+  padding: 5px !important;
+  transform: rotate(-0.6deg) !important;
+}
+.visual-guide .guide-step:nth-child(even) .guide-phone { transform: rotate(0.5deg) !important; }
+.visual-guide .guide-phone img { width: 100% !important; }
+.visual-guide .enlarge-hint { font-size: 11px !important; margin-top: 6px !important; color: #8a6420 !important; }
+
+.visual-guide .guide-copy { min-width: 0; }
+.visual-guide .guide-step-heading { margin: 0 0 9px !important; gap: 10px !important; }
+.visual-guide .guide-number { min-width: 30px !important; height: 30px !important; font-size: 18px !important; }
+.visual-guide .guide-step h3 { font-size: 21px !important; line-height: 1.2 !important; letter-spacing: -0.2px !important; }
+
+.visual-guide .guide-copy > p,
+.visual-guide .guide-step > p {
+  font-size: 15px !important;
+  line-height: 1.62 !important;
+  color: #46513f !important;
+  padding-left: 0 !important;
+  margin: 0 0 12px !important;
+}
+
+.visual-guide .guide-action {
+  font-size: 13px !important;
+  color: #fff7e7 !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #8a6420 !important;
+  padding: 8px 12px !important;
+  margin: 0 !important;
+  box-shadow: 0 2px 0 rgba(70, 48, 14, 0.45) !important;
+  align-self: start !important;
+  min-height: 0 !important;
+  text-decoration: none !important;
+}
+.visual-guide .guide-action span { color: #fff7e7 !important; }
+.visual-guide .guide-action:hover { background: #6f5018 !important; }
+
+@media (max-width: 820px) {
+  .visual-guide .guide-steps { grid-template-columns: 1fr !important; gap: 18px !important; }
+  .visual-guide .guide-step { grid-template-columns: 150px minmax(0, 1fr) !important; gap: 16px !important; }
+  .visual-guide .guide-screen-button { width: 150px !important; }
+}
+@media (max-width: 560px) {
+  .visual-guide .guide-step { grid-template-columns: 96px minmax(0, 1fr) !important; gap: 11px !important; padding: 11px !important; }
+  .visual-guide .guide-screen-button { width: 96px !important; }
+  .visual-guide .guide-step h3 { font-size: 18px !important; }
+  .visual-guide .guide-copy > p { font-size: 13.5px !important; line-height: 1.55 !important; }
+}
+
 /* ---------- reactions: cream paper chips, not gold-on-forest ---------- */
 
 .reaction-row { color: var(--pp-ink-2) !important; }
