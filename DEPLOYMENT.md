@@ -10,7 +10,7 @@
 | Repository | https://github.com/yueliangjiejie/adventwithfriends.giving (private, branch `main`) |
 | D1 database | `holiday-friends-advent` / `9b86df2d-740c-420b-9403-11540606b7d2` (WNAM) |
 | D1 migrations | all five applied to remote (13 tables) |
-| Contact address | `hello@adventwithfriends.giving` forwarding enabled to a verified destination; actual receipt **not yet confirmed** |
+| Contact address | `hello@adventwithfriends.giving` forwarding enabled; user confirmed actual test receipt in Gmail spam |
 
 ## Custom domains are active
 
@@ -127,7 +127,7 @@ already reaches this app. Final deployed browser acceptance is recorded in CURRE
 Mail verification found Email Routing ready, three public Cloudflare MX records, a single SPF
 record, an enabled hello rule and a verified matching destination. This proves configuration only.
 Use an independent sender for receipt testing; sending from the forwarding destination back to
-itself can be suppressed by the mailbox provider. User has not yet confirmed receipt.
+itself can be suppressed by the mailbox provider. User subsequently confirmed finding the test in Gmail spam.
 
 ## Final domain acceptance
 
@@ -139,5 +139,6 @@ PNG export were covered locally, not by changing dates in production. Both domai
 `/_seed.html` and an invalid route. Shop status remains salesOpen:false.
 
 Email Routing logs show one delivered forward at 2026-12-03 03:33:16 UTC with SPF/DKIM/DMARC pass
-and no error. The user reports no visible receipt yet; inbox placement and receipt remain unconfirmed.
-Retention and EU targeting also await confirmation.
+and no error. The user subsequently found the matching test in Gmail spam and provided a screenshot. Receipt is
+confirmed; inbox placement is not guaranteed. Mark the test as not spam in Gmail and keep checking
+support mail placement. Retention and EU targeting still await confirmation.
