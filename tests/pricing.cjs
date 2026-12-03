@@ -11,9 +11,9 @@ const fs=require('node:fs');
  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
  try{
   const response=await page.goto(`${base}/pricing`);assert.equal(response.status(),200);
-  await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing — Advent Friends');
-  const html=await response.text();assert(html.includes('<title>Pricing — Advent Friends</title>'));
-  assert(html.includes('property="og:url" content="'+base+'/pricing"'));
+  await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing & Optional Gift Styles | Advent Friends');
+  const html=await response.text();assert(html.includes('<title>Pricing & Optional Gift Styles | Advent Friends</title>'));
+  assert(html.includes('property="og:url" content="https://adventwithfriends.giving/pricing"'));
   for(const selector of ['#free-plan-title','#pricing-faq-title']){
    const brightness=await page.locator(selector).evaluate(el=>{const [r,g,b]=getComputedStyle(el).color.match(/\d+/g).map(Number);return(.2126*r+.7152*g+.0722*b)/255;});
    assert(brightness<.4,'Paper-panel headings need dark, readable text');
@@ -22,7 +22,7 @@ const fs=require('node:fs');
   assert(toggle.x+toggle.width>summary.x+summary.width-20,'FAQ toggle belongs at the right edge');
   assert.equal(await page.locator('.price-card').count(),2);assert.equal(await page.locator('.plan-price strong').innerText(),'$0');
   assert((await page.locator('.pricing-disclosure').innerText()).includes('Purchases are not open'));
-  assert.equal(await page.locator('.top-nav [data-pricing-link]').count(),0,'Pricing stays out of the main nav until payments go live');
+  assert.equal(await page.locator('.top-nav [data-pricing-link]').count(),1,'Pricing is easy to find while purchases are clearly marked as not open');
   for(const [sku,amount] of [['snowflakes_20','$4.99'],['snowflakes_45','$9.99'],['snowflakes_100','$19.99'],['wrap_gold','$2.99'],['wrap_frosted','$4.99'],['wrap_aurora','$9.99'],['wrap_deluxe','$19.99'],['calendar_gold','$7.99']])assert((await page.locator(`[data-shop-product="${sku}"]`).innerText()).includes(amount));
   assert((await page.locator('.shop-payment-flow').innerText()).includes('Waffo'));
   assert((await page.locator('.shop-sales-status').innerText()).includes('Sales are not open'));
@@ -51,7 +51,7 @@ const fs=require('node:fs');
   await page.locator('[data-pricing-return]').click();await page.waitForSelector('#delete-calendar');assert.equal(new URL(page.url()).pathname,`/calendar/${id}`);
   await page.locator('.site-footer [data-pricing-link]').click();await page.waitForSelector('#pricing-title');
   await page.goBack();await page.waitForSelector('#delete-calendar');assert((await page.title()).includes('Pricing check'));
-  await page.goForward();await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing — Advent Friends');
+  await page.goForward();await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing & Optional Gift Styles | Advent Friends');
   assert.deepEqual(errors,[]);
   console.log('PASS: direct /pricing metadata, real free/preview availability, header/sidebar/footer entry, 1280/813/390/320 layout, Help/create CTA, actual style preview/restore without writes, maker return after refresh, history and owner identity preserved.');
  }finally{

@@ -75,13 +75,13 @@ function openModal(markup) {
 
 function home() {
   calendar = null;
-  document.title = "Free Advent Calendar With Friends | Advent Friends";
+  document.title = "Free Christmas Advent Calendar for Friends | Advent Friends";
   document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
   document.body.className = "home-page";
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Create an Advent Calendar With Friends</h1><p>Send one link, and friends fill the doors — up to three notes each.</p></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Create a Free Christmas Advent Calendar With Friends</h1><p>Send one link, and friends fill the doors — up to three notes each.</p></div>
         <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
         <p class="board-caption">Pick a gift for a little peek. Make a calendar to fill it with real notes. <span>✦</span></p>
         <a class="mobile-create-link button button-primary" href="#make-calendar">Make my calendar <span>↓</span></a>

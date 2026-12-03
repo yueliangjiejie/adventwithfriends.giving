@@ -4,17 +4,85 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#123b32" />
-    <meta name="description" content="A little Christmas magic, made by your favorite people. Create a free advent calendar and let friends leave a note behind every door." />
+    <meta name="description" content="Create a free 24-door Christmas advent calendar, share one link, and let friends leave private notes to open each day. No account or app needed." />
+    <link rel="canonical" href="https://adventwithfriends.giving/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Free Advent Calendar With Friends | Advent Friends" />
-    <meta property="og:description" content="Create a Christmas countdown your friends fill with notes, stickers and little surprises." />
-    <meta property="og:image" content="/share-card.jpg?v=20261203-brand3" />
+    <meta property="og:title" content="Free Christmas Advent Calendar for Friends | Advent Friends" />
+    <meta property="og:description" content="Create a free 24-door Christmas advent calendar, share one link, and open private notes from friends one day at a time." />
+    <meta property="og:url" content="https://adventwithfriends.giving/" />
+    <meta property="og:image" content="https://adventwithfriends.giving/share-card.jpg?v=20261203-brand3" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A festive Advent Friends calendar filled with colorful Christmas gifts" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Free Christmas Advent Calendar for Friends | Advent Friends" />
+    <meta name="twitter:description" content="Create a free 24-door Christmas advent calendar and share one link with friends." />
+    <meta name="twitter:url" content="https://adventwithfriends.giving/" />
     <meta name="twitter:image" content="https://adventwithfriends.giving/share-card.jpg?v=20261203-brand3" />
     <meta name="twitter:image:alt" content="Advent Friends — a friends advent calendar with 24 gift doors" />
-    <title>Free Advent Calendar With Friends | Advent Friends</title>
+    <title>Free Christmas Advent Calendar for Friends | Advent Friends</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Brand",
+            "@id": "https://adventwithfriends.giving/#brand",
+            "name": "Advent Friends",
+            "alternateName": "Friends Advent Calendar",
+            "url": "https://adventwithfriends.giving/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://adventwithfriends.giving/favicon-512.png?v=20261203-gift1",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://adventwithfriends.giving/#website",
+            "url": "https://adventwithfriends.giving/",
+            "name": "Advent Friends",
+            "alternateName": "Friends Advent Calendar",
+            "inLanguage": "en-US",
+            "publisher": { "@id": "https://adventwithfriends.giving/#brand" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://adventwithfriends.giving/#app",
+            "name": "Advent Friends",
+            "url": "https://adventwithfriends.giving/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web browser",
+            "inLanguage": "en-US",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "A 24-door Christmas advent calendar shared with one link",
+              "Friends can leave private notes of up to 200 characters",
+              "The calendar maker opens one dated door each day from December 1 to 24",
+              "A post-Christmas review of notes and a keepsake poster"
+            ],
+            "isPartOf": { "@id": "https://adventwithfriends.giving/#website" },
+            "publisher": { "@id": "https://adventwithfriends.giving/#brand" }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://adventwithfriends.giving/#webpage",
+            "url": "https://adventwithfriends.giving/",
+            "name": "Free Christmas Advent Calendar for Friends | Advent Friends",
+            "description": "Create a free 24-door Christmas advent calendar, share one link, and let friends leave private notes to open each day.",
+            "inLanguage": "en-US",
+            "isPartOf": { "@id": "https://adventwithfriends.giving/#website" },
+            "about": { "@id": "https://adventwithfriends.giving/#app" }
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261203-gift1" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20261203-gift1" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20261203-gift1" />
@@ -33,17 +101,32 @@
     <link rel="stylesheet" href="/why-play.css" />
     <link rel="stylesheet" href="/help.css" />
     <link rel="stylesheet" href="/pricing.css" />
+    <link rel="stylesheet" href="/seo-pages.css" />
     <link rel="stylesheet" href="/paper.css?v=paper-20261204b" />
   </head>
-  <body>
+  <body class="home-page">
     <div class="snowfall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <header class="topbar">
       <a class="brand" href="/" aria-label="Advent Friends home"><img class="brand-mark brand-gift" src="/favicon-96.png?v=20261203-gift1" width="32" height="32" alt=""><span class="brand-copy"><span class="brand-name">Advent Friends</span><span class="brand-description">Friends Advent Calendar</span></span></a>
-      <nav class="top-nav" aria-label="Main navigation"><a href="/#how-it-works">How it works</a><button data-help aria-haspopup="dialog" aria-controls="modal">Help</button><button data-global-boutique>Gift boutique <span>✦</span></button></nav>
+      <nav class="top-nav" aria-label="Main navigation"><a href="/#how-it-works">How it works</a><a href="/pricing" data-pricing-link>Pricing</a><button data-help aria-haspopup="dialog" aria-controls="modal">Help</button><button data-global-boutique>Gift boutique <span>✦</span></button></nav>
     </header>
     <div class="fairy-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <main id="app" class="page-shell" aria-live="polite"></main>
-    <footer class="site-footer"><span>Made with <span class="heart">♥</span> and a little cinnamon</span><button class="text-button" data-help aria-haspopup="dialog" aria-controls="modal">Help &amp; answers</button><a href="/pricing" data-pricing-link>Pricing</a><a href="/privacy">Privacy</a></footer>
+    <main id="app" class="page-shell" aria-live="polite">
+      <section class="seo-fallback" aria-labelledby="seo-home-title">
+        <p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p>
+        <h1 id="seo-home-title">A free Christmas advent calendar for friends</h1>
+        <p class="seo-lead">Advent Friends is a shared 24-door calendar for sending private Christmas notes. Make a calendar, share one link, and let your favorite people tuck a little message behind a gift.</p>
+        <ol class="seo-steps">
+          <li><strong>Make your calendar.</strong> Add your name and choose Gingerbread, Snowy or Candy cane.</li>
+          <li><strong>Share one link.</strong> Friends choose an empty date and write a note of up to 200 characters.</li>
+          <li><strong>Open a gift each day.</strong> From December 1–24, the maker opens that day’s door in their saved time zone. Past dates unlock right away; future notes stay hidden.</li>
+          <li><strong>Keep the memories.</strong> From December 25, review the notes and save a keepsake poster.</li>
+        </ol>
+        <p>Creating and sharing the core calendar is free. No account, download or payment is needed. Each friend can fill up to three doors per browser identity.</p>
+        <p class="seo-fallback-links"><a href="/#make-calendar">Create a calendar</a><a href="/how-it-works/">How it works</a><a href="/faq/">Frequently asked questions</a><a href="/pricing">Pricing</a></p>
+      </section>
+    </main>
+    <footer class="site-footer"><span>Made with <span class="heart">♥</span> and a little cinnamon</span><button class="text-button" data-help aria-haspopup="dialog" aria-controls="modal">Help &amp; answers</button><a href="/how-it-works/">How it works</a><a href="/faq/">FAQ</a><a href="/about/">About</a><a href="/pricing" data-pricing-link>Pricing</a><a href="/privacy">Privacy</a></footer>
     <dialog id="modal" class="modal"><div class="modal-inner" id="modal-content"></div></dialog>
     <script src="/vendor/confetti/confetti.browser.min.js" defer></script>
     <script src="/winter-scene.js" defer></script>

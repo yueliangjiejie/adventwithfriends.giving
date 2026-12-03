@@ -39,6 +39,8 @@
   Cache-Control: public, max-age=3600
 /pricing.css
   Cache-Control: public, max-age=3600
+/seo-pages.css
+  Cache-Control: public, max-age=3600
 /styles.css
   Cache-Control: public, max-age=3600
 /why-play.css

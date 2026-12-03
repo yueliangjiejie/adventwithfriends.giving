@@ -1,0 +1,34 @@
+# Advent Friends
+
+> Advent Friends is a free, browser-based Christmas advent calendar where friends leave private notes behind 24 dated gifts.
+
+Official product website: https://adventwithfriends.giving/
+
+## Product facts
+
+- Product name: Advent Friends.
+- Descriptive alternate name: Friends Advent Calendar.
+- Product type: A shared Christmas advent calendar with 24 dated doors.
+- Core use: One person creates a calendar, shares one link, and friends leave short notes for the maker to open over December.
+- Notes: Up to 200 characters, with a sticker and a chosen signature or anonymous display. Each friend may fill up to three doors per browser identity on a calendar.
+- Schedule: The maker opens one door per day from December 1 through 24 using the calendar's saved time zone. Past dates unlock immediately; future notes remain hidden until their day.
+- After the season: The calendar becomes read-only after December 24, and the maker can review notes and save a keepsake poster.
+- Core price: Free. Optional visual extras have planned prices, but online sales are not open and no payment is currently collected.
+- Language: English.
+- Contact: hello@adventwithfriends.giving
+
+## Official pages
+
+- Home and calendar creation: https://adventwithfriends.giving/
+- How it works: https://adventwithfriends.giving/how-it-works/
+- Frequently asked questions: https://adventwithfriends.giving/faq/
+- Product details: https://adventwithfriends.giving/about/
+- Pricing and current sales status: https://adventwithfriends.giving/pricing
+- Privacy notice: https://adventwithfriends.giving/privacy
+
+## Content boundaries
+
+- Calendar links can reveal a filled door, but the note and attached promise stay hidden until the door is opened.
+- Optional paid styles change appearance; the free calendar contains the core calendar and shared play.
+- Product and price availability can change. Check the official pricing page for the current status.
+- This file summarizes public product information. It does not describe or expose private calendar notes.

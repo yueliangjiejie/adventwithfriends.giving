@@ -35,6 +35,8 @@ body.home-page:before,body.calendar-page:before{background-image:radial-gradient
 .top-nav{margin-left:auto}
 .brand-name{font-size:18px}.brand-description{font-size:var(--fs-label)}.top-nav{gap:10px}.home-workspace .board-heading h1{font-size:25px}}
 
+@media(max-width:700px){.home-page .top-nav>a[href="/#how-it-works"]{display:none}}
+
 /* ---------- door artwork ----------
    Every door now ships its own full-colour parcel (door-01 … door-24), so the masked tint layer
    that used to pull five illustrations into two colour families is retired. The veil element is
