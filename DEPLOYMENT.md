@@ -10,7 +10,7 @@
 | Repository | https://github.com/yueliangjiejie/adventwithfriends.giving (private, branch `main`) |
 | D1 database | `holiday-friends-advent` / `9b86df2d-740c-420b-9403-11540606b7d2` (WNAM) |
 | D1 migrations | all five applied to remote (13 tables) |
-| Contact address | `hello@adventwithfriends.giving` → Cloudflare Email Routing → verified personal inbox |
+| Contact address | `hello@adventwithfriends.giving` forwarding enabled to a verified destination; actual receipt **not yet confirmed** |
 
 ## Custom-domain activation
 
@@ -108,3 +108,26 @@ were not available, so absence of past external access is not established.
 
 Confirm the contact mailbox actually receives mail, the intended cross-year retention rule and EU
 targeting before treating the current privacy copy as approved. Payment remains closed.
+
+## Production-only recovery failure found during domain acceptance
+
+The first full domain browser check failed when creating a calendar with a recovery password.
+A control without a password succeeded; a password request returned 500. The filtered production
+log confirmed: `NotSupportedError: Pbkdf2 failed: iteration counts above 100000 are not supported
+(requested 120000)`. Local workerd had accepted that operation, so local tests alone missed it.
+
+Recovery hashes now explicitly identify PBKDF2-SHA256 at 100,000 iterations. New creation and
+verification stay within the runtime cap. Unprefixed 120,000-iteration hashes are preserved for
+pre-release local calendars; they must not be imported unchanged to production. A read-only count
+confirmed zero production password records before this change. No existing production password
+was rewritten. `test:password` reproduces the production cap and checks equivalence with Node,
+wrong-password rejection and old local hashes; local D1 API checks and build also passed.
+
+Both formal hostnames now serve the expected Advent Friends HTML with HTTPS 200. The latest
+status before this fix was www Active and apex Pending; live body verification confirms the apex
+already reaches this app. Final deployed browser acceptance is recorded in CURRENT_VERIFICATION.md.
+
+Mail verification found Email Routing ready, three public Cloudflare MX records, a single SPF
+record, an enabled hello rule and a verified matching destination. This proves configuration only.
+Use an independent sender for receipt testing; sending from the forwarding destination back to
+itself can be suppressed by the mailbox provider. User has not yet confirmed receipt.

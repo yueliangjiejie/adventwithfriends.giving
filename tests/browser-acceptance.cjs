@@ -5,6 +5,7 @@ const fs=require('node:fs');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const base=process.env.TEST_URL||'http://localhost:8788';
+ const reviewTested=Boolean(process.env.WRANGLER_BIN && new URL(base).hostname==='localhost');
  const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',reducedMotion:'reduce'});
  const guestContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/Los_Angeles',reducedMotion:'reduce'});
  const owner=await context.newPage(),guest=await guestContext.newPage();const errors=[];let id,ownerKey;
@@ -24,13 +25,13 @@ const fs=require('node:fs');
   await owner.locator('[data-door="2"]').click();await owner.getByRole('button',{name:'Skip animation'}).click();assert((await owner.locator('#modal-content').textContent()).includes('new ornament'));await owner.locator('.modal-close').click();
   await owner.emulateMedia({reducedMotion:'reduce'});
   assert(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));fs.mkdirSync('docs/previews',{recursive:true});await owner.screenshot({path:'docs/previews/live-local-mobile.png',fullPage:true});
-  if(process.env.WRANGLER_BIN && new URL(base).hostname==='localhost') {
+  if(reviewTested) {
    const year=new Date().getFullYear();execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${year-1} WHERE id='${id}'; INSERT OR IGNORE INTO opened_doors(calendar_id,door) VALUES ${Array.from({length:24},(_,i)=>"('"+id+"',"+(i+1)+")").join(',')}`],{stdio:'pipe'});
    await owner.reload();await owner.waitForSelector('#review-all');assert.equal(await owner.locator('.tree-ornament').count(),24);await owner.locator('#review-all').click();await owner.waitForSelector('.review-note');assert.equal(await owner.locator('.review-note').count(),2);await owner.locator('.modal-close').click();
    const downloaded=owner.waitForEvent('download');await owner.getByRole('button',{name:'Save our 24 days poster'}).click();const download=await downloaded;await download.saveAs('docs/previews/keepsake-poster.png');
   }
   await owner.setViewportSize({width:1280,height:900});await owner.screenshot({path:'docs/previews/live-local-desktop.png',fullPage:true});assert.deepEqual(errors,[]);
-  console.log('PASS: real browser create, friend submission, anonymous locked promise, escaped author, owner reading, reaction round-trip, recovery, mobile fit, review and PNG download.');
+  console.log('PASS: real browser create, friend submission, anonymous locked promise, escaped author, owner reading, reaction round-trip, recovery and mobile fit.'+(reviewTested?' Review and PNG download also passed.':' Review and PNG download were not exercised on this host.'));
  } finally {
   if(id&&ownerKey)await fetch(`${base}/api/calendars/${id}`,{method:'DELETE',headers:{authorization:`Bearer ${ownerKey}`}});
   await browser.close();

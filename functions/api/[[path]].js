@@ -1,3 +1,5 @@
+import { hashRecoveryPassword, verifyRecoveryPassword } from "../_lib/password.js";
+
 const themes = new Set(["gingerbread", "snowy", "candy"]);
 const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
 const enc = new TextEncoder();
@@ -21,12 +23,6 @@ function token() {
 async function hash(value) {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function passwordHash(password, salt) {
-  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 120000, hash: "SHA-256" }, key, 256);
-  return [...new Uint8Array(bits)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function currentDate(timezone) {
@@ -142,7 +138,7 @@ async function handle(request, env) {
     if (data.ownerPassword) {
       if (typeof data.ownerPassword !== "string" || data.ownerPassword.length < 8 || data.ownerPassword.length > 100) return fail("Your recovery password must be 8–100 characters.");
       salt = token();
-      passHash = await passwordHash(data.ownerPassword, salt);
+      passHash = await hashRecoveryPassword(data.ownerPassword, salt);
     }
     const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
     await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -262,8 +258,7 @@ async function handle(request, env) {
       const data = await request.json().catch(() => null);
       if (!data || typeof data.password !== "string") return fail("Enter your recovery password.");
       if (!calendar.password_hash || !calendar.password_salt) return fail("This calendar has no recovery password set.", 403);
-      const candidate = await passwordHash(data.password, calendar.password_salt);
-      if (candidate !== calendar.password_hash) return fail("That password did not match.", 403);
+      if (!await verifyRecoveryPassword(data.password, calendar.password_salt, calendar.password_hash)) return fail("That password did not match.", 403);
       const sessionToken = token();
       await db.prepare("INSERT INTO owner_sessions (token_hash, calendar_id, created_at) VALUES (?, ?, ?)")
         .bind(await hash(sessionToken), id, new Date().toISOString()).run();
