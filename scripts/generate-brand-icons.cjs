@@ -28,13 +28,11 @@ const fs=require('node:fs');
   },source);
   for(const[name,data]of Object.entries(result.files))fs.writeFileSync(`public/${name}`,Buffer.from(data,'base64'));
   fs.copyFileSync('public/favicon-96.png','public/favicon.png');
-  const embedded=fs.readFileSync('public/favicon-192.png').toString('base64');
-  fs.writeFileSync('public/favicon.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><title>Advent Friends red gift with gold ribbon</title><image width="192" height="192" href="data:image/png;base64,${embedded}"/></svg>\n`);
   const sizes=[16,32,48],images=sizes.map(size=>fs.readFileSync(`public/favicon-${size}.png`));
   const header=Buffer.alloc(6+16*sizes.length);header.writeUInt16LE(1,2);header.writeUInt16LE(sizes.length,4);let offset=header.length;
   sizes.forEach((size,i)=>{const p=6+i*16;header[p]=size;header[p+1]=size;header.writeUInt16LE(1,p+4);header.writeUInt16LE(32,p+6);header.writeUInt32LE(images[i].length,p+8);header.writeUInt32LE(offset,p+12);offset+=images[i].length;});
   fs.writeFileSync('public/favicon.ico',Buffer.concat([header,...images]));
-  fs.mkdirSync('docs',{recursive:true});fs.writeFileSync('docs/icon-generation.json',JSON.stringify({source:'docs/art-originals/gifts/cranberry.png',version:'20261203-gift1',...result,files:Object.keys(result.files)},null,2)+'\n');
-  console.log('Generated consistent gift favicon SVG container, PNG sizes, 3-size ICO, Apple icon and maskable icon.',result.bounds);
+  fs.mkdirSync('docs',{recursive:true});fs.writeFileSync('docs/icon-generation.json',JSON.stringify({source:'docs/art-originals/gifts/cranberry.png',version:'20261204-glossy',bounds:result.bounds,sourceSize:result.sourceSize,files:Object.keys(result.files)},null,2)+'\n');
+  console.log('Generated glossy gift PNG sizes, 3-size ICO, Apple icon and maskable icon.',result.bounds);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

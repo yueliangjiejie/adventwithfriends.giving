@@ -81,25 +81,25 @@ function home() {
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Create a Free Christmas Advent Calendar With Friends</h1><p>Send one link, and friends fill the doors — up to three notes each.</p></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><p>24 gifts. One link for friends. A new note each day.</p></div>
         <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
-        <p class="board-caption">Pick a gift for a little peek. Make a calendar to fill it with real notes. <span>✦</span></p>
+        <div class="board-foot"><p class="board-caption">Tap a gift to peek at a sample.</p><a class="board-how-link" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
         <a class="mobile-create-link button button-primary" href="#make-calendar">Make my calendar <span>↓</span></a>
       </section>
       <aside class="operation-sidebar" aria-label="Create and personalize your calendar">
         <section id="make-calendar" class="create-panel">
           <div class="sidebar-heading"><span class="tiny-star">✦</span><span>YOUR CHRISTMAS STARTS HERE</span></div>
-          <h2>Make a little magic.</h2><p class="sidebar-intro">Your friends fill the gifts. You open a little love every day.</p>
+          <h2>Create your calendar.</h2><p class="sidebar-intro">Add your name, pick a theme, and get one link to share.</p>
           <form id="create-form">
-            <label class="field-label" for="owner-name">Your name <span>as your friends know you</span></label>
+            <label class="field-label" for="owner-name">Your name <span>friends will see this</span></label>
             <input class="text-input" id="owner-name" name="ownerName" maxlength="40" placeholder="e.g. Charlie" required autocomplete="nickname">
-            <label class="field-label theme-label">Choose your Christmas world</label>
+            <label class="field-label theme-label">Choose a Christmas theme</label>
             <div class="theme-options compact-themes">${Object.entries(themes).map(([key,theme])=>`<label class="theme-choice ${theme.className} ${key==='gingerbread'?'selected':''}"><input type="radio" name="theme" value="${key}" ${key==='gingerbread'?'checked':''}><span class="theme-emblem"><img src="/art/themes/${theme.artwork}.webp?v=festive-20261204" width="52" height="52" alt="" decoding="async"></span><strong>${key==='gingerbread'?'Gingerbread':key==='snowy'?'Snowy':'Candy cane'}</strong><span class="theme-check">✓</span></label>`).join('')}</div>
-            <details class="recovery-details"><summary>${uiIcon("key")} Add a recovery password <span>Optional · open your calendar on another device</span></summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Keep this safe. We cannot recover a forgotten password.</small></details>
+            <details class="recovery-details"><summary>${uiIcon("key")} Recovery password (optional)</summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Use this to open your calendar on another device. Keep it safe; we cannot recover it.</small></details>
             <button class="button button-primary button-wide create-cta" type="submit">Create my calendar <span>→</span></button>
-            <p class="create-reassurance">✓ Free &nbsp; ✓ No download &nbsp; ✓ No account</p>
+            <p class="create-reassurance">✓ Free &nbsp; ✓ No app &nbsp; ✓ No sign-up</p>
           </form>
-          <p class="sidebar-privacy">Your notes stay secret until their day. A little anticipation is part of the magic.</p>
+          <p class="sidebar-privacy">Friends' notes stay secret until their day.</p>
         </section>
         ${boutiqueCard()}
       </aside>

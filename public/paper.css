@@ -300,6 +300,62 @@ body:after {
   color: #fff7e7 !important;
 }
 
+.home-page .home-workspace .board-heading h1 {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.08;
+}
+
+.home-page .board-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.home-page .board-foot .board-caption { margin: 0; }
+
+.home-page .board-how-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(236, 205, 135, 0.7);
+  border-radius: 999px;
+  background: rgba(255, 244, 210, 0.08);
+  color: #f8e4b0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.home-page .board-how-link:focus-visible { outline: 2px solid #fff1bd; outline-offset: 3px; }
+
+.home-page .create-panel {
+  padding: 22px 22px 18px !important;
+  border: 1px solid #d8bd89 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(158deg, #fffbf1, #f5e9d0) !important;
+  box-shadow: 0 14px 30px rgba(2, 18, 14, 0.3) !important;
+  -webkit-clip-path: none;
+  clip-path: none;
+  filter: none;
+}
+
+.home-page .create-panel:after { display: none; }
+
+@media (max-width: 700px) {
+  .home-page .home-workspace .board-heading h1 { font-size: 30px; }
+  .home-page .board-foot { margin-top: 10px; }
+}
+
+@media (max-width: 359px) {
+  .home-page .home-workspace .board-heading h1 { font-size: 27px; }
+  .home-page .board-how-link { padding-inline: 10px; }
+}
+
 /* ---------- 6. the four steps ---------- */
 
 .visual-guide {
@@ -488,6 +544,17 @@ body:after {
   -webkit-clip-path: var(--pp-cut);
   clip-path: var(--pp-cut);
 }
+
+.home-page .boutique-card {
+  border: 1px solid #d8bd89 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(150deg, #fffaf0, #f2e4c8) !important;
+  box-shadow: 0 12px 26px rgba(2, 18, 14, 0.24) !important;
+  -webkit-clip-path: none;
+  clip-path: none;
+}
+
+.home-page .boutique-card:after { display: none; }
 
 .boutique-art {
   background-image: url('/art/gifts/velvet-gold.webp') !important;

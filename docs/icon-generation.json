@@ -1,6 +1,16 @@
 {
   "source": "docs/art-originals/gifts/cranberry.png",
-  "version": "20261203-gift1",
+  "version": "20261204-glossy",
+  "bounds": {
+    "left": 154,
+    "top": 81,
+    "width": 937,
+    "height": 1094
+  },
+  "sourceSize": {
+    "width": 1254,
+    "height": 1254
+  },
   "files": [
     "favicon-16.png",
     "favicon-32.png",
@@ -11,15 +21,5 @@
     "favicon-512.png",
     "apple-touch-icon.png",
     "icon-maskable-512.png"
-  ],
-  "bounds": {
-    "left": 154,
-    "top": 81,
-    "width": 937,
-    "height": 1094
-  },
-  "sourceSize": {
-    "width": 1254,
-    "height": 1254
-  }
+  ]
 }
