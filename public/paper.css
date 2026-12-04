@@ -490,7 +490,7 @@ body:after {
 }
 
 .boutique-art {
-  background-image: url('/art/gilt-hero.webp') !important;
+  background-image: url('/art/gifts/velvet-gold.webp') !important;
   background-size: contain !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -505,9 +505,8 @@ body:after {
 .boutique-pricing-link { color: #8a6420 !important; text-decoration-color: rgba(138, 100, 32, 0.5) !important; }
 .boutique-card .boutique-button span { color: var(--pp-berry) !important; }
 
-/* ---------- 9. Velvet & Gold, repainted ---------- */
+/* ---------- 9. Velvet & Gold, matched to the glossy gift collection ---------- */
 
-/* the gilt sheet is a 6x4 sprite; each door reads its own cell */
 :is(.preview-velvet, .owned-gold) .gift-art { opacity: 0 !important; }
 
 :is(.preview-velvet, .owned-gold) .festive-gift:before {
@@ -516,28 +515,28 @@ body:after {
   position: absolute !important;
   inset: 0 !important;
   width: auto !important;
-  background-image: url('/art/gilt-sheet.webp') !important;
-  background-size: 600% 400% !important;
-  background-position: calc(var(--gc, 0) * 20%) calc(var(--gr, 0) * 33.3333%) !important;
+  background-image: url('/art/gifts/velvet-gold.webp') !important;
+  background-size: contain !important;
+  background-position: center !important;
   background-repeat: no-repeat !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  filter: drop-shadow(0 3px 3px rgba(110, 72, 16, 0.3));
+  filter: drop-shadow(0 3px 3px rgba(30, 20, 5, 0.35));
 }
 
 :is(.preview-velvet, .owned-gold) .festive-gift:after {
   display: none !important;
 }
 
-/* the style-preview plate in the modal: a sheet of gilt paper, not a foil tile */
+/* Show the same premium gift in the modal and on the calendar. */
 .boutique-preview-art {
   width: 178px !important;
   height: 186px !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: #fffdf5 url('/art/gilt-hero.webp') center/108% no-repeat !important;
-  box-shadow: 0 1px 0 rgba(150, 116, 66, 0.3), 0 8px 14px rgba(60, 42, 12, 0.18) !important;
+  background: url('/art/gifts/velvet-gold.webp') center/contain no-repeat !important;
+  box-shadow: none !important;
   transform: rotate(-2.2deg);
   margin: 26px auto 22px !important;
 }
@@ -711,7 +710,7 @@ dialog > div {
   width: 128px !important;
   height: 128px !important;
   margin: 0 !important;
-  background: #fffdf5 url('/art/gilt-hero.webp') center/contain no-repeat !important;
+  background: url('/art/gifts/velvet-gold.webp') center/contain no-repeat !important;
 }
 
 /* the two long sheets on the pricing page */

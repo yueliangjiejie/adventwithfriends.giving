@@ -43,8 +43,7 @@ body.home-page:before,body.calendar-page:before{background-image:radial-gradient
    The five colorful parcel illustrations keep their original colors. */
 .gift-board .gift-veil{display:none;position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:8px}
 .gift-board .gift-note-seal{z-index:2}
-/* Velvet & Gold replaces the artwork entirely, so the tint layer has nothing to tint. */
+/* Velvet & Gold uses one coordinated premium gift for all 24 doors. */
 .gift-board:is(.preview-velvet,.owned-gold) .gift-veil{display:none}
-/* The boutique thumbnail is a watercolour parcel now, so the old foil highlight star and the
-   gold spine would sit on top of the illustration. Both are decorative only. */
+/* The boutique thumbnail is a complete gift image; extra ornament would cover its bow. */
 .boutique-art>span{display:none}
