@@ -1,9 +1,7 @@
-// Each door owns its own parcel: /art/gifts/door-01.webp through door-24.webp. The earlier build
-// cycled five illustrations and pulled them back to two colour families with a blend-mode veil,
-// which still read as a repeating template at 24 doors. The veil and the tone classes are gone,
-// so the artwork keeps the colour it was drawn in.
+// Five vivid parcels repeat across the calendar; the date tag identifies each door.
+const giftColors = ['gold', 'blue', 'green', 'plum', 'cranberry'];
 let boardPreviewStyle = 'classic';
-function giftVariant(number) { return 'door-' + String(number).padStart(2, '0'); }
+function giftVariant(number) { return giftColors[(number - 1 + Math.floor((number - 1) / 6)) % giftColors.length]; }
 function renderGift(number, {preview=false, door=null}={}) {
   const opened = !preview && calendar?.owner && calendar.opened.includes(number);
   const filled = Boolean(door?.filled);

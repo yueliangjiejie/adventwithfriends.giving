@@ -251,11 +251,8 @@ body:after {
 
 .gift-board,
 .doors-panel.gift-board {
-  background-color: var(--pp-kraft) !important;
-  background-image: var(--pp-grain),
-    radial-gradient(120% 90% at 50% 0%, #d8bb8d 0%, #c9a97a 55%, #bb9868 100%) !important;
-  background-size: 180px 180px, 100% 100% !important;
-  background-blend-mode: multiply, normal !important;
+  background-color: #842735 !important;
+  background-image: radial-gradient(100% 95% at 50% 10%, #ad4350 0%, #842735 62%, #611e2c 100%) !important;
   border: 0 !important;
   border-radius: 2px !important;
   box-shadow:
@@ -289,9 +286,7 @@ body:after {
   inset: 0;
   z-index: -1;
   background-color: var(--pp-paper-hi);
-  background-image: var(--pp-grain), linear-gradient(158deg, #fffbf1 0%, #f8eeda 62%, #f2e5c9 100%);
-  background-size: 180px 180px, 100% 100%;
-  background-blend-mode: multiply, normal;
+  background-image: linear-gradient(158deg, #fffbf1 0%, #f8eeda 62%, #f2e5c9 100%);
 }
 
 .boutique-button,
@@ -307,67 +302,81 @@ body:after {
 
 /* ---------- 6. the four steps ---------- */
 
-/* photo plates, not phone bezels: the dark frame was half the muddiness */
 .visual-guide {
   margin: 62px 0 0 !important;
+  padding: 64px 46px 42px !important;
+  background: #faf3e5 !important;
+  border: 1px solid #dfc99f !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 34px rgba(4, 22, 18, 0.28) !important;
+  filter: none !important;
 }
 
+.visual-guide:before,
+.guide-screen-button:before { display: none !important; }
+
 .visual-guide .guide-steps {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 30px 26px !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 22px !important;
   align-items: start !important;
+}
+
+.visual-guide .guide-step {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 .guide-phone {
   display: block;
   position: relative;
-  padding: 9px 9px 10px !important;
-  border: 0 !important;
-  border-radius: 2px !important;
-  background: #fffdf6 !important;
-  box-shadow:
-    0 0 0 1px rgba(160, 128, 74, 0.4),
-    0 1px 0 1px rgba(255, 255, 255, 0.7) inset,
-    0 6px 10px rgba(60, 42, 12, 0.2) !important;
-  transform: rotate(-0.5deg);
+  padding: 6px !important;
+  border: 2px solid #55544d !important;
+  border-radius: 29px !important;
+  background: #252b28 !important;
+  box-shadow: 0 8px 18px rgba(45, 35, 21, 0.24), 0 0 0 2px #e2d5ba !important;
+  overflow: hidden;
 }
 
-.guide-step:nth-child(even) .guide-phone { transform: rotate(0.6deg); }
-
 .guide-phone:before {
-  border: 0 !important;
-  border-radius: 0 !important;
+  border: 1px solid #a8a095 !important;
+  border-radius: 24px !important;
 }
 
 .guide-phone img {
   display: block;
   width: 100%;
   height: auto !important;
-  aspect-ratio: auto !important;
-  border-radius: 1px !important;
-  background: #f7efdd !important;
-  object-fit: contain !important;
+  aspect-ratio: 1 / 2 !important;
+  border-radius: 21px !important;
+  background: #123b32 !important;
+  object-fit: cover !important;
 }
 
-.phone-camera {
-  display: none !important;
-}
+.phone-camera { display: block !important; }
 
-.guide-screen-button {
-  position: relative;
+.visual-guide .guide-screen-button {
   width: 100% !important;
-  max-width: none !important;
-  align-self: stretch !important;
-  color: var(--pp-ink-3) !important;
+  max-width: 240px !important;
+  margin: 0 auto !important;
+  color: #7b6a4c !important;
 }
 
 .guide-screen-button:hover .guide-phone,
 .guide-screen-button:focus-visible .guide-phone {
-  box-shadow:
-    0 0 0 1px rgba(173, 138, 74, 0.85),
-    0 8px 14px rgba(60, 42, 12, 0.28) !important;
-  transform: rotate(-0.5deg) translateY(-3px);
+  box-shadow: 0 11px 22px rgba(45, 35, 21, 0.32), 0 0 0 2px #cfaa65 !important;
 }
+
+.visual-guide .enlarge-hint { color: #856939 !important; }
+.visual-guide .guide-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.visual-guide .guide-step-heading { gap: 8px !important; margin: 14px 0 8px !important; }
+.visual-guide .guide-step h3 { font-size: 20px !important; line-height: 1.2 !important; }
+.visual-guide .guide-copy > p { font-size: 14px !important; line-height: 1.6 !important; color: #46513f !important; padding: 0 !important; margin: 0 0 12px !important; }
+.visual-guide .guide-action { margin: auto 0 0 !important; align-self: flex-start !important; font-size: 13px !important; color: #8d2636 !important; }
 
 .guide-number {
   border: 0 !important;
@@ -554,6 +563,8 @@ body:after {
   border: 0 !important;
   box-shadow: 0 3px 0 #7d2231, 0 8px 14px rgba(90, 20, 34, 0.28) !important;
 }
+.button-primary,
+.button-primary span { color: #fff7e7 !important; }
 
 .button-light {
   background-image: var(--pp-grain), linear-gradient(178deg, #fffbef, #f4e8cf) !important;
@@ -571,9 +582,7 @@ body:after {
 .modal-inner,
 .dialog,
 dialog > div {
-  background-image: var(--pp-grain), linear-gradient(168deg, #fffaf0, #f4e9d2) !important;
-  background-size: 180px 180px, 100% 100% !important;
-  background-blend-mode: multiply, normal !important;
+  background-image: linear-gradient(168deg, #fffaf0, #f4e9d2) !important;
   border: 0 !important;
   border-radius: 3px !important;
   color: var(--pp-ink) !important;
@@ -582,6 +591,11 @@ dialog > div {
 
 .modal-inner h2,
 .modal-inner h3 { color: var(--pp-ink) !important; }
+.modal-inner .field-label { color: #334c3d !important; }
+.modal-inner .character-count,
+.modal-inner .check-label { color: #5a6959 !important; }
+.modal-inner .button-primary,
+.modal-inner .button-primary span { color: #fff7e7 !important; }
 .modal-inner .eyebrow,
 .modal-inner .modal-subtitle,
 .modal-inner p { color: var(--pp-ink-2) !important; }
@@ -632,9 +646,7 @@ dialog > div {
 
 .modal-inner .button-light {
   color: #5c4a2c !important;
-  background-image: var(--pp-grain), linear-gradient(178deg, #fffbef, #f3e6cd) !important;
-  background-size: 180px 180px, 100% 100% !important;
-  background-blend-mode: multiply, normal !important;
+  background-image: linear-gradient(178deg, #fffbef, #f3e6cd) !important;
 }
 
 .modal-inner .button-light[disabled],
@@ -647,8 +659,7 @@ dialog > div {
 .letter-paper,
 .invite-example {
   background-color: #fffdf4 !important;
-  background-image: var(--pp-grain) !important;
-  background-size: 180px 180px !important;
+  background-image: none !important;
   border: 0 !important;
   border-radius: 2px !important;
   box-shadow: 0 0 0 1px rgba(178, 142, 82, 0.5), 0 6px 14px rgba(60, 42, 12, 0.14) !important;
@@ -697,6 +708,9 @@ dialog > div {
 .price-card-boutique .pricing-disclosure strong { color: var(--pp-ink) !important; }
 
 .pricing-velvet-art .boutique-preview-art {
+  width: 128px !important;
+  height: 128px !important;
+  margin: 0 !important;
   background: #fffdf5 url('/art/gilt-hero.webp') center/contain no-repeat !important;
 }
 
@@ -768,113 +782,39 @@ table tr:first-child th {
 @media (max-width: 820px) {
   .visual-guide .guide-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 28px 16px !important;
+    gap: 30px 20px !important;
   }
-  .guide-phone { padding: 6px 6px 7px !important; }
 }
 
-/* the old layout turned this into a sideways scroller; the plates are now
-   large enough to read, so stack them instead */
 @media (max-width: 700px) {
   .visual-guide .guide-steps {
     grid-template-columns: 1fr !important;
     grid-auto-flow: row !important;
     grid-auto-columns: auto !important;
-    gap: 30px !important;
+    gap: 32px !important;
     overflow-x: visible !important;
     scroll-snap-type: none !important;
     margin: 0 !important;
   }
-  .guide-step { scroll-snap-align: none !important; }
+  .visual-guide .guide-step { scroll-snap-align: none !important; }
+  .visual-guide .guide-screen-button { align-self: center !important; }
   .guide-swipe { display: none !important; }
-  .visual-guide { padding: 46px 30px 36px !important; }
+  .visual-guide { padding: 40px 25px 34px !important; }
   .why-play { padding: 44px 28px 34px !important; }
 }
 
 @media (max-width: 560px) {
-  .guide-phone { padding: 6px 6px 7px !important; }
+  .visual-guide .guide-steps { grid-template-columns: 1fr !important; gap: 38px !important; }
+  .visual-guide .guide-screen-button { max-width: 260px !important; }
+  .visual-guide .guide-copy { width: min(100%, 280px); margin: 0 auto; }
+  .visual-guide .guide-step h3 { font-size: 21px !important; }
+  .visual-guide .guide-copy > p { font-size: 14px !important; }
+  .visual-guide { padding: 34px 20px 30px !important; }
   .pp-tape { width: 64px; height: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guide-phone,
-  .guide-screen-button:hover .guide-phone,
-  .guide-screen-button:focus-visible .guide-phone { transform: none !important; }
-}
-
-
-/* ---------- guide steps: readable copy, art as a side illustration ---------- */
-
-.visual-guide .guide-steps {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 22px 26px !important;
-}
-
-.visual-guide .guide-step {
-  display: grid !important;
-  grid-template-columns: 172px minmax(0, 1fr) !important;
-  gap: 18px !important;
-  align-items: start !important;
-  padding: 16px 18px !important;
-  background: rgba(255, 253, 246, 0.74) !important;
-  border: 0 !important;
-  border-radius: 2px !important;
-  box-shadow: 0 0 0 1px rgba(170, 134, 76, 0.3), 0 6px 12px rgba(60, 42, 12, 0.1) !important;
-}
-
-.visual-guide .guide-screen-button {
-  width: 172px !important;
-  margin: 0 !important;
-}
-
-.visual-guide .guide-phone {
-  padding: 5px !important;
-  transform: rotate(-0.6deg) !important;
-}
-.visual-guide .guide-step:nth-child(even) .guide-phone { transform: rotate(0.5deg) !important; }
-.visual-guide .guide-phone img { width: 100% !important; }
-.visual-guide .enlarge-hint { font-size: 11px !important; margin-top: 6px !important; color: #8a6420 !important; }
-
-.visual-guide .guide-copy { min-width: 0; }
-.visual-guide .guide-step-heading { margin: 0 0 9px !important; gap: 10px !important; }
-.visual-guide .guide-number { min-width: 30px !important; height: 30px !important; font-size: 18px !important; }
-.visual-guide .guide-step h3 { font-size: 21px !important; line-height: 1.2 !important; letter-spacing: -0.2px !important; }
-
-.visual-guide .guide-copy > p,
-.visual-guide .guide-step > p {
-  font-size: 15px !important;
-  line-height: 1.62 !important;
-  color: #46513f !important;
-  padding-left: 0 !important;
-  margin: 0 0 12px !important;
-}
-
-.visual-guide .guide-action {
-  font-size: 13px !important;
-  color: #fff7e7 !important;
-  border: 0 !important;
-  border-radius: 2px !important;
-  background: #8a6420 !important;
-  padding: 8px 12px !important;
-  margin: 0 !important;
-  box-shadow: 0 2px 0 rgba(70, 48, 14, 0.45) !important;
-  align-self: start !important;
-  min-height: 0 !important;
-  text-decoration: none !important;
-}
-.visual-guide .guide-action span { color: #fff7e7 !important; }
-.visual-guide .guide-action:hover { background: #6f5018 !important; }
-
-@media (max-width: 820px) {
-  .visual-guide .guide-steps { grid-template-columns: 1fr !important; gap: 18px !important; }
-  .visual-guide .guide-step { grid-template-columns: 150px minmax(0, 1fr) !important; gap: 16px !important; }
-  .visual-guide .guide-screen-button { width: 150px !important; }
-}
-@media (max-width: 560px) {
-  .visual-guide .guide-step { grid-template-columns: 96px minmax(0, 1fr) !important; gap: 11px !important; padding: 11px !important; }
-  .visual-guide .guide-screen-button { width: 96px !important; }
-  .visual-guide .guide-step h3 { font-size: 18px !important; }
-  .visual-guide .guide-copy > p { font-size: 13.5px !important; line-height: 1.55 !important; }
+  .guide-phone { transition: none !important; }
 }
 
 /* ---------- reactions: cream paper chips, not gold-on-forest ---------- */
@@ -889,15 +829,13 @@ table tr:first-child th {
   border-radius: 2px !important;
   color: var(--pp-ink-2) !important;
   background-color: var(--pp-paper-hi) !important;
-  background-image: var(--pp-grain), linear-gradient(178deg, #fffbef, #f3e6cd) !important;
-  background-size: 180px 180px, 100% 100% !important;
-  background-blend-mode: multiply, normal !important;
+  background-image: linear-gradient(178deg, #fffbef, #f3e6cd) !important;
   box-shadow: 0 0 0 1px rgba(170, 134, 76, 0.45), 0 2px 0 rgba(150, 116, 66, 0.22) !important;
 }
 
 .reaction-row .button[aria-pressed=true],
 .reaction-row .button-light[aria-pressed=true] {
-  background-image: var(--pp-grain), linear-gradient(178deg, #f6e6c0, #eed7a4) !important;
+  background-image: linear-gradient(178deg, #f6e6c0, #eed7a4) !important;
   box-shadow: 0 0 0 2px rgba(168, 56, 74, 0.55), 0 2px 0 rgba(150, 116, 66, 0.22) !important;
   color: var(--pp-ink) !important;
 }
@@ -906,6 +844,7 @@ table tr:first-child th {
 
 .reaction-received { color: var(--pp-ink-2) !important; }
 .reaction-received .ui-icon { color: #a8384a !important; }
+.modal-inner .christmas-wish .eyebrow { color: #e8cc8a !important; }
 
 /* ---------- 14. 404 and the legal page ---------- */
 
