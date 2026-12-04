@@ -967,3 +967,43 @@ table tr:first-child th {
   box-shadow: 0 0 0 1px rgba(170, 134, 76, 0.5) !important;
   color: var(--pp-ink-2) !important;
 }
+
+/* Match the remaining paper panels to the smooth guide and create card. */
+:is(.why-play, .price-card, .shop-catalog, .pricing-faq, .missing-card, .legal-card, .boutique-card) {
+  background: linear-gradient(158deg, #fffbf1, #f5e9d0) !important;
+  border: 1px solid #d8bd89 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 14px 30px rgba(2, 18, 14, 0.26) !important;
+  -webkit-clip-path: none !important;
+  clip-path: none !important;
+  filter: none !important;
+}
+
+:is(.why-play, .shop-catalog, .pricing-faq, .missing-card, .legal-card, .benefit-card):before,
+.boutique-card:after,
+.benefit-card:after { display: none !important; }
+
+.benefit-card {
+  background: #fffaf0 !important;
+  border: 1px solid #e1cda6 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 16px rgba(63, 45, 18, 0.09) !important;
+  filter: none !important;
+}
+
+.benefit-grid .benefit-card:nth-child(2n),
+.benefit-grid .benefit-card:nth-child(3n) { transform: none !important; }
+
+.price-card-boutique { background: linear-gradient(156deg, #fffbf0, #f4e6c3) !important; }
+
+.legal-summary {
+  background: #fffaf0 !important;
+  border: 1px solid #e1cda6 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  -webkit-clip-path: none !important;
+  clip-path: none !important;
+  filter: none !important;
+}
+
+.legal-summary:before { display: none !important; }
