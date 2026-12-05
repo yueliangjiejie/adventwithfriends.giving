@@ -83,7 +83,13 @@ const path = require('node:path');
     await secondDevice.close();
     console.log('PASS: code entry, secret note, empty-door progress, daily ICS, story PNG and automatic cross-device recovery.');
   } finally {
-    if (id && ownerKey) await fetch(`${base}/api/calendars/${id}`, {method:'DELETE', headers:{authorization:`Bearer ${ownerKey}`}}).catch(()=>{});
+    if (id && ownerKey) {
+      const deleted = await owner.evaluate(async ({id, ownerKey}) => {
+        const response = await fetch(`/api/calendars/${id}`, {method:'DELETE', headers:{authorization:`Bearer ${ownerKey}`}});
+        return response.ok;
+      }, {id, ownerKey}).catch(() => false);
+      if (!deleted) console.error(`Test calendar ${id} needs cleanup at ${base}.`);
+    }
     await browser.close();
   }
 })().catch(error => {console.error(error); process.exit(1)});
