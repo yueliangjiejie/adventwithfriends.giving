@@ -51,6 +51,7 @@ async function returnToPricingCalendar() {
 }
 
 async function startPricingPurchase() {
+  window.siteEvent?.("checkout_attempt", { source: "pricing" });
   const id = history.state?.pricingCalendar;
   if (id && ownerToken(id)) {
     await returnToPricingCalendar();
