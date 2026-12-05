@@ -3,6 +3,7 @@ body.seo-content-body {
   color: #f7edda;
   background: #07372d;
 }
+body.seo-content-body::before { display: none; }
 
 .seo-topbar {
   width: min(1120px, calc(100% - 36px));
