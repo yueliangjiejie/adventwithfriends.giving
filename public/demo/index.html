@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Example calendar · Advent with Friends</title>
+<meta name="description" content="A pre-filled example Advent calendar: try friend notes, daily doors, shared promises and the after-Christmas review without signing up. Example only — nothing is saved.">
+<style>
+:root { --red:#b23a2a; --deep:#5c1a12; --gold:#c8973a; --cream:#fff7ec; --ink:#33241d; --muted:#7a6a60; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Georgia,'Times New Roman',serif; background:var(--cream); color:var(--ink); line-height:1.55; }
+.demo-banner { background:linear-gradient(160deg,var(--deep),var(--red)); color:#fff6e8; padding:1.2rem 1rem; }
+.flag { display:inline-block; background:var(--gold); color:#3a2408; font-weight:bold; font-size:.78rem; padding:.15rem .65rem; border-radius:999px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 .5rem; }
+.demo-banner h1 { margin:.2rem 0 .4rem; font-size:1.4rem; }
+.demo-banner p { margin:.3rem 0; max-width:62ch; }
+.controls { display:flex; flex-wrap:wrap; gap:.8rem; margin-top:.9rem; }
+.control { display:flex; align-items:center; gap:.45rem; background:rgba(255,246,232,.14); border:1px solid rgba(255,246,232,.35); border-radius:.6rem; padding:.3rem .6rem; font-size:.9rem; }
+.control select { font:inherit; border-radius:.4rem; border:none; padding:.2rem .3rem; }
+main { max-width:46rem; margin:0 auto; padding:1rem; }
+.eyebrow { display:block; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--red); font-weight:bold; margin-bottom:.3rem; }
+.board { list-style:none; margin:.6rem 0 1rem; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(4.3rem,1fr)); gap:.5rem; }
+.door { width:100%; aspect-ratio:1/1.05; border-radius:.7rem; border:2px solid var(--gold); background:#fff; color:var(--ink); font:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1rem; padding:.3rem; }
+.door .num { font-size:1.2rem; font-weight:bold; color:var(--red); }
+.door .hint { font-size:.6rem; color:var(--muted); }
+.door .gift { font-size:1.25rem; }
+.door.locked { border-style:dashed; opacity:.55; cursor:not-allowed; }
+.door.filled { background:#fdeed8; }
+.door.opened { border-color:var(--red); }
+.door.mine { outline:2px solid var(--gold); outline-offset:2px; }
+.panel, .collection { border:2px solid var(--gold); background:#fffdf7; border-radius:.9rem; padding:1rem; margin:1rem 0; }
+.collection { border-width:1px; padding:.8rem 1rem; }
+.big-sticker { font-size:2rem; margin:.2rem 0; }
+.note-body { font-size:1.05rem; white-space:pre-wrap; }
+.row { margin:.7rem 0 .3rem; }
+.chip { font:inherit; background:#fff; border:1px solid var(--gold); border-radius:999px; padding:.25rem .7rem; margin-right:.35rem; cursor:pointer; }
+.button { font:inherit; background:var(--red); color:#fff; border:none; border-radius:.6rem; padding:.55rem 1rem; cursor:pointer; margin-top:.4rem; }
+.button:disabled { opacity:.5; cursor:default; }
+.button-primary { background:var(--deep); }
+.text-button { font:inherit; background:none; border:none; color:var(--red); text-decoration:underline; cursor:pointer; padding:.2rem 0; }
+label { display:block; margin:.5rem 0; font-size:.95rem; }
+input:not([type=checkbox]), textarea, select { font:inherit; width:100%; max-width:30rem; padding:.45rem .55rem; border:1px solid #cbb7a6; border-radius:.5rem; background:#fff; }
+.check { display:flex; gap:.45rem; align-items:center; }
+.counter, .fineprint { font-size:.8rem; color:var(--muted); }
+.status { font-size:.9rem; }
+.promise { border-top:1px dashed var(--gold); margin-top:.7rem; padding-top:.6rem; }
+.promise-text { font-weight:bold; margin:.2rem 0; }
+.wish { margin-top:.5rem; }
+.stamps { display:flex; align-items:center; gap:.45rem; margin:.3rem 0; }
+.stamp { width:1.4rem; height:1.4rem; border-radius:50%; border:2px solid var(--gold); display:inline-flex; align-items:center; justify-content:center; color:var(--muted); }
+.stamp.collected { background:var(--gold); color:#fff; }
+.stamps-label { font-size:.85rem; margin-left:.3rem; }
+.review { border:2px solid var(--red); border-radius:.9rem; padding:1rem; margin:1rem 0; background:#fff; }
+.review-list { list-style:none; margin:.4rem 0; padding:0; }
+.review-list li { display:flex; gap:.6rem; padding:.55rem 0; border-bottom:1px dashed #e7d6c4; }
+.gift-sm { font-size:1.35rem; }
+.poster { background:linear-gradient(165deg,#fffaf0,#fdeed8); border:1px solid var(--gold); border-radius:.8rem; padding:1rem; margin-top:.9rem; text-align:center; }
+.poster-title { font-size:1.15rem; font-weight:bold; margin:.3rem 0; }
+.poster-stamp { font-size:2.1rem; color:var(--gold); margin:.1rem; }
+.poster ul { list-style:none; padding:0; margin:.4rem 0; }
+.demo-footer { max-width:46rem; margin:0 auto; padding:1rem; color:var(--muted); font-size:.85rem; }
+.demo-footer code { background:#f3e7d7; padding:.05rem .3rem; border-radius:.3rem; }
+.toast { position:fixed; left:50%; bottom:1rem; transform:translateX(-50%) translateY(160%); background:var(--deep); color:#fff; padding:.6rem 1rem; border-radius:.7rem; transition:transform .25s ease; max-width:90vw; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+@media (prefers-reduced-motion:reduce) { .toast { transition:none; } }
+@media print { .controls, #board, #panel, #collection, .demo-footer, #toast { display:none !important; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<header class="demo-banner">
+  <p class="flag">✦ Example — not a real calendar</p>
+  <h1>Advent with Friends · example calendar</h1>
+  <p>Mia’s pre-filled sample calendar with three sample friends. Walk the whole ritual here: friends fill doors, the maker opens one door a day, both sides confirm a little promise, and after December 25 the review and keepsake poster appear. Nothing you do is saved, and real calendars are never touched.</p>
+  <p class="controls">
+    <span class="control"><label for="role">You are</label>
+      <select id="role">
+        <option value="friend">a friend with a link</option>
+        <option value="owner">the calendar maker (Mia)</option>
+      </select></span>
+    <span class="control"><label for="clock">Sample clock</label>
+      <select id="clock">
+        <option value="">follow today’s real date</option>
+        <option value="10">December 10</option>
+        <option value="15">December 15</option>
+        <option value="24">December 24</option>
+        <option value="26">December 26 · after Christmas</option>
+      </select></span>
+  </p>
+</header>
+<main>
+  <section id="collection" class="collection" hidden></section>
+  <ol id="board" class="board" aria-label="Example advent calendar doors"></ol>
+  <section id="panel" class="panel" hidden aria-live="polite"></section>
+  <section id="review" class="review" hidden></section>
+</main>
+<footer class="demo-footer">
+  <p>This example is served from read-only fixture data at <code>/api/demo/calendar</code>. Simulated actions live only in this page’s session and every demo response is marked <code>demo: true</code>; the example calendar id does not exist in the real database.</p>
+  <p><a href="/">← Back to the real Advent with Friends</a></p>
+</footer>
+<div id="toast" class="toast" role="status"></div>
+<script>
+(() => {
+  "use strict";
+  const OWNER_TOKEN = "demo-owner-token-example-0123456789abcdef";
+  const STICKERS = ["🎁", "🍪", "☕", "⭐", "❤️", "🧦"];
+  const wishes = [
+    ['A little courage','Let someone know they made your year brighter.'],['The gift of time','A quiet moment together can become a treasured memory.'],['Small wonders','Notice one lovely thing you would usually walk past.'],['A warm hello','Send a friendly message to someone you miss.'],['Make room for joy','Put on a favorite song and enjoy it together.'],['A little kindness','Make today easier for someone, in a small way.'],['A memory to keep','Tell a friend about a moment you still smile about.'],['Cozy company','Plan a cocoa break with your favorite person.'],['A bright beginning','Try one little thing you have been looking forward to.'],['A golden thank-you','Thank someone for something specific they did.'],['The joy of giving','A thoughtful note can be a beautiful gift.'],['A playful pause','Share a joke or a funny memory.'],['Something homemade','Make something small with your own hands.'],['Let it sparkle','Find a little light in an ordinary day.'],['A peaceful moment','Take a breath. There is no need to rush this moment.'],['A tiny adventure','Explore a familiar place with fresh eyes.'],['You belong','You are welcome in this little Christmas village.'],['Winter wonder','Look for a beautiful detail outdoors or by your window.'],['A promise to keep','Choose a small shared plan you both feel good about.'],['A little celebration','Celebrate something you finished, however small.'],['Good company','Ask someone about their favorite holiday tradition.'],['The next chapter','Think of one thing you would like to do together next year.'],['A gentle reminder','Rest is part of a lovely holiday too.'],['Christmas, together','The best treasures are the moments you share.']
+  ];
+  const $ = (selector) => document.querySelector(selector);
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let role = "friend";
+  let clock = "";
+  let calendar = null;
+  let stored = null;
+  try { stored = sessionStorage.getItem("demo-writer-token"); } catch {}
+  const writerToken = stored || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  try { sessionStorage.setItem("demo-writer-token", writerToken); } catch {}
+  const session = { notes: new Map(), opened: new Set() };
+
+  const headers = () => role === "owner"
+    ? { "x-writer-token": writerToken, authorization: `Bearer ${OWNER_TOKEN}` }
+    : { "x-writer-token": writerToken };
+
+  async function api(path, options = {}) {
+    const response = await fetch(`/api/demo${path}${clock ? `?demoClock=${clock}` : ""}`, { ...options, headers: { ...headers(), ...(options.headers || {}) } });
+    let body = null;
+    try { body = await response.json(); } catch {}
+    if (!response.ok) throw new Error(body && body.error ? body.error : "The example hit a snag. Please try again.");
+    return body;
+  }
+
+  function toast(message) {
+    const el = $("#toast");
+    el.textContent = message;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 3400);
+  }
+
+  // Keep this session's simulated actions visible even if the fixture isolate restarts.
+  function mergeSession(data) {
+    for (const note of session.notes.values()) {
+      const door = data.doors.find((d) => d.number === note.door);
+      if (door && !door.filled) {
+        door.filled = true;
+        door.sticker = note.sticker;
+        door.author = note.anonymous ? "A friend" : note.author;
+        door.mine = true;
+        door.note = note;
+      }
+    }
+    for (const number of session.opened) if (!data.opened.includes(number)) data.opened.push(number);
+    return data;
+  }
+
+  async function refresh() {
+    calendar = mergeSession(await api("/calendar"));
+    renderBoard();
+    renderCollection();
+    renderReview();
+  }
+
+  function renderBoard() {
+    const board = $("#board");
+    board.innerHTML = "";
+    for (const door of calendar.doors) {
+      const li = document.createElement("li");
+      const button = document.createElement("button");
+      const opened = calendar.opened.includes(door.number);
+      const hint = !door.unlocked ? `opens Dec ${door.number}`
+        : door.filled ? (opened ? "opened" : door.mine ? "your note" : "a note waits")
+        : "empty door";
+      button.className = `door ${!door.unlocked ? "locked" : door.filled ? (opened ? "opened" : "filled") : "empty"}${door.mine ? " mine" : ""}`;
+      button.innerHTML = `<span class="num">${door.number}</span>`
+        + (door.filled && door.unlocked ? `<span class="gift" aria-hidden="true">${esc(door.sticker) || "🎁"}</span>` : "")
+        + `<span class="hint">${hint}</span>`;
+      button.setAttribute("aria-label", `Door ${door.number}: ${hint}`);
+      button.addEventListener("click", () => onDoor(door.number));
+      li.append(button);
+      board.append(li);
+    }
+  }
+
+  async function onDoor(number) {
+    const door = calendar.doors.find((d) => d.number === number);
+    if (!door) return;
+    if (!door.unlocked) { toast(`This door opens on December ${number}. Move the sample clock ahead to preview it.`); return; }
+    if (door.filled && !calendar.opened.includes(number)) {
+      if (role !== "owner") {
+        toast(door.mine ? "The calendar maker opens this door on its day — switch roles to open it now." : "The calendar maker opens this door on its day.");
+        return;
+      }
+      try {
+        await api("/calendar/open", { method: "POST", body: JSON.stringify({ door: number }) });
+        calendar.opened.push(number);
+        session.opened.add(number);
+      } catch (error) { toast(error.message); return; }
+    }
+    if (door.filled) showNote(door);
+    else if (role === "friend") showNoteForm(door);
+    else showEmptyOwner(door);
+  }
+
+  function showNote(door) {
+    const note = door.note;
+    if (!note) { toast("This note is private between the maker and its author."); return; }
+    const panel = $("#panel");
+    panel.hidden = false;
+    const opened = calendar.opened.includes(door.number);
+    const reactionRow = role === "owner" && opened
+      ? `<div class="row"><span class="eyebrow">Mia’s reaction</span>${["❤️", "😂", ""].map((r) => `<button class="chip" data-reaction="${r}">${r || "clear"}</button>`).join("")}</div>`
+      : "";
+    const complete = note.ownerConfirmed && note.writerConfirmed;
+    const mineSide = role === "owner" ? note.ownerConfirmed : note.writerConfirmed;
+    const confirmLabel = complete ? "Commemorative stamp collected"
+      : !opened ? "Waiting for this door to open"
+      : mineSide ? "Confirmed — waiting for your friend"
+      : "We did this together";
+    const promise = note.promise ? `<section class="promise"><span class="eyebrow">A little promise</span>
+      <p class="promise-text">${esc(note.promise)}</p>
+      <p class="status">${complete ? "✦ A shared memory, sealed in gold" : `${note.ownerConfirmed ? "✓" : "○"} Mia (maker) · ${note.writerConfirmed ? "✓" : "○"} ${note.anonymous ? "the writer" : esc(note.author)}`}</p>
+      <button class="button" id="confirm-promise" ${mineSide || !opened ? "disabled" : ""}>${confirmLabel}</button></section>`
+      : "";
+    const wish = role === "owner" && opened
+      ? `<button class="text-button" id="draw-wish">${(calendar.fortunes || []).some((f) => f.door === door.number) ? "✦ Read your Christmas wish" : "✦ Draw a little Christmas wish"}</button><div class="wish" aria-live="polite"></div>`
+      : "";
+    panel.innerHTML = `<div class="note-card"><span class="eyebrow">Door ${door.number} · ${esc(door.author || "A friend")}</span>
+      <p class="big-sticker" aria-hidden="true">${esc(note.sticker)}</p>
+      <p class="note-body">${esc(note.body)}</p>${reactionRow}${promise}${wish}
+      <button class="text-button" id="close-panel">Close</button></div>`;
+    panel.querySelectorAll("[data-reaction]").forEach((chip) => chip.addEventListener("click", async () => {
+      chip.disabled = true;
+      try {
+        const result = await api("/calendar/reaction", { method: "POST", body: JSON.stringify({ noteId: note.id, reaction: chip.dataset.reaction || null }) });
+        note.reaction = result.reaction;
+        toast(result.reaction ? `Mia reacted ${result.reaction}.` : "Reaction cleared.");
+      } catch (error) { toast(error.message); chip.disabled = false; }
+    }));
+    const confirmButton = panel.querySelector("#confirm-promise");
+    if (confirmButton) confirmButton.addEventListener("click", async () => {
+      confirmButton.disabled = true;
+      try {
+        const result = await api("/calendar/promise-confirm", { method: "POST", body: JSON.stringify({ noteId: note.id, role: role === "owner" ? "owner" : "writer" }) });
+        note.ownerConfirmed = result.ownerConfirmed;
+        note.writerConfirmed = result.writerConfirmed;
+        if (result.collection) calendar.collection = result.collection;
+        renderCollection();
+        showNote(door);
+        toast(result.ownerConfirmed && result.writerConfirmed ? "A shared memory! Your stamp is saved." : "Your side is confirmed. Your friend can confirm theirs.");
+      } catch (error) { toast(error.message); confirmButton.disabled = false; }
+    });
+    const wishButton = panel.querySelector("#draw-wish");
+    if (wishButton) wishButton.addEventListener("click", async () => {
+      wishButton.disabled = true;
+      try {
+        const saved = (calendar.fortunes || []).find((f) => f.door === door.number);
+        const result = saved || await api("/calendar/fortune", { method: "POST", body: JSON.stringify({ door: door.number }) });
+        calendar.fortunes = calendar.fortunes || [];
+        if (!calendar.fortunes.some((f) => f.door === door.number)) calendar.fortunes.push(result);
+        const wishText = wishes[result.fortuneIndex] || ["A peaceful moment", "Take a breath. There is no need to rush this moment."];
+        panel.querySelector(".wish").innerHTML = `<strong>${esc(wishText[0])}</strong><p>${esc(wishText[1])}</p><small>Saved for this door in the example session.</small>`;
+        wishButton.textContent = "✦ Your wish is saved";
+      } catch (error) { toast(error.message); wishButton.disabled = false; }
+    });
+    panel.querySelector("#close-panel").addEventListener("click", () => { panel.hidden = true; });
+  }
+
+  function showNoteForm(door) {
+    const panel = $("#panel");
+    panel.hidden = false;
+    panel.innerHTML = `<form id="note-form" class="note-card">
+      <span class="eyebrow">Leave a note in door ${door.number}</span>
+      <label>Sticker
+        <select name="sticker">${STICKERS.map((s) => `<option>${s}</option>`).join("")}</select></label>
+      <label>Your name <input name="authorName" maxlength="40" placeholder="how Mia should know you"></label>
+      <label class="check"><input type="checkbox" name="anonymous"> Sign as “A friend”</label>
+      <label>Your note <textarea name="body" maxlength="200" rows="3" required placeholder="A memory, a thank-you, something you both love… (up to 200 characters)"></textarea></label>
+      <p class="counter" aria-live="polite">0/200</p>
+      <label>A little promise to do together <input name="promise" maxlength="100" placeholder="optional — e.g. cocoa after the winter market"></label>
+      <button class="button button-primary">Seal the note in door ${door.number}</button>
+      <button type="button" class="text-button" id="close-panel">Close</button>
+      <p class="fineprint">You can fill up to 3 doors. In the example this note is simulated and never saved.</p>
+    </form>`;
+    const form = panel.querySelector("#note-form");
+    const bodyInput = form.elements.body;
+    const counter = panel.querySelector(".counter");
+    bodyInput.addEventListener("input", () => { counter.textContent = `${Array.from(bodyInput.value).length}/200`; });
+    panel.querySelector("#close-panel").addEventListener("click", () => { panel.hidden = true; });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = form.querySelector(".button");
+      submit.disabled = true;
+      const data = {
+        door: door.number,
+        sticker: form.elements.sticker.value,
+        body: bodyInput.value,
+        anonymous: form.elements.anonymous.checked,
+        authorName: form.elements.authorName.value.trim(),
+        promise: form.elements.promise.value.trim(),
+        writerToken,
+      };
+      try {
+        const created = await api("/calendar/notes", { method: "POST", body: JSON.stringify(data) });
+        session.notes.set(created.id, {
+          id: created.id,
+          door: door.number,
+          sticker: data.sticker,
+          body: data.body.trim(),
+          author: data.anonymous ? "A friend" : data.authorName || "A friend",
+          anonymous: data.anonymous,
+          promise: data.promise || null,
+          reaction: null,
+          ownerConfirmed: false,
+          writerConfirmed: false,
+        });
+        await refresh();
+        const updated = calendar.doors.find((d) => d.number === door.number);
+        if (updated) showNote(updated);
+        toast(`Your note is sealed in door ${door.number}. Mia opens it on December ${door.number}.`);
+      } catch (error) { toast(error.message); submit.disabled = false; }
+    });
+  }
+
+  function showEmptyOwner(door) {
+    const panel = $("#panel");
+    panel.hidden = false;
+    panel.innerHTML = `<div class="note-card"><span class="eyebrow">Door ${door.number}</span><p>No note in this door yet. In a real calendar you would share your link and friends would claim doors; the three sample friends picked doors 3, 12 and 18.</p><button class="text-button" id="close-panel">Close</button></div>`;
+    panel.querySelector("#close-panel").addEventListener("click", () => { panel.hidden = true; });
+  }
+
+  function renderCollection() {
+    const el = $("#collection");
+    const progress = calendar.collection || { medals: 0, gold: false };
+    if (role !== "owner" && session.notes.size === 0) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `<span class="eyebrow">Keepsakes · example</span>
+      <div class="stamps" aria-label="${progress.medals} completed promises">
+        ${[0, 1, 2].map((i) => `<span class="stamp ${progress.medals > i ? "collected" : ""}" aria-hidden="true">${progress.medals > i ? "✦" : "·"}</span>`).join("")}
+        <span class="stamps-label">${progress.medals} shared ${progress.medals === 1 ? "memory" : "memories"}</span>
+      </div>
+      <p class="fineprint">Both sides confirm a promise → collect a stamp. Three stamps craft the gold badge.</p>
+      ${progress.gold ? "<p>✦ The Togetherness Gold Badge is yours (example).</p>" : `<button class="button" id="craft-badge" ${progress.medals < 3 ? "disabled" : ""}>Craft the gold badge · ${Math.min(progress.medals, 3)}/3</button>`}`;
+    const craft = el.querySelector("#craft-badge");
+    if (craft) craft.addEventListener("click", async () => {
+      craft.disabled = true;
+      try {
+        calendar.collection = await api("/calendar/craft-badge", { method: "POST", body: "{}" });
+        renderCollection();
+        toast("Your example gold badge is crafted!");
+      } catch (error) { toast(error.message); craft.disabled = false; }
+    });
+  }
+
+  async function renderReview() {
+    const el = $("#review");
+    if (!calendar.review) {
+      if (role !== "owner") { el.hidden = true; return; }
+      el.hidden = false;
+      el.innerHTML = `<span class="eyebrow">After Christmas · review</span><p>On a real calendar the review and keepsake poster unlock after December 25. Move the sample clock to “December 26 · after Christmas” to preview them now.</p>`;
+      return;
+    }
+    el.hidden = false;
+    if (role !== "owner") { el.innerHTML = `<span class="eyebrow">After Christmas · review</span><p>The season has ended. Switch to the calendar maker to open the example review.</p>`; return; }
+    el.innerHTML = `<span class="eyebrow">After Christmas · the example review</span><p>Opening the example review…</p>`;
+    try {
+      const review = await api("/calendar/review");
+      const poster = review.poster;
+      el.innerHTML = `<span class="eyebrow">After Christmas · the example review</span>
+        <ul class="review-list">${review.notes.map((note) => `<li><span class="gift-sm" aria-hidden="true">${esc(note.sticker)}</span><div><strong>Door ${note.door} · ${esc(note.author)}</strong>${note.promise ? `<p class="fineprint">Promise: ${esc(note.promise)}</p>` : ""}<p class="review-body">${esc(note.body)}</p></div></li>`).join("")}</ul>
+        <div class="poster"><span class="eyebrow">Keepsake poster · example</span>
+          <p class="poster-stamp" aria-hidden="true">${esc(poster.stamp)}</p>
+          <p class="poster-title">${esc(poster.title)}</p>
+          <ul>${poster.lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+          <p class="fineprint">On a real calendar this becomes a saved poster image. In the example, print this page as a stand-in.</p>
+          <button class="button" id="save-poster">Print / save the example poster</button></div>`;
+      el.querySelector("#save-poster").addEventListener("click", () => window.print());
+    } catch (error) {
+      el.innerHTML = `<span class="eyebrow">After Christmas</span><p>${esc(error.message)}</p>`;
+    }
+  }
+
+  $("#role").addEventListener("change", (event) => { role = event.target.value; refresh().catch((error) => toast(error.message)); });
+  $("#clock").addEventListener("change", (event) => { clock = event.target.value; refresh().catch((error) => toast(error.message)); });
+  refresh().catch((error) => {
+    const panel = $("#panel");
+    panel.hidden = false;
+    panel.innerHTML = `<p>${esc(error.message)}</p><p class="fineprint">The example API is served by the same deployment as the site. Start it locally with <code>npm run dev</code>.</p>`;
+  });
+})();
+</script>
+</body>
+</html>
