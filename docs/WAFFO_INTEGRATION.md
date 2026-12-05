@@ -77,3 +77,12 @@ Cloudflare production 配置中 Store ID、Product ID、test 环境、销售 fal
 - 价格页已准备按服务端状态切换：只有 `salesOpen:true` 且环境为 `prod` 才出现醒目的购买按钮；入口会先定位到主人日历，再显示 Waffo 购买操作。当前线上不会显示为可购买，也没有发生真实付款。浏览器购买路径在模拟就绪状态下通过；本地 D1、验签样本和退款样本通过，真实 Waffo 回调仍未通过。
 - [Waffo 官方说明](https://docs.waffo.ai/mor/account-reviews)：商店审核通过后才可收真实款。本站尚无公开 Terms of Service 页面；平台还要求公开完整条款（含退款规则）、隐私政策、价格和真实支持邮箱。条款中的运营者法定身份及退款承诺不能代填或发布占位文本。
 - 下一道外部条件由商户账号持有人按 Waffo 要求完成：商店审核、测试环境 API Key 与 Webhook、真实测试付款/退款回调、测试商品同步到生产、生产环境密钥。完成并核对后才能把 `WAFFO_ENVIRONMENT` 改为 `prod`、`WAFFO_SALES_ENABLED` 改为 `true`，再做一笔真实小额交易及自动交付验收。
+
+## 2026-12-05 Waffo 复审反馈核查
+
+- 正式站 `/terms` 与 `/terms/` 均返回 404；仓库 `public/` 没有服务条款文件。首页、价格页、How it works、FAQ、About、Privacy 和 404 页的页脚也没有 Terms 入口。Shipsite 显示项目已上线，但它的状态不能替代正式域名的内容验收；正式首页和价格页与本仓库部署文件哈希一致。
+- 上述页面页脚原本均没有客服邮箱。客服邮箱在 About/Privacy 正文中存在，但 Cloudflare Email Address Obfuscation 会把 Privacy 原始 HTML 的邮箱改写为 `[email protected]`；浏览器解码后仍可见。已在所有公开页脚补 `Contact: hello@adventwithfriends.giving`，并按 Cloudflare 文档对该地址禁用单处混淆。部署后须再次确认原始 HTML 和手机布局。
+- 服务条款需要由商户账号持有人确认运营主体的真实名称、适用地区及实际退款政策，再写成完整英文页面。应覆盖：产品与无账号身份方式、内容及使用规则、免费日历、当前真正可售的一次性装饰、支付与交付、退款条件和申请方式、免责声明、责任限制、违约处理、终止及联系渠道。Waffo 模板含 AI SaaS/订阅文字，不可原样复制。本项目尚未售卖雪花包；价格页只将其列为计划商品，条款不能宣称它已可购买。
+- 完整条款发布后，在所有公共页面页脚加 `/terms` 入口、加入 sitemap，并验收 `GET /terms` 为 200、真实内容可读、页脚原始 HTML 有 Terms 与可识别邮箱、手机端不溢出。随后由商户账号持有人在同一个 Waffo 商店更新资料并提交复审；正式收款仍须等 `prodEnabled:true` 和真实交易验收。
+
+依据：[Waffo 商店审核](https://docs.waffo.ai/mor/account-reviews)、[Waffo 服务条款模板](https://docs.waffo.ai/mor/account-reviews/tos)、[Cloudflare 邮箱混淆](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/)。
