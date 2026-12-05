@@ -137,6 +137,7 @@ async function createCalendar(event) {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   try {
     const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
+    window.siteEvents?.track(window.siteEvents.EVENTS.CALENDAR_CREATE, { theme });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     history.pushState({}, "", `/calendar/${result.id}`);
     await loadCalendar(result.id);
@@ -237,6 +238,7 @@ async function onDoor(number) {
     try {
       await api(`calendars/${calendar.id}/open`, { method: "POST", headers: { authorization: `Bearer ${ownerToken(calendar.id)}` }, body: JSON.stringify({ door: number }) });
       if (!calendar.opened.includes(number)) calendar.opened.push(number);
+      if (!alreadyOpened) window.siteEvents?.track(window.siteEvents.EVENTS.DOOR_OPEN, { door: number });
       renderCalendar();
       return alreadyOpened && door.note ? showNote(door.note) : unwrapDoor(door);
     } catch (error) { return showToast(error.message); }
@@ -357,6 +359,7 @@ async function shareCalendar() {
   try {
     if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) await navigator.share(shareData);
     else await navigator.clipboard.writeText(url);
+    window.siteEvents?.track(window.siteEvents.EVENTS.CALENDAR_SHARE, { method: navigator.share ? "share" : "copy" });
     showToast(navigator.share ? "Your calendar is ready to share!" : "Calendar link copied!");
   } catch (error) { if (error.name !== "AbortError") copyCalendarLink(); }
 }
@@ -400,8 +403,12 @@ async function deleteCalendar() {
 }
 
 function route() {
-  if (/^\/pricing\/?$/.test(location.pathname)) return renderPricing();
-  const match = location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
+  const pricing = /^\/pricing\/?$/.test(location.pathname);
+  const match = pricing ? null : location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
+  const page = pricing ? "pricing" : match ? "calendar" : "home";
+  window.analyticsTags = [page];
+  window.siteEvents?.track(window.siteEvents.EVENTS.PAGE_VIEW, { page });
+  if (pricing) return renderPricing();
   if (match) loadCalendar(decodeURIComponent(match[1]));
   else home();
 }
