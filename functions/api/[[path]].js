@@ -1,4 +1,5 @@
 import { hashRecoveryPassword, verifyRecoveryPassword } from "../_lib/password.js";
+import { handleSiteEvent } from "../_lib/site-events.js";
 
 const themes = new Set(["gingerbread", "snowy", "candy"]);
 const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
@@ -111,6 +112,9 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
   const db = env.DB;
+  // Shipsite's own event record. Handled before the shared non-GET guard so analytics
+  // calls never consume the calendar write budget and never throttle real actions.
+  if (path.length === 2 && path[0] === "_site" && path[1] === "events") return handleSiteEvent(request, db);
   if (request.method !== "GET") {
     if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return fail("Please submit from this calendar website.", 403);
     if (Number(request.headers.get("content-length")) > 8192) return fail("This request is too large.", 413);
