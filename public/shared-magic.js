@@ -27,6 +27,7 @@ function renderPromise(note) {
     const button = modalContent.querySelector('#confirm-promise'); button.disabled = true;
     try {
       const result = await api(`calendars/${calendar.id}/promise-confirm`, { method: 'POST', headers: magicHeaders(), body: JSON.stringify({ noteId: note.id, role: calendar.owner ? 'owner' : 'writer' }) });
+      window.siteEvent?.("promise_confirm", { door: note.door, role: calendar.owner ? "owner" : "writer" });
       const wasComplete = note.ownerConfirmed && note.writerConfirmed;
       Object.assign(note, result); calendar.collection = result.collection;
       showNote(note);

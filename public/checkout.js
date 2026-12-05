@@ -29,6 +29,7 @@ async function beginGoldCheckout() {
   const button=modalContent.querySelector('#buy-gold-calendar');
   if(!calendar?.owner||!button)return;
   button.disabled=true;button.textContent='Opening secure checkout…';
+  window.siteEvent?.("checkout_attempt", { sku: "calendar_gold" });
   try {
     const response=await fetch('/api/shop/checkout',{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${ownerToken(calendar.id)}`},body:JSON.stringify({sku:'calendar_gold',calendarId:calendar.id})});
     const data=await response.json();

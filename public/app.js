@@ -237,6 +237,7 @@ async function onDoor(number) {
     const alreadyOpened = calendar.opened.includes(number);
     try {
       await api(`calendars/${calendar.id}/open`, { method: "POST", headers: { authorization: `Bearer ${ownerToken(calendar.id)}` }, body: JSON.stringify({ door: number }) });
+      if (!alreadyOpened) window.siteEvent?.("calendar_open", { door: number });
       if (!calendar.opened.includes(number)) calendar.opened.push(number);
       renderCalendar();
       return alreadyOpened && door.note ? showNote(door.note) : unwrapDoor(door);
@@ -284,6 +285,7 @@ function showNoteForm(number) {
     button.textContent = "Saving your note…";
     try {
       await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", writerToken: writerToken() }) });
+      window.siteEvent?.("note_create", { door: number });
       modal.close();
       showToast("Your little note is tucked away. Thank you!");
       await loadCalendar(calendar.id);
@@ -358,6 +360,7 @@ async function shareCalendar() {
   try {
     if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) await navigator.share(shareData);
     else await navigator.clipboard.writeText(url);
+    window.siteEvent?.("share", { method: navigator.share ? "native" : "clipboard" });
     showToast(navigator.share ? "Your calendar is ready to share!" : "Calendar link copied!");
   } catch (error) { if (error.name !== "AbortError") copyCalendarLink(); }
 }

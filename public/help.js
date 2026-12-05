@@ -1,4 +1,5 @@
 function showHelp() {
+  window.siteEvent?.("help_open");
   const questions = [
     ['key', 'How do I get back into my calendar?', `<p>On the device you used to create it, open your calendar link in the <strong>same browser</strong>. That browser remembers you as the maker.</p><p>On another device, open the link and choose <strong>I made this calendar</strong>. Enter the recovery password you set when creating it.</p><aside>Keep your link and recovery password somewhere safe. A calendar name cannot unlock it. We cannot recover a forgotten password or a lost browser key.</aside>${calendar ? '<button class="help-inline-action" data-help-owner>Open my owner options →</button>' : ''}`],
     ['link', 'I lost my calendar link. What can I do?', '<p>Look in your browser history or the chat where you shared it. A friend who received your link can send it back to you.</p><p>There is no account or email lookup. Keep a bookmark of your calendar, and save its recovery password if you set one.</p>'],

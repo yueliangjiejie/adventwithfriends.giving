@@ -25,6 +25,7 @@ function bindCalendarGuide() {
   }));
   document.querySelectorAll('[data-guide-action]').forEach(button=>button.addEventListener('click',()=>{
     const step=Number(button.dataset.guideAction);
+    window.siteEvent?.("guide_action", { step: step + 1 });
     if(step===0)focusGuideCreate();
     else if(step===1)showGuideInvitation();
     else if(step===2)showPracticeNote();
