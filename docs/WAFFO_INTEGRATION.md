@@ -86,3 +86,9 @@ Cloudflare production 配置中 Store ID、Product ID、test 环境、销售 fal
 - 完整条款发布后，在所有公共页面页脚加 `/terms` 入口、加入 sitemap，并验收 `GET /terms` 为 200、真实内容可读、页脚原始 HTML 有 Terms 与可识别邮箱、手机端不溢出。随后由商户账号持有人在同一个 Waffo 商店更新资料并提交复审；正式收款仍须等 `prodEnabled:true` 和真实交易验收。
 
 依据：[Waffo 商店审核](https://docs.waffo.ai/mor/account-reviews)、[Waffo 服务条款模板](https://docs.waffo.ai/mor/account-reviews/tos)、[Cloudflare 邮箱混淆](https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/)。
+
+## 2026-12-05 网站整改上线与商店状态
+
+- 提交 `3e272a5` 已部署正式站。`GET https://adventwithfriends.giving/terms` 返回 200；条款写明经营者、服务内容、无账号身份、免费与一次性装饰、无订阅、支付交付、退款条件、使用规则、免责声明、责任限制、终止和联系渠道。退款口径为装饰交付并应用后不因改变主意退款；重复扣款、未交付、明显不符且无法纠正及适用法律要求的情况仍处理退款。所有八个公开页面的页脚均有 Terms 和客服邮箱入口，sitemap 已收录 Terms。390/320px 浏览器检查无横向溢出。
+- 正式域名原始 HTML 已核对：首页、价格页页脚均含 `/terms` 和明文客服邮箱；条款页无占位符。Cloudflare 对正文地址可能启用邮箱混淆，页脚明文地址已通过 `email_off` 保留。
+- 只读查询 Waffo 店铺 `STO_2rJSlknHoq7wJUzneh9v41`：`status=active`，但 `supportEmail=null`、`website=null`、`prodEnabled=false`。这不等于 Business Details 表单内容一定为空，但店铺公开资料尚未返回已验证的客服邮箱和网址。SDK 不能通过普通 `stores.update()` 写入这两个字段。商户账号持有人需在 [Waffo Dashboard](https://pancake.waffo.ai/dashboard) 的 **Settings → Business Details** 核对并填入与网站一致的 `hello@adventwithfriends.giving`、`https://adventwithfriends.giving/`，按要求完成验证，然后在同一店铺重新提交审核。待 `prodEnabled=true` 后才能开启真实收款；此前仍保持 `WAFFO_SALES_ENABLED=false`、`WAFFO_ENVIRONMENT=test`。
