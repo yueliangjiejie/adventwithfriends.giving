@@ -42,6 +42,7 @@ export async function onRequest(context) {
   if (match) headers.set('x-robots-tag', 'noindex, nofollow');
   const html = new Response(response.body, {status: response.status, headers});
   return new HTMLRewriter()
+    .on('section.seo-fallback', {element(el) {el.replace('<section class="loading-state" role="status"><div class="loading-snow">✦</div><p>Unwrapping your calendar…</p></section>', {html: true});}})
     .on('title', {element(el) {el.setInnerContent(title);}})
     .on('meta[property="og:title"]', {element(el) {el.setAttribute('content', title);}})
     .on('meta[name="twitter:title"]', {element(el) {el.setAttribute('content', title);}})
