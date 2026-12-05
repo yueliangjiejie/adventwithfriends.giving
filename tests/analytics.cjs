@@ -4,6 +4,8 @@
 //   1. public/analytics.js reads analyticsTags (all five keys) and never
 //      reads tag ids from env or build-time values.
 //   2. public/analytics.js contains only the five allowed vendor URL patterns.
+//   2b. Every vendor URL interpolates its id from analyticsTags and no tag id
+//       literal exists outside the single inline analyticsTags snapshot.
 //   3. Every public/*.html page references /analytics.js (the loader route).
 //   4. public/_headers CSP allows the required vendor hosts.
 //   5. The loader only loads tags on the production origin, and the GTM
@@ -119,6 +121,31 @@ const plausibleFromConfigOk = analyticsSource.includes('analyticsTags.plausible.
 check('loader reads the Plausible src from analyticsTags', plausibleFromConfigOk);
 const gtmBootstrapOk = analyticsSource.includes("'gtm.start': Date.now(), event: 'gtm.js'");
 check('loader pushes the GTM gtm.start event before the gtm.js script', gtmBootstrapOk);
+
+// 2b. No hardcoded ids: every script src interpolates its tag from
+// analyticsTags, and the only id-like literals live inside the single inline
+// FALLBACK_ANALYTICS_TAGS snapshot, which is compared with
+// lib/site-config.json above whenever that file is present.
+const templatedIdsOk =
+  analyticsSource.includes('googletagmanager.com/gtag/js?id=${analyticsTags.ga4}') &&
+  analyticsSource.includes('www.clarity.ms/tag/${analyticsTags.clarity}') &&
+  analyticsSource.includes('googletagmanager.com/gtm.js?id=${analyticsTags.gtm}') &&
+  analyticsSource.includes('JSON.stringify({ token: analyticsTags.cloudflare })') &&
+  analyticsSource.includes("'data-domain': analyticsTags.plausible.domain");
+check(
+  'loader interpolates every tag id from analyticsTags (no hardcoded ids in script srcs)',
+  templatedIdsOk
+);
+const idLikeLiteral = /'(?:(?:G|GTM)-[A-Za-z0-9]+|[0-9a-f]{32})'/g;
+const snapshotStart = analyticsSource.indexOf('const FALLBACK_ANALYTICS_TAGS');
+const snapshotEnd = snapshotStart === -1 ? -1 : analyticsSource.indexOf('};', snapshotStart);
+const outsideSnapshot =
+  snapshotStart === -1 || snapshotEnd === -1
+    ? analyticsSource
+    : analyticsSource.slice(0, snapshotStart) + analyticsSource.slice(snapshotEnd + 2);
+const strayIds = outsideSnapshot.match(idLikeLiteral) || [];
+const noStrayIdsOk = strayIds.length === 0;
+check('no tag id literals outside the inline analyticsTags snapshot', noStrayIdsOk, strayIds.join(', '));
 
 // 3. Route wiring: every public/*.html page references the loader.
 const publicDir = path.join(repoRoot, 'public');
