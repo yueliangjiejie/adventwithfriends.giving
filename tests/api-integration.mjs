@@ -41,6 +41,10 @@ try {
  assert.equal((await request(c,'GET',null,null,author)).doors[0].note.reaction,'😂');
  await request(`${c}/owner-session`,'POST',{password:'wrong-password'},null,null,403);
  const session=await request(`${c}/owner-session`,'POST',{password:'integration-password'});assert((await request(c,'GET',null,session.ownerToken)).owner);
+ await request(`${c}/recovery-password`,'POST',{password:'new-recovery-code'},null,null,403);
+ await request(`${c}/recovery-password`,'POST',{password:'new-recovery-code'},owner);
+ await request(`${c}/owner-session`,'POST',{password:'integration-password'},null,null,403);
+ assert((await request(`${c}/owner-session`,'POST',{password:'new-recovery-code'})).ownerToken);
  await request(`${c}/notes`,'POST',note(10,stranger),session.ownerToken,null,403);
  assert.equal((await request(c)).filledCount,3,'recovered owners must also be unable to submit');
  await request('notes/report','POST',{noteId:n1.id,reason:'unkind',reporterToken:author});

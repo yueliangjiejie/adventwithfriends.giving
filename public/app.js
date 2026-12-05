@@ -95,10 +95,11 @@ function home() {
             <input class="text-input" id="owner-name" name="ownerName" maxlength="40" placeholder="e.g. Charlie" required autocomplete="nickname">
             <label class="field-label theme-label">Choose a Christmas theme</label>
             <div class="theme-options compact-themes">${Object.entries(themes).map(([key,theme])=>`<label class="theme-choice ${theme.className} ${key==='gingerbread'?'selected':''}"><input type="radio" name="theme" value="${key}" ${key==='gingerbread'?'checked':''}><span class="theme-emblem"><img src="/art/themes/${theme.artwork}.webp?v=festive-20261204" width="52" height="52" alt="" decoding="async"></span><strong>${key==='gingerbread'?'Gingerbread':key==='snowy'?'Snowy':'Candy cane'}</strong><span class="theme-check">✓</span></label>`).join('')}</div>
-            <details class="recovery-details"><summary>${uiIcon("key")} Recovery password (optional)</summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Use this to open your calendar on another device. Keep it safe; we cannot recover it.</small></details>
+            <details class="recovery-details"><summary>${uiIcon("key")} Choose a recovery password (optional)</summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Leave this blank and we'll make a recovery code for you. Keep it private so you can open your calendar on another device.</small></details>
             <button class="button button-primary button-wide create-cta" type="submit">Create my calendar <span>→</span></button>
             <p class="create-reassurance">✓ Free &nbsp; ✓ No app &nbsp; ✓ No sign-up</p>
           </form>
+          <button class="text-button enter-code-link" data-enter-code>Got a calendar code? Open a friend's calendar →</button>
           <p class="sidebar-privacy">Friends' notes stay secret until their day.</p>
         </section>
         ${boutiqueCard()}
@@ -128,8 +129,10 @@ async function createCalendar(event) {
   const button = event.currentTarget.querySelector("button[type=submit]");
   const ownerName = String(form.get("ownerName") || "").trim();
   const theme = String(form.get("theme") || "gingerbread");
-  const ownerPassword = String(form.get("ownerPassword") || "");
-  if (ownerPassword && ownerPassword.length < 8) return showToast("Use at least 8 characters for your recovery password.");
+  const chosenPassword = String(form.get("ownerPassword") || "");
+  if (chosenPassword && chosenPassword.length < 8) return showToast("Use at least 8 characters for your recovery password.");
+  const recoveryCode = chosenPassword ? "" : randomToken().slice(0, 16);
+  const ownerPassword = chosenPassword || recoveryCode;
   busy = true;
   button.disabled = true;
   button.innerHTML = "Making a little magic… <span>✦</span>";
@@ -138,6 +141,7 @@ async function createCalendar(event) {
   try {
     const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
+    if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
     history.pushState({}, "", `/calendar/${result.id}`);
     await loadCalendar(result.id);
     if (pricingGoldIntent) { pricingGoldIntent = false; showBoutique(); }
@@ -150,6 +154,7 @@ async function createCalendar(event) {
 }
 
 function calendarLink(id = calendar?.id) { return `${location.origin}/calendar/${encodeURIComponent(id)}`; }
+function calendarCode(id = calendar?.id) { return String(id || "").toUpperCase().match(/.{1,4}/g)?.join("-") || ""; }
 
 async function loadCalendar(id) {
   document.body.className = "calendar-page";
@@ -196,10 +201,11 @@ function renderCalendar() {
           <div class="sidebar-progress"><span><strong>${friendCount()}</strong> ${friendCount() === 1 ? 'friend has left a note' : 'friends have left notes'}.</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
           <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
+          ${owner?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button></div><p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">Read all ${calendar.filledCount} notes →</button>`:''}
           <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
-          <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?'Open on another device':'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
+          <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?(localGet(`hf-recovery-${calendar.id}`)?'Save my recovery code':'Open on another device'):'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
         </section>
         ${boutiqueCard()}
         <div class="sidebar-return"><span>Make a little Christmas of your own.</span><button class="text-button" id="make-one">Make my calendar →</button></div>
@@ -212,6 +218,8 @@ function renderCalendar() {
   document.querySelector("#share-calendar").addEventListener("click", shareCalendar);
   document.querySelector("#copy-link").addEventListener("click", copyCalendarLink);
   document.querySelector("#copy-link-bottom").addEventListener("click", copyCalendarLink);
+  document.querySelector("#story-picture")?.addEventListener("click", makeStoryPicture);
+  document.querySelector("#daily-reminder")?.addEventListener("click", downloadReminder);
   document.querySelector("#make-one").addEventListener("click", () => { history.pushState({}, "", "/#make-calendar"); home(); document.querySelector("#make-calendar").scrollIntoView({ behavior: "smooth" }); });
   document.querySelector("#owner-help").addEventListener("click", () => owner ? recoveryInfo() : ownerLogin());
   document.querySelector("#delete-calendar")?.addEventListener("click", deleteCalendar);
@@ -367,8 +375,42 @@ async function copyCalendarLink() {
   catch { openModal(`<button class="modal-close" aria-label="Close">×</button><h2>Copy your calendar link</h2><p class="modal-subtitle">Tap and hold the link to copy it.</p><input class="text-input copy-fallback" value="${escapeHTML(calendarLink())}" readonly>`); modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close()); modalContent.querySelector("input").select(); }
 }
 
+function enterCalendarCode() {
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">FIND A FRIEND'S CALENDAR</p><h2>Enter a calendar code</h2><p class="modal-subtitle">Type the code on your friend's story picture. The dashes are optional.</p><form id="calendar-code-form" class="note-form"><label class="field-label" for="calendar-code-input">Calendar code</label><input class="text-input" id="calendar-code-input" name="code" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EF12-3456-7890" required><button class="button button-primary button-wide">Open calendar →</button></form>`);
+  modalContent.querySelector('.modal-close').onclick = () => modal.close();
+  modalContent.querySelector('#calendar-code-form').onsubmit = event => {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get('code') || '').replace(/[\s-]/g, '').toLowerCase();
+    if (!/^[a-f0-9]{16}$/.test(code)) return showToast('Enter the 16 letters and numbers from the picture.');
+    modal.close();
+    history.pushState({}, '', `/calendar/${code}`);
+    loadCalendar(code);
+    window.scrollTo({top: 0, behavior: 'instant'});
+  };
+  modalContent.querySelector('#calendar-code-input').focus();
+}
+
+function downloadReminder() {
+  if (!calendar?.owner) return;
+  const year = calendar.year;
+  const url = calendarLink();
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Advent Friends//Daily Reminder//EN', 'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT', `UID:advent-${calendar.id}-${year}@adventwithfriends.giving`, `DTSTAMP:${stamp}`,
+    `DTSTART:${year}1201T090000`, `DTEND:${year}1201T091000`, 'RRULE:FREQ=DAILY;COUNT=24',
+    'SUMMARY:Open an Advent Friends gift', 'DESCRIPTION:Open one gift each morning.', `URL:${url}`,
+    'END:VEVENT', 'END:VCALENDAR', ''
+  ].join('\r\n');
+  const downloadUrl = URL.createObjectURL(new Blob([ics], {type: 'text/calendar;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = downloadUrl; link.download = `advent-friends-${year}-reminder.ics`; link.click();
+  setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+  showToast('Add the downloaded event to your calendar for a 9 AM daily reminder.');
+}
+
 async function ownerLogin() {
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">WELCOME BACK, CALENDAR MAKER</p><h2>Open your calendar</h2><p class="modal-subtitle">Enter the recovery password you set when you made this calendar.</p><form id="owner-login-form" class="note-form"><label class="field-label" for="login-password">Recovery password</label><input class="text-input" type="password" id="login-password" name="password" required autocomplete="current-password"><button class="button button-primary button-wide">Open as owner <span>→</span></button></form>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">WELCOME BACK, CALENDAR MAKER</p><h2>Open your calendar</h2><p class="modal-subtitle">Enter the recovery code or password saved when you made this calendar.</p><form id="owner-login-form" class="note-form"><label class="field-label" for="login-password">Recovery code or password</label><input class="text-input" type="password" id="login-password" name="password" required autocomplete="current-password"><button class="button button-primary button-wide">Open as owner <span>→</span></button></form>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   modalContent.querySelector("#owner-login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -384,9 +426,23 @@ async function ownerLogin() {
 }
 
 function recoveryInfo() {
-  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="sent-art">${uiIcon("key")}</div><p class="eyebrow">YOUR CALENDAR IS SAVED</p><h2>You’re recognized as the maker</h2><p class="modal-subtitle">This browser has your owner key. If you set a recovery password, you can use it to open this calendar on another device.</p><button class="button button-primary button-wide" id="recovery-done">Got it</button>`);
+  const code = localGet(`hf-recovery-${calendar.id}`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="sent-art">${uiIcon("key")}</div><p class="eyebrow">YOUR CALENDAR IS SAVED</p><h2>Open it on another device</h2><p class="modal-subtitle">Open your calendar link on the other device, tap “I made this calendar”, then enter your private recovery code or password.</p>${code ? `<label class="field-label" for="saved-recovery-code">Your private recovery code</label><input class="text-input" id="saved-recovery-code" value="${escapeHTML(code)}" readonly><button class="button button-primary button-wide" id="copy-recovery-code">Copy recovery code</button>` : `<p class="modal-subtitle">${calendar.recoveryAvailable ? 'Use the password you chose when creating this calendar.' : 'This older calendar has no recovery password yet.'}</p><button class="button button-primary button-wide" id="create-recovery-code">${calendar.recoveryAvailable ? 'Make a new recovery code' : 'Create a recovery code'}</button>`}<p class="modal-subtitle recovery-warning">Keep this code private. Anyone with your link and code could open your calendar as its maker.</p><button class="text-button centered" id="recovery-done">Done</button>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   modalContent.querySelector("#recovery-done").addEventListener("click", () => modal.close());
+  modalContent.querySelector('#copy-recovery-code')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code); showToast('Recovery code copied. Keep it private.'); }
+    catch { modalContent.querySelector('#saved-recovery-code').select(); showToast('Select and copy the recovery code.'); }
+  });
+  modalContent.querySelector('#create-recovery-code')?.addEventListener('click', async () => {
+    const newCode = randomToken().slice(0, 16);
+    try {
+      await api(`calendars/${encodeURIComponent(calendar.id)}/recovery-password`, {method:'POST', headers:{authorization:`Bearer ${ownerToken(calendar.id)}`}, body:JSON.stringify({password:newCode})});
+      localSet(`hf-recovery-${calendar.id}`, newCode);
+      calendar.recoveryAvailable = true;
+      recoveryInfo();
+    } catch (error) { showToast(error.message); }
+  });
 }
 
 async function deleteCalendar() {
@@ -534,5 +590,53 @@ async function makePoster() {
     link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
   } catch (error) { showToast(error.message); }
 }
+
+async function makeStoryPicture() {
+  if (!calendar?.owner) return;
+  try {
+    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
+    const ctx = canvas.getContext('2d');
+    const backdrop = new Image(); backdrop.src = '/art/emerald-christmas-background.webp';
+    const gifts = await Promise.all(giftColors.map(async color => {
+      const image = new Image(); image.src = `/art/gifts/${color}.webp`; await image.decode(); return image;
+    }));
+    await backdrop.decode();
+    ctx.drawImage(backdrop, 0, 0, 1080, 1920);
+    ctx.fillStyle = 'rgba(2, 29, 22, .78)'; ctx.fillRect(0, 0, 1080, 1920);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f2d48d'; ctx.font = 'bold 31px Arial'; ctx.fillText('ADVENT FRIENDS', 540, 118);
+    ctx.fillStyle = '#fff0c5'; ctx.font = 'bold 72px Georgia'; ctx.fillText(`${calendar.ownerName}’s Christmas`, 540, 232, 970);
+    ctx.font = '34px Georgia'; ctx.fillText('Pick a gift. Leave a little note for me.', 540, 306, 950);
+    ctx.fillStyle = '#502b2b'; ctx.fillRect(42, 383, 996, 884);
+    ctx.strokeStyle = '#e6b969'; ctx.lineWidth = 11; ctx.strokeRect(42, 383, 996, 884);
+    for (let i = 0; i < 24; i++) {
+      const number = i + 1, col = i % 6, row = Math.floor(i / 6);
+      const x = 66 + col * 158, y = 407 + row * 209;
+      ctx.drawImage(gifts[giftColors.indexOf(giftVariant(number))], x, y, 146, 146);
+      ctx.fillStyle = '#fff3d3'; ctx.fillRect(x + 43, y + 134, 60, 37);
+      ctx.fillStyle = '#8f2434'; ctx.font = 'bold 28px Georgia'; ctx.fillText(String(number), x + 73, y + 161);
+    }
+    ctx.fillStyle = '#f5dfaa'; ctx.font = 'bold 39px Georgia';
+    ctx.fillText(`${calendar.filledCount} ${calendar.filledCount === 1 ? 'gift' : 'gifts'} filled · ${24 - calendar.filledCount} waiting for a friend`, 540, 1363, 930);
+    ctx.font = '30px Arial'; ctx.fillText('Find my calendar with this code:', 540, 1464);
+    ctx.fillStyle = '#fff4d7'; ctx.fillRect(115, 1510, 850, 112);
+    ctx.fillStyle = '#8b2635'; ctx.font = 'bold 55px Georgia'; ctx.fillText(calendarCode(), 540, 1586, 805);
+    ctx.fillStyle = '#f6dfa9'; ctx.font = '32px Arial'; ctx.fillText('adventwithfriends.giving', 540, 1700);
+    ctx.font = '27px Georgia'; ctx.fillText('One link. 24 little surprises. No app needed.', 540, 1760);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('The story picture could not be saved. Please try again.');
+    const file = new File([blob], `advent-friends-story-${calendar.year}.png`, {type:'image/png'});
+    if (navigator.canShare?.({files:[file]})) {
+      try { await navigator.share({files:[file], title:`${calendar.ownerName}’s Christmas calendar`}); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (error) { showToast(error.message); }
+}
+
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-enter-code]')) enterCalendarCode();
+});
 
 route();

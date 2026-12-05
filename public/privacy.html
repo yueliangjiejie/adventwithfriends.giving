@@ -212,8 +212,8 @@
           <li>Reports that a note breaks the rules, and the order reference if a decoration was bought.</li>
         </ul>
         <p>
-          Recovery passwords are stored only as a slow one-way hash. We cannot read one back or regenerate it, so a forgotten
-          password stays forgotten.
+          Recovery codes and passwords are stored on our server only as slow one-way hashes. We cannot read an existing one back.
+          If your original browser still recognizes you as the maker, you can make a new recovery code.
         </p>
 
         <h2>Who can read a note</h2>
@@ -224,7 +224,7 @@
         </p>
         <p>
           Anyone with a calendar link can open that calendar. Links are not secret, so hand them out the way you would
-          hand out a party invitation, and keep a recovery password out of any thread you share the link in.
+          hand out a party invitation, and keep your recovery code or password out of any thread you share the link in.
         </p>
 
         <h2>What “anonymous” actually means</h2>
@@ -246,10 +246,10 @@
           anywhere on the site.
         </p>
         <p>
-          Because ownership lives in the browser and nowhere else, clearing site data, switching browsers or using a
-          private window loses it: the calendar still exists for everyone else, but it can no longer be proven yours. If
-          a browser blocks local storage entirely, the identifier is held in memory for the current page and disappears
-          when you reload. A recovery password, set at creation, is the only way back in from another device.
+          Your browser keeps the maker identifier and, if we generated it for you, a copy of your recovery code. Clearing
+          site data, switching browsers or using a private window removes that local access. The calendar still exists;
+          you can open it as its maker on another device with its link and saved recovery code or chosen password. If a
+          browser blocks local storage entirely, these identifiers last only for the current page.
         </p>
 
         <h2>How long data stays</h2>

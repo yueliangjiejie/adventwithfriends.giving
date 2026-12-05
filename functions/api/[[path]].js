@@ -88,6 +88,7 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
     year: calendar.calendar_year,
     timezone: calendar.timezone,
     owner,
+    recoveryAvailable: owner && Boolean(calendar.password_hash),
     review: seasonEnded(calendar),
     doors,
     filledCount: counts.length,
@@ -263,6 +264,16 @@ async function handle(request, env) {
       await db.prepare("INSERT INTO owner_sessions (token_hash, calendar_id, created_at) VALUES (?, ?, ?)")
         .bind(await hash(sessionToken), id, new Date().toISOString()).run();
       return json({ ownerToken: sessionToken });
+    }
+
+    if (path[2] === "recovery-password" && path.length === 3 && request.method === "POST") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
+      const data = await request.json().catch(() => null);
+      if (!data || typeof data.password !== "string" || data.password.length < 8 || data.password.length > 100) return fail("Your recovery password must be 8–100 characters.");
+      const salt = token();
+      await db.prepare("UPDATE calendars SET password_salt = ?, password_hash = ? WHERE id = ?")
+        .bind(salt, await hashRecoveryPassword(data.password, salt), id).run();
+      return json({ saved: true });
     }
 
     if (path[2] === "review" && path.length === 3 && request.method === "GET") {

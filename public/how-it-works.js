@@ -1,7 +1,7 @@
 const calendarGuide = [
   {image:'create',title:'Create your calendar',description:'Enter your name, pick one of three Christmas themes, and your calendar is ready. No sign-up, no download — just one link.',action:'Start my calendar',alt:'Mobile create screen with a name, theme selection and create button'},
   {image:'share',title:'Share your link',description:'Send that one link to friends or family. They pick an empty door and leave you something — you won’t see it until the day arrives.',action:'See the invitation',alt:'Mobile calendar sharing screen with invite and copy-link buttons'},
-  {image:'write',title:'Friends leave notes',description:'Friends choose a sticker, write up to 200 characters, and sign it or stay anonymous. Each door holds up to three notes.',action:'Try writing a note',alt:'Mobile friend form with a sticker, a message and a signature'},
+  {image:'write',title:'Friends leave notes',description:'Friends choose a sticker, write up to 200 characters, and sign it or stay anonymous. Each friend can fill up to three doors.',action:'Try writing a note',alt:'Mobile friend form with a sticker, a message and a signature'},
   {image:'open',title:'Open one gift a day',description:'From December 1 to 24, open one door a day. Past days unlock right away — future notes stay secret until their morning.',action:'Peek inside a gift',alt:'Mobile opened gift showing a private note from a friend'}
 ];
 function renderHowItWorks() {
