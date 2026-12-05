@@ -140,6 +140,7 @@ async function createCalendar(event) {
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     history.pushState({}, "", `/calendar/${result.id}`);
     await loadCalendar(result.id);
+    if (pricingGoldIntent) { pricingGoldIntent = false; showBoutique(); }
     window.scrollTo({ top: 0, behavior: "instant" });
   } catch (error) {
     showToast(error.message);

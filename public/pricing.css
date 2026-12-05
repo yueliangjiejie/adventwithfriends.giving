@@ -9,3 +9,47 @@
 body.pricing-page .price-card-free h2,body.pricing-page .pricing-faq>h2{color:#2b4231}.pricing-faq .help-question .help-toggle{flex:0 0 13px;margin-left:auto}
 .shop-catalog{max-width:940px;margin:29px auto 0;padding:30px;background:linear-gradient(135deg,#fffaf0,#f3e6cc);border:1px solid #d5b777;border-radius:14px;color:#3c503a}.shop-catalog>.eyebrow{font-size:var(--fs-eyebrow);color:#976d34;margin:0 0 10px}body.pricing-page .shop-catalog h2{font:700 30px/1.2 var(--serif);color:#2b4231;margin:0 0 15px}.shop-catalog h3{font:700 22px/1.3 var(--serif);color:#324933;margin:29px 0 10px}.shop-catalog p{font-size:13px;line-height:1.8;color:#647055;margin:0 0 14px}.shop-catalog .shop-sales-status{padding:12px 15px;border:1px solid #d8be82;border-radius:7px;background:#edddb655;color:#79623a;font-size:12px}.shop-catalog table{border-collapse:collapse;width:100%;table-layout:fixed;border:1px solid #d8c59b;font-size:13px}.shop-catalog th,.shop-catalog td{text-align:left;padding:13px 15px;border:1px solid #ddcba5;vertical-align:middle}.shop-catalog th{background:#fbf5e6;color:#43523a;font-size:var(--fs-label)}.shop-catalog th:last-child,.shop-catalog td:last-child{width:140px;font-weight:700;color:#824339}.shop-catalog td small{display:block;font-size:var(--fs-body-s);line-height:1.7;color:#72715a;margin-top:4px;font-weight:400}.shop-payment-flow{margin-top:25px;padding-top:4px;border-top:1px solid #d2bd90}.shop-payment-flow>h3{margin-top:18px}.shop-payment-flow small{color:#816e4d;font-size:var(--fs-body-s);line-height:1.7;display:block}@media(max-width:700px){.shop-catalog{padding:24px 19px;margin-top:22px}body.pricing-page .shop-catalog h2{font-size:27px}.shop-catalog h3{font-size:21px}.shop-catalog th,.shop-catalog td{padding:12px 10px}.shop-catalog th:last-child,.shop-catalog td:last-child{width:100px}.shop-catalog td small{font-size:var(--fs-body-s)}.shop-catalog .shop-sales-status{padding:12px;font-size:var(--fs-label)}}
 .purchase-reference{font-size:var(--fs-body-s);color:#d9c593;line-height:1.8}.purchase-reference code{font-size:var(--fs-label);overflow-wrap:anywhere;user-select:all}.purchase-note{display:block;text-align:center;font-size:var(--fs-body-s);color:#c9bc93;margin-top:9px;line-height:1.7}
+
+/* The paid style gets a clear gold action once live checkout is available. */
+.price-card-boutique .boutique-buy-cta,
+.modal-inner .boutique-buy-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  border: 1px solid #a46d22 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(115deg, #ffe8a3 0%, #f4cf76 48%, #dea546 100%) !important;
+  box-shadow: 0 4px 0 #986220, 0 10px 17px rgba(83, 48, 9, .22), inset 0 1px rgba(255, 250, 218, .9) !important;
+  color: #153b2d !important;
+  font-size: 14px !important;
+  font-weight: 800;
+  transition: transform .16s ease, filter .16s ease;
+}
+.boutique-buy-cta .ui-icon { width: 20px; height: 20px; flex: none; }
+.boutique-buy-cta .cta-arrow { font-size: 21px; line-height: 1; }
+.boutique-buy-cta:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.boutique-buy-cta:active { transform: translateY(2px); }
+.boutique-buy-cta:focus-visible { outline: 3px solid #167455; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .boutique-buy-cta { transition: none; }
+}
+
+.price-card-boutique .boutique-sale-status {
+  margin: auto 0 0;
+  padding: 15px 12px;
+  border: 1px solid #cda85f;
+  border-radius: 9px;
+  background: #f6e8c8;
+  color: #695129;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.modal-inner #try-velvet.boutique-preview-secondary {
+  background: linear-gradient(#fffdf4, #f2e6cb) !important;
+  border: 1px solid #d5bd8a !important;
+  color: #254737 !important;
+  box-shadow: 0 2px 0 #c1a36e !important;
+}

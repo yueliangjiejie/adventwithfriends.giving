@@ -8,6 +8,19 @@ async function bindBoutiqueCheckout() {
       button.disabled=false;
       button.textContent=status.environment==='test'?'Test checkout · $7.99':'Buy for $7.99';
       button.onclick=beginGoldCheckout;
+      if (status.environment === 'prod') {
+        const preview = modalContent.querySelector('#try-velvet');
+        button.classList.remove('button-light');
+        button.classList.add('boutique-buy-cta');
+        preview.classList.remove('button-primary');
+        preview.classList.add('boutique-preview-secondary');
+        preview.textContent = 'Preview before buying';
+        preview.before(button);
+        modalContent.querySelector('.eyebrow').textContent = 'THE GIFT BOUTIQUE · ONE-TIME GIFT';
+        modalContent.querySelector('h2').textContent = 'Dress your calendar in gold.';
+        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold adds an emerald and gold look to all 24 gifts. Your notes and shared adventures remain free.';
+        modalContent.querySelector('.boutique-disclosure').textContent = 'One-time $7.99 purchase through Waffo. The gold look appears after payment is confirmed.';
+      }
     }
   } catch { /* The existing free style preview stays usable while sales are closed. */ }
 }

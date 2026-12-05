@@ -17,9 +17,9 @@
 
 [测试商品预览](https://pancake.waffo.ai/store/advent-friends-1fry2iuj/product/PROD_2kUw8bHAhwgRUXzYT4IKFd?test=true) 只用于检查展示；本站付费入口仍须调用自己的 `/api/shop/checkout`，把订单与日历绑定，不能仅替换成裸商品链接。
 
-Store/Product ID 与测试开关已纳入 `wrangler.toml` 和本地示例配置。Merchant ID 与测试 API 私钥仍未配置；不要提交私钥到仓库。请在 Cloudflare Pages 项目 Settings → Variables and Secrets 的 Production 环境中添加 `WAFFO_MERCHANT_ID` 和 `WAFFO_PRIVATE_KEY`，均可使用 Secret；这里 Production 指 Pages 部署环境，Waffo 仍保持 test、销售关闭。Merchant ID 来自 Waffo 的 API & Development 页面，不是 Store ID。私钥只填写到 Cloudflare Secret，不发聊天。
+Store/Product ID 与测试开关已纳入 `wrangler.toml` 和本地示例配置。2026-12-03 时 Merchant ID 与私钥尚未配置；2026-12-05 已确认 Cloudflare Pages Production 环境存在 `WAFFO_MERCHANT_ID` 和 `WAFFO_PRIVATE_KEY` 两项 Secret。这里 Production 指 Pages 部署环境，Waffo 仍保持 test、销售关闭。Merchant ID 来自 Waffo 的 API & Development 页面，不是 Store ID。不要提交私钥到仓库或发到聊天。
 
-准备好凭据后，再核对商户商品归属、注册 test Webhook（`order.completed`、`refund.succeeded`），完成受控沙盒下单、支付通知、权益交付和退款验收。当前没有宣称这些步骤已通过，也不开放生产收款。
+凭据名称现已配置，但仍需核对测试环境密钥与测试商品归属、注册 test Webhook（`order.completed`、`refund.succeeded`），完成受控沙盒下单、支付通知、权益交付和退款验收。当前没有宣称这些步骤已通过，也不开放生产收款。
 
 ## 当前已写入的代码
 
@@ -48,13 +48,13 @@ PUBLIC_ORIGIN 必须对应访问页面和收银台返回地址。生产必须 HT
 - `test:commerce`：实际本地 D1 + SDK 验签本地生成的 RSA 通知，检查服务端金额、权限、跨站请求、篡改、店铺/环境错误、并发/重放、退款和 unknown 订单。**远端创建会话的响应是测试替身，不是真实 Waffo 沙盒交易。**
 - `test:commerce:browser`：真实 Pages/D1 中使用明确的已付订单样本，验证主人/好友装饰持久化、伪造成功参数不授权、未配置时不收款、退款后免费玩法保留。**未产生实际付款。**
 - `test:pricing`：真实价格目录、Waffo 销售说明、免费创建、预览/还原、四档屏宽及主人回流。
-- 用户已提供测试 Store/Product ID，测试收银台的名称、$7.99 和 Test Mode 展示已检查。商户凭据仍缺，未下真实沙盒付款订单、未验证平台真实签名回调，也没有开启生产收款。
+- 用户已提供测试 Store/Product ID，测试收银台的名称、$7.99 和 Test Mode 展示已检查。此项是 2026-12-03 的验收记录；当时商户凭据仍缺。2026-12-05 已有密钥名称，但仍未完成真实沙盒付款、平台真实签名回调或生产收款。
 
 ## 上线前仍需完成的交易验收
 
 真实沙盒付款成功与失败/取消、收银台会话过期与对账恢复、关闭返回页后回调补发、真实退款、支付到账和装饰交付对应、正式素材质量与售价匹配。旧会话到期后的自助重建尚未实现，不能把目前的 unknown/人工核查路径称为完整的自动对账系统。
 
-生产 D1 与正式域名已经上线；商户凭据和真实交易验收仍是收款阻塞，见 DEPLOYMENT.md。不得把本地样本验收或公开价格视为生产收费已上线。
+生产 D1 与正式域名已经上线；商店审核和真实交易验收仍是收款阻塞，见 DEPLOYMENT.md。不得把本地样本验收或公开价格视为生产收费已上线。
 
 ## 官方依据
 
@@ -68,4 +68,12 @@ PUBLIC_ORIGIN 必须对应访问页面和收银台返回地址。生产必须 HT
 配置提交 `cd5fba5` 已推送并部署，地址 https://426695aa.holiday-friends-advent.pages.dev 。
 Cloudflare production 配置中 Store ID、Product ID、test 环境、销售 false 和 PUBLIC_ORIGIN 五项均与仓库相符。正式站 `/api/shop/status` 返回 `salesOpen:false, environment:test, availableSkus:[]`。
 
-本轮最终核对时 `WAFFO_MERCHANT_ID`、`WAFFO_PRIVATE_KEY` 在 Cloudflare 均未配置；仍需操作者安全填写后才能由本站签名创建绑定日历的订单。接下来是商户商品归属校验、test Webhook 注册及真实沙盒交易/交付/退款验收，不是直接开启正式收费。
+以上为 2026-12-03 的历史核对结果；当前状态以以下复核为准。
+
+## 2026-12-05 收款上线复核
+
+- Cloudflare Pages 已配置上述两项 Secret，但正式站 `/api/shop/status` 仍返回 `salesOpen:false, environment:test`；`wrangler.toml` 的销售开关也是 false。
+- 使用现有本地凭据只读查询 Waffo：店铺存在且为 `active`，但 `prodEnabled:false`；当前凭据查询不到已知测试商品。用同一凭据请求 Waffo 测试商品的收银台会话，返回 403 `Store is not approved for production payments`。官方 SDK 的商户请求没有发送 `X-Environment`，而 Waffo 的 API Key 按环境创建；因此“现有密钥属于生产环境而商品仅在测试环境”是待确认的推断，不能当作已验证事实。
+- 价格页已准备按服务端状态切换：只有 `salesOpen:true` 且环境为 `prod` 才出现醒目的购买按钮；入口会先定位到主人日历，再显示 Waffo 购买操作。当前线上不会显示为可购买，也没有发生真实付款。浏览器购买路径在模拟就绪状态下通过；本地 D1、验签样本和退款样本通过，真实 Waffo 回调仍未通过。
+- [Waffo 官方说明](https://docs.waffo.ai/mor/account-reviews)：商店审核通过后才可收真实款。本站尚无公开 Terms of Service 页面；平台还要求公开完整条款（含退款规则）、隐私政策、价格和真实支持邮箱。条款中的运营者法定身份及退款承诺不能代填或发布占位文本。
+- 下一道外部条件由商户账号持有人按 Waffo 要求完成：商店审核、测试环境 API Key 与 Webhook、真实测试付款/退款回调、测试商品同步到生产、生产环境密钥。完成并核对后才能把 `WAFFO_ENVIRONMENT` 改为 `prod`、`WAFFO_SALES_ENABLED` 改为 `true`，再做一笔真实小额交易及自动交付验收。

@@ -1,6 +1,14 @@
 # 当前运行与验收记录
 
-## 最新复核（2026-12-03，正式站验收完成）
+## 最新收款复核（2026-12-05）
+
+- 正式站 `/api/shop/status` 仍为 `salesOpen:false, environment:test`；未对外开放真实付款。
+- Cloudflare Pages Production 环境已有 `WAFFO_MERCHANT_ID` 和 `WAFFO_PRIVATE_KEY` 两项 Secret 名称。使用本地现有凭据只读核查 Waffo，店铺 `active`、`prodEnabled:false`，查询不到已知测试商品；请求该商品收银台会话返回 403，提示商店尚未获准生产付款。密钥是否用错环境仍待商户后台确认。
+- 价格页与主人日历的金色购买入口已接好条件显示：只有服务端报告正式销售开启时才显示购买按钮。模拟就绪状态下完成了购买入口、创建日历后进入购买弹窗、主人回流的浏览器验证；没有发起真实付款。真实沙盒支付、回调、退款与正式小额交易仍待验证。详情见 [WAFFO_INTEGRATION.md](./WAFFO_INTEGRATION.md)。
+
+以下为 2026-12-03 的历史验收记录，当时的密钥状态与本节不同。
+
+## 历史复核（2026-12-03，正式站验收完成）
 
 - 正式地址：https://adventwithfriends.giving/ ，www 同样可用；两者 Pages API 状态均为 Active，HTTPS 200 返回正确的 Advent Friends 页面，已脱离停放状态。
 - GitHub 私有仓库 main 已推送 e3afb29 与 15a7a27。正式部署源码为 15a7a278de438c06c2f67095af31046ad4b4bd1b，不可变地址：https://a08592d0.holiday-friends-advent.pages.dev/ 。
