@@ -22,6 +22,9 @@ const REACTIONS = ['❤️', '😂', null];
 const writerKey = (token) => `demo-writer:${token}`;
 const fixtureWriter = (n) => `demo-writer-${String(n).padStart(2, '0')}-${'f'.repeat(24)}`;
 
+// P2-2: the example must always leave at least three doors unfilled so a visitor can
+// personally walk the friend path and feel the three-notes-per-friend limit. Keep that
+// many empty doors when extending this fixture.
 function seedNotes() {
   return [
     { id: 'demo-note-0001', door: 3, sticker: '⭐', body: 'The cinnamon smell in your kitchen last December still makes me smile. Please make it happen again this year.', authorName: 'Noor', anonymous: false, promise: 'Cocoa together on the first snowy evening', writerToken: fixtureWriter(1), reaction: '❤️', ownerConfirmed: true, writerConfirmed: true, createdAt: '2026-12-01T09:00:00.000Z' },
@@ -182,7 +185,9 @@ export function demoCalendarView({ owner = false, writerToken = '', clock = null
     fortunes: owner ? state.fortunes.filter((item) => isUnlocked(today, item.door)) : [],
     // Demo-only extras. Real calendar responses never carry these fields.
     demo: true,
-    demoNotice: 'Example calendar with sample friends. Simulated actions stay in memory and never reach real calendars.',
+    // P3-3: tell players plainly that example notes are temporary — the in-memory overlay
+    // resets when this isolate is recycled, and nothing here is persisted anywhere.
+    demoNotice: 'Example calendar with sample friends. Simulated actions stay in memory and never reach real calendars, and example notes are not stored long-term.',
     demoClock: today,
     demoReview: demoReviewPayload(clock),
   };

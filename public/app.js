@@ -182,6 +182,7 @@ function renderCalendar() {
   document.body.className = `calendar-page ${theme.className}`;
   const owner = calendar.owner;
   const emptyCount = 24 - calendar.filledCount;
+  const mineCount = calendar.doors.filter((door) => door.mine).length;
   const openToday = owner && calendar.doors.find((door) => door.unlocked && door.filled && !door.mine && !calendar.opened.includes(door.number));
   const progress = Math.round((calendar.filledCount / 24) * 100);
   app.innerHTML = `
@@ -194,11 +195,11 @@ function renderCalendar() {
       <aside class="operation-sidebar" aria-label="Calendar actions">
         <section class="create-panel calendar-control-panel"><div class="sidebar-heading"><span class="tiny-star">✦</span><span>${owner?'YOUR LITTLE CHRISTMAS':'LEAVE A LITTLE LOVE'}</span></div><h2>${owner?'Room for a few more friends.':'Make their day.'}</h2><p class="sidebar-intro">${owner?`${emptyCount} gifts are waiting for a friend’s note.`:'Choose an empty gift, pick a sticker and leave a note. It stays secret until its day.'}</p>
           <div class="sidebar-progress"><span><strong>${friendCount()}</strong> ${friendCount() === 1 ? 'friend has left a note' : 'friends have left notes'}.</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
-          <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>
+          <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':mineCount<3?`Leave a note (${mineCount+1}/3)`:'My three notes are placed'} <span>→</span></button>
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">Read all ${calendar.filledCount} notes →</button>`:''}
-          <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
+          <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':owner?'Free notes · Up to 3 gifts per friend':mineCount<3?`Free notes · Up to 3 gifts per friend · ${3-mineCount} left for you`:'Free notes · your three gifts are placed'}</p>
           <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?'Open on another device':'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
         </section>
         ${boutiqueCard()}
@@ -217,6 +218,9 @@ function renderCalendar() {
   document.querySelector("#delete-calendar")?.addEventListener("click", deleteCalendar);
   document.querySelector('#fill-next')?.addEventListener('click', () => {
     if (calendar.review) return showToast('This calendar is in review mode now.');
+    // Same early block as the example page (report P2-1): stop the fourth note here, before
+    // the form opens, instead of letting a friend write it and hit the API's 409.
+    if (calendar.doors.filter((door) => door.mine).length >= 3) return showToast('You have already filled three doors on this calendar.');
     const empty = nextEmptyDoor();
     if (empty) onDoor(empty.number); else showToast('Every gift already has a little note!');
   });

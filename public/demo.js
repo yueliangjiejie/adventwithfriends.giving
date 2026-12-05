@@ -201,7 +201,10 @@ async function onDoor(number) {
   if (door.note) return showNote(door.note);
   if (door.filled) return showToast(calendar.opened.includes(number) ? `Door ${number} is open — switch to “As Mia, the maker” to reread it.` : door.unlocked ? 'This note is ready for the example maker to open.' : `A little note is waiting behind door ${number}. It opens on December ${number}.`);
   if (calendar.review) return showToast('The example is closed for the season.');
-  if (!door.unlocked) return showToast(`Door ${number} opens on December ${number}. Future doors stay hidden until their day.`);
+  // Friends pick any empty door — even one whose day has not arrived, exactly like the real
+  // board; the note simply stays secret until its day (report P2-2). Only the maker follows
+  // the December unlock rule, so an empty future door still refuses to unwrap for Mia.
+  if (!door.unlocked && calendar.owner) return showToast(`Door ${number} opens on December ${number}. Future doors stay hidden until their day.`);
   if (calendar.owner) return showToast('This is the example maker’s own calendar. Switch to “As a friend” to fill a door.');
   showNoteForm(number);
 }
@@ -400,7 +403,17 @@ function unwrapDoor(door) {
 
 modal.addEventListener('click', (event) => { if (event.target === modal) modal.close(); });
 
+// The static banner promises a "fully filled" sample, but the fixture deliberately keeps
+// most doors empty so a visitor can personally fill doors (report problem P2-2). Reword it
+// once at startup; if the static copy is ever fixed at the source, this becomes a no-op.
+function alignBannerCopy() {
+  const banner = document.querySelector('.demo-banner');
+  if (!banner || !banner.textContent.includes('fully filled')) return;
+  banner.innerHTML = '<strong>Example calendar · 示例日历.</strong> A sample with pretend friends’ notes — leave a note as a friend, unwrap the doors day by day as the maker, confirm little promises, and keep an example keepsake. Every action is simulated in memory; nothing reaches real calendars, accounts or notes.';
+}
+
 function initDemo() {
+  alignBannerCopy();
   const clock = Number(new URLSearchParams(location.search).get('demoClock'));
   if (Number.isInteger(clock) && clock >= 1 && clock <= 28) demoClock = clock;
   demoRole = localGet('demo-role') === 'friend' ? 'friend' : 'owner';
