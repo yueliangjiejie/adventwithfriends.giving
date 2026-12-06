@@ -1011,6 +1011,10 @@ table tr:first-child th {
 .enter-code-link { display: block; margin: 12px auto 0; color: #8d3440; text-align: center; }
 .share-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .share-tools .button { min-height: 46px; padding: 8px; font-size: 12px; line-height: 1.25; }
+.share-tools .button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.gift-from-qr { outline: 3px solid #f7d46f; outline-offset: 3px; }
+#qr-label { display: block; width: min(100%, 320px); height: auto; margin: 14px auto; box-shadow: 0 8px 20px #4a321e29; }
+.playlist-link { display: inline-block; margin-top: 13px; color: #8f1f36; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .calendar-code { margin: 12px 0 0; color: #6d765e; font-size: 12px; text-align: center; }
 .calendar-code strong { display: block; margin-top: 4px; color: #304c3b; font: 700 14px/1.4 var(--serif); letter-spacing: .06em; overflow-wrap: anywhere; }
 .recovery-warning { margin-top: 15px; }

@@ -26,3 +26,9 @@ Server-side payment integration only; no merchant credentials are shipped to the
 Source: https://github.com/waffo-com/waffo-pancake-sdk-ts
 Package: @waffo/pancake-ts@0.29.0
 Copyright and complete license: [vendor/waffo/LICENSE](vendor/waffo/LICENSE).
+
+## qrcode-generator — MIT
+
+Source: https://github.com/kazuhikoarase/qrcode-generator/tree/master/js/dist
+Locally bundled browser build for printable, door-specific gift labels. No QR service receives calendar links.
+Copyright (c) 2009 Kazuhiko Arase. Complete license: [vendor/qrcode/LICENSE](vendor/qrcode/LICENSE).

@@ -16,7 +16,8 @@ async function request(path, method='GET', data, token, writer, status=200) {
 }
 try {
  const created=await request('calendars','POST',{ownerName:'Integration <friend>',theme:'gingerbread',year,timezone:'America/New_York',ownerToken:owner,ownerPassword:'integration-password'});ids.push(created.id);const c=`calendars/${created.id}`;
- const note=(door,writer=author)=>({door,writerToken:writer,sticker:'⭐',body:'A private Christmas memory',promise:'Cocoa together',authorName:'Author <b>safe</b>'});
+ const playlist='https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV';
+ const note=(door,writer=author)=>({door,writerToken:writer,sticker:'⭐',body:'A private Christmas memory',promise:'Cocoa together',playlistUrl:`${playlist}?si=share-code`,authorName:'Author <b>safe</b>'});
  await request(`${c}/notes`,'POST',note(10),owner,null,403);
  assert.equal((await request(c)).filledCount,0,'rejected owner submission must not fill a door');
  const n1=await request(`${c}/notes`,'POST',note(1));
@@ -25,10 +26,15 @@ try {
  await request(`${c}/notes`,'POST',note(4),null,null,409);
  await request(`${c}/notes`,'POST',note(1,stranger),null,null,409);
  await request(`${c}/notes`,'POST',{...note(4,stranger),body:'x'.repeat(201)},null,null,400);
+ await request(`${c}/notes`,'POST',{...note(4,stranger),playlistUrl:'https://example.com/playlist/trap'},null,null,400);
+ await request(`${c}/notes`,'POST',{...note(4,stranger),playlistUrl:'https://open.spotify.com.evil.example/playlist/123'},null,null,400);
+ await request(`${c}/notes`,'POST',{...note(4,stranger),playlistUrl:'javascript:alert(1)'},null,null,400);
  const publicView=await request(c);assert(publicView.doors.every(d=>d.note===null));assert(!JSON.stringify(publicView).includes('Cocoa together'));
+ assert(!JSON.stringify(publicView).includes(playlist),'public view leaked a future playlist');
  const ownerView=await request(c,'GET',null,owner);assert(ownerView.owner);assert(ownerView.doors[0].note);assert.equal(ownerView.doors[23].note,null);
- const writerView=await request(c,'GET',null,null,author);assert.equal(writerView.doors[23].note.promise,'Cocoa together');assert.equal(writerView.doors[23].note.author,'A friend');
- const reread=await request(`notes/${n1.id}`,'GET',null,null,author);assert.equal(reread.author,'Author <b>safe</b>');assert(!('writer_token_hash' in reread));assert(!('calendar_id' in reread));
+ assert.equal(ownerView.doors[0].note.playlistUrl,playlist,'share tracking query should be removed');
+ const writerView=await request(c,'GET',null,null,author);assert.equal(writerView.doors[23].note.promise,'Cocoa together');assert.equal(writerView.doors[23].note.author,'A friend');assert.equal(writerView.doors[23].note.playlistUrl,playlist);
+ const reread=await request(`notes/${n1.id}`,'GET',null,null,author);assert.equal(reread.author,'Author <b>safe</b>');assert.equal(reread.playlistUrl,playlist);assert(!('writer_token_hash' in reread));assert(!('calendar_id' in reread));
  await request(`notes/${n1.id}`,'GET',null,null,stranger,403);
  await request(`${c}/open`,'POST',{door:1},null,null,403);
  await request(`${c}/open`,'POST',{door:24},owner,null,409);
@@ -52,7 +58,8 @@ try {
  await request(`${c}/review`,'GET',null,owner,null,409);
  if(local && process.env.WRANGLER_BIN) {
   execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${year-1} WHERE id='${created.id}'`],{stdio:'pipe'});
-  assert.equal((await request(`${c}/review`,'GET',null,owner)).notes.length,3);
+  const review=(await request(`${c}/review`,'GET',null,owner)).notes;
+  assert.equal(review.length,3);assert.equal(review[0].playlistUrl,playlist);
   await request(`${c}/notes`,'POST',note(4,stranger),null,null,409);
   await request(`${c}/review`,'GET',null,null,null,403);
  }

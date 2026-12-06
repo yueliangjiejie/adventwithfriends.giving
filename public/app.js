@@ -155,6 +155,8 @@ async function createCalendar(event) {
 
 function calendarLink(id = calendar?.id) { return `${location.origin}/calendar/${encodeURIComponent(id)}`; }
 function calendarCode(id = calendar?.id) { return String(id || "").toUpperCase().match(/.{1,4}/g)?.join("-") || ""; }
+function giftLink(number) { return `${calendarLink()}?door=${number}`; }
+function playlistMarkup(url) { return url ? `<a class="playlist-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Listen to the playlist ↗</a>` : ""; }
 
 async function loadCalendar(id) {
   document.body.className = "calendar-page";
@@ -166,6 +168,14 @@ async function loadCalendar(id) {
     renderCalendar();
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && calendar.owner && !modal.open) showPurchaseStatus(purchase);
+    const linkedDoor = Number(new URLSearchParams(location.search).get("door"));
+    if (Number.isInteger(linkedDoor) && linkedDoor >= 1 && linkedDoor <= 24) {
+      const target = document.querySelector(`[data-door="${linkedDoor}"]`);
+      target?.classList.add("gift-from-qr");
+      requestAnimationFrame(() => target?.scrollIntoView({ block: "center" }));
+      if (calendar.owner && calendar.doors[linkedDoor - 1].unlocked && calendar.doors[linkedDoor - 1].filled) onDoor(linkedDoor);
+      else showToast(`Gift ${linkedDoor} is here. Its note stays private until its day.`);
+    }
   } catch (error) {
     app.innerHTML = `<section class="error-card"><div class="error-art">${uiIcon("gift")}</div><p class="eyebrow">A LITTLE MIX-UP</p><h1>We couldn’t find that calendar.</h1><p>${escapeHTML(error.message)}</p><a class="button button-primary" href="/">Make a new calendar</a></section>`;
   }
@@ -201,7 +211,7 @@ function renderCalendar() {
           <div class="sidebar-progress"><span><strong>${friendCount()}</strong> ${friendCount() === 1 ? 'friend has left a note' : 'friends have left notes'}.</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
           <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
-          ${owner?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button></div><p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
+          ${owner?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button><button class="button button-light" id="gift-qr">Make gift QR label</button></div><p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">Read all ${calendar.filledCount} notes →</button>`:''}
           <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
@@ -220,6 +230,7 @@ function renderCalendar() {
   document.querySelector("#copy-link-bottom").addEventListener("click", copyCalendarLink);
   document.querySelector("#story-picture")?.addEventListener("click", makeStoryPicture);
   document.querySelector("#daily-reminder")?.addEventListener("click", downloadReminder);
+  document.querySelector("#gift-qr")?.addEventListener("click", showGiftQR);
   document.querySelector("#make-one").addEventListener("click", () => { history.pushState({}, "", "/#make-calendar"); home(); document.querySelector("#make-calendar").scrollIntoView({ behavior: "smooth" }); });
   document.querySelector("#owner-help").addEventListener("click", () => owner ? recoveryInfo() : ownerLogin());
   document.querySelector("#delete-calendar")?.addEventListener("click", deleteCalendar);
@@ -268,6 +279,7 @@ function showNoteForm(number) {
       <label class="field-label" for="note-body">Your note <span class="field-hint">Up to 200 characters</span></label><textarea id="note-body" name="body" rows="4" required placeholder="A favorite memory, a thank-you, or something you love about them…"></textarea><div class="character-count"><span id="note-count">0</span> / 200</div>
       <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label>
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
+      <details class="promise-details"><summary>Add a holiday playlist <span>Optional · revealed with your note</span></summary><p>Paste a Spotify or Apple Music playlist link. It stays secret until this door opens.</p><input class="text-input" type="url" name="playlistUrl" maxlength="300" placeholder="https://open.spotify.com/playlist/…" /></details>
       <button class="button button-primary button-wide" type="submit">Leave it behind door ${number} <span>✦</span></button>
     </form>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
@@ -291,7 +303,7 @@ function showNoteForm(number) {
     button.disabled = true;
     button.textContent = "Saving your note…";
     try {
-      await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", writerToken: writerToken() }) });
+      await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", writerToken: writerToken() }) });
       modal.close();
       showToast("Your little note is tucked away. Thank you!");
       await loadCalendar(calendar.id);
@@ -305,7 +317,7 @@ function showNoteForm(number) {
 }
 
 function showNote(note) {
-  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span><span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span></div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><button class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span><span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span></div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><button class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   renderReaction(note);
   renderPromise(note);
@@ -317,7 +329,7 @@ async function reviewAll() {
   try {
     const result = await api(`calendars/${encodeURIComponent(calendar.id)}/review`, { headers: { authorization: `Bearer ${ownerToken(calendar.id)}` } });
     const notes = result.notes;
-    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
+    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
     modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   } catch (error) { showToast(error.message); }
 }
@@ -373,6 +385,45 @@ async function shareCalendar() {
 async function copyCalendarLink() {
   try { await navigator.clipboard.writeText(calendarLink()); showToast("Calendar link copied!"); }
   catch { openModal(`<button class="modal-close" aria-label="Close">×</button><h2>Copy your calendar link</h2><p class="modal-subtitle">Tap and hold the link to copy it.</p><input class="text-input copy-fallback" value="${escapeHTML(calendarLink())}" readonly>`); modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close()); modalContent.querySelector("input").select(); }
+}
+
+function showGiftQR() {
+  if (!calendar?.owner || typeof qrcode !== "function") return showToast("Gift labels are unavailable right now.");
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A GIFT BEYOND THE SCREEN</p><h2>Put a door on a real gift</h2><p class="modal-subtitle">Choose a date, save its label, and print it for a gift. Scanning opens this calendar at that door. The note stays private until its day, and only the calendar maker can unwrap it.</p><label class="field-label" for="qr-door-select">Gift door</label><select class="text-input" id="qr-door-select">${calendar.doors.map(door => `<option value="${door.number}">December ${door.number}</option>`).join("")}</select><canvas id="qr-label" width="720" height="860" role="img" aria-label="Printable gift QR label"></canvas><button class="button button-primary button-wide" id="save-qr-label">Save printable label</button><button class="text-button centered" id="copy-qr-link">Copy this door's link</button>`);
+  modalContent.querySelector(".modal-close").onclick = () => modal.close();
+  const select = modalContent.querySelector("#qr-door-select");
+  const canvas = modalContent.querySelector("#qr-label");
+  const draw = () => {
+    const number = Number(select.value);
+    const qr = qrcode(0, "M");
+    qr.addData(giftLink(number)); qr.make();
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff8e9"; ctx.fillRect(0, 0, 720, 860);
+    ctx.strokeStyle = "#b9893e"; ctx.lineWidth = 8; ctx.strokeRect(18, 18, 684, 824);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#174335"; ctx.font = "bold 37px Georgia"; ctx.fillText("Advent Friends", 360, 89);
+    ctx.fillStyle = "#a12d37"; ctx.font = "bold 65px Georgia"; ctx.fillText(`Gift ${number}`, 360, 173);
+    const modules = qr.getModuleCount();
+    const cell = Math.floor(536 / (modules + 8));
+    const size = cell * (modules + 8);
+    const left = Math.floor((720 - size) / 2), top = 215;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(left, top, size, size);
+    ctx.fillStyle = "#153b30";
+    for (let row = 0; row < modules; row++) for (let col = 0; col < modules; col++) if (qr.isDark(row, col)) ctx.fillRect(left + (col + 4) * cell, top + (row + 4) * cell, cell, cell);
+    ctx.fillStyle = "#174335"; ctx.font = "bold 24px Arial"; ctx.fillText("Scan to open this door", 360, 793);
+    ctx.fillStyle = "#6a664f"; ctx.font = "20px Arial"; ctx.fillText("adventwithfriends.giving", 360, 822);
+  };
+  select.onchange = draw; draw();
+  modalContent.querySelector("#save-qr-label").onclick = () => {
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = `advent-friends-gift-${select.value}.png`;
+    link.click();
+  };
+  modalContent.querySelector("#copy-qr-link").onclick = async () => {
+    try { await navigator.clipboard.writeText(giftLink(Number(select.value))); showToast("This gift's link was copied."); }
+    catch { showToast("Use the saved label to share this door."); }
+  };
 }
 
 function enterCalendarCode() {
