@@ -155,7 +155,6 @@ async function createCalendar(event) {
 
 function calendarLink(id = calendar?.id) { return `${location.origin}/calendar/${encodeURIComponent(id)}`; }
 function calendarCode(id = calendar?.id) { return String(id || "").toUpperCase().match(/.{1,4}/g)?.join("-") || ""; }
-function giftLink(number) { return `${calendarLink()}?door=${number}`; }
 function playlistMarkup(url) { return url ? `<a class="playlist-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Listen to the playlist ↗</a>` : ""; }
 
 async function loadCalendar(id) {
@@ -168,14 +167,6 @@ async function loadCalendar(id) {
     renderCalendar();
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && calendar.owner && !modal.open) showPurchaseStatus(purchase);
-    const linkedDoor = Number(new URLSearchParams(location.search).get("door"));
-    if (Number.isInteger(linkedDoor) && linkedDoor >= 1 && linkedDoor <= 24) {
-      const target = document.querySelector(`[data-door="${linkedDoor}"]`);
-      target?.classList.add("gift-from-qr");
-      requestAnimationFrame(() => target?.scrollIntoView({ block: "center" }));
-      if (calendar.owner && calendar.doors[linkedDoor - 1].unlocked && calendar.doors[linkedDoor - 1].filled) onDoor(linkedDoor);
-      else showToast(`Gift ${linkedDoor} is here. Its note stays private until its day.`);
-    }
   } catch (error) {
     app.innerHTML = `<section class="error-card"><div class="error-art">${uiIcon("gift")}</div><p class="eyebrow">A LITTLE MIX-UP</p><h1>We couldn’t find that calendar.</h1><p>${escapeHTML(error.message)}</p><a class="button button-primary" href="/">Make a new calendar</a></section>`;
   }
@@ -211,7 +202,7 @@ function renderCalendar() {
           <div class="sidebar-progress"><span><strong>${friendCount()}</strong> ${friendCount() === 1 ? 'friend has left a note' : 'friends have left notes'}.</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
           <button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
-          ${owner?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button><button class="button button-light" id="gift-qr">Make gift QR label</button></div><p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
+          ${owner?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button><button class="button button-light" id="gift-card">Make gift challenge card</button></div><p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">Read all ${calendar.filledCount} notes →</button>`:''}
           <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
@@ -230,7 +221,7 @@ function renderCalendar() {
   document.querySelector("#copy-link-bottom").addEventListener("click", copyCalendarLink);
   document.querySelector("#story-picture")?.addEventListener("click", makeStoryPicture);
   document.querySelector("#daily-reminder")?.addEventListener("click", downloadReminder);
-  document.querySelector("#gift-qr")?.addEventListener("click", showGiftQR);
+  document.querySelector("#gift-card")?.addEventListener("click", showGiftCard);
   document.querySelector("#make-one").addEventListener("click", () => { history.pushState({}, "", "/#make-calendar"); home(); document.querySelector("#make-calendar").scrollIntoView({ behavior: "smooth" }); });
   document.querySelector("#owner-help").addEventListener("click", () => owner ? recoveryInfo() : ownerLogin());
   document.querySelector("#delete-calendar")?.addEventListener("click", deleteCalendar);
@@ -387,42 +378,53 @@ async function copyCalendarLink() {
   catch { openModal(`<button class="modal-close" aria-label="Close">×</button><h2>Copy your calendar link</h2><p class="modal-subtitle">Tap and hold the link to copy it.</p><input class="text-input copy-fallback" value="${escapeHTML(calendarLink())}" readonly>`); modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close()); modalContent.querySelector("input").select(); }
 }
 
-function showGiftQR() {
-  if (!calendar?.owner || typeof qrcode !== "function") return showToast("Gift labels are unavailable right now.");
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A GIFT BEYOND THE SCREEN</p><h2>Put a door on a real gift</h2><p class="modal-subtitle">Choose a date, save its label, and print it for a gift. Scanning opens this calendar at that door. The note stays private until its day, and only the calendar maker can unwrap it.</p><label class="field-label" for="qr-door-select">Gift door</label><select class="text-input" id="qr-door-select">${calendar.doors.map(door => `<option value="${door.number}">December ${door.number}</option>`).join("")}</select><canvas id="qr-label" width="720" height="860" role="img" aria-label="Printable gift QR label"></canvas><button class="button button-primary button-wide" id="save-qr-label">Save printable label</button><button class="text-button centered" id="copy-qr-link">Copy this door's link</button>`);
+function showGiftCard() {
+  if (!calendar?.owner) return;
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A GIFT BEYOND THE SCREEN</p><h2>A little challenge for a real gift</h2><p class="modal-subtitle">Choose a date and print this card for a present. Your friend can open the matching door in the calendar you already shared. This card has no calendar link or private note.</p><label class="field-label" for="gift-card-door">Gift door</label><select class="text-input" id="gift-card-door">${calendar.doors.map(door => `<option value="${door.number}">December ${door.number}</option>`).join("")}</select><canvas id="gift-card-canvas" width="720" height="860" role="img" aria-label="Printable Christmas gift challenge card"></canvas><button class="button button-primary button-wide" id="save-gift-card">Save printable card</button>`);
   modalContent.querySelector(".modal-close").onclick = () => modal.close();
-  const select = modalContent.querySelector("#qr-door-select");
-  const canvas = modalContent.querySelector("#qr-label");
+  const select = modalContent.querySelector("#gift-card-door");
+  const canvas = modalContent.querySelector("#gift-card-canvas");
+  const button = modalContent.querySelector("#save-gift-card");
+  button.disabled = true;
   const draw = () => {
+    button.disabled = true;
     const number = Number(select.value);
-    const qr = qrcode(0, "M");
-    qr.addData(giftLink(number)); qr.make();
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff8e9"; ctx.fillRect(0, 0, 720, 860);
     ctx.strokeStyle = "#b9893e"; ctx.lineWidth = 8; ctx.strokeRect(18, 18, 684, 824);
+    ctx.lineWidth = 2; ctx.strokeRect(32, 32, 656, 796);
     ctx.textAlign = "center";
-    ctx.fillStyle = "#174335"; ctx.font = "bold 37px Georgia"; ctx.fillText("Advent Friends", 360, 89);
-    ctx.fillStyle = "#a12d37"; ctx.font = "bold 65px Georgia"; ctx.fillText(`Gift ${number}`, 360, 173);
-    const modules = qr.getModuleCount();
-    const cell = Math.floor(536 / (modules + 8));
-    const size = cell * (modules + 8);
-    const left = Math.floor((720 - size) / 2), top = 215;
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(left, top, size, size);
-    ctx.fillStyle = "#153b30";
-    for (let row = 0; row < modules; row++) for (let col = 0; col < modules; col++) if (qr.isDark(row, col)) ctx.fillRect(left + (col + 4) * cell, top + (row + 4) * cell, cell, cell);
-    ctx.fillStyle = "#174335"; ctx.font = "bold 24px Arial"; ctx.fillText("Scan to open this door", 360, 793);
-    ctx.fillStyle = "#6a664f"; ctx.font = "20px Arial"; ctx.fillText("adventwithfriends.giving", 360, 822);
+    ctx.fillStyle = "#174335"; ctx.font = "bold 37px Georgia"; ctx.fillText("Advent Friends", 360, 92);
+    ctx.fillStyle = "#a12d37"; ctx.font = "bold 58px Georgia"; ctx.fillText(`December ${number}`, 360, 163);
+    ctx.fillStyle = "#9d6c2e"; ctx.font = "bold 21px Arial"; ctx.fillText("A LITTLE GIFT FOR TODAY", 360, 206);
+    const art = new Image();
+    art.onload = () => {
+      if (Number(select.value) !== number) return;
+      ctx.drawImage(art, 210, 225, 300, 300);
+      ctx.fillStyle = "#174335"; ctx.fillRect(66, 556, 588, 196);
+      ctx.fillStyle = "#e8ca86"; ctx.font = "bold 21px Arial"; ctx.fillText("TODAY'S LITTLE CHALLENGE", 360, 602);
+      ctx.fillStyle = "#fff8e9"; ctx.font = "30px Georgia";
+      const words = dailyPrompts[number - 1].split(" ");
+      const lines = [""];
+      for (const word of words) {
+        const line = `${lines.at(-1)} ${word}`.trim();
+        if (ctx.measureText(line).width > 500) lines.push(word);
+        else lines[lines.length - 1] = line;
+      }
+      lines.forEach((line, index) => ctx.fillText(line, 360, 655 + index * 38));
+      ctx.fillStyle = "#174335"; ctx.font = "bold 21px Arial";
+      ctx.fillText(`Open door ${number} together in your calendar`, 360, 798);
+      button.disabled = false;
+    };
+    art.onerror = () => showToast("Gift artwork could not load. Please try again.");
+    art.src = `/art/gifts/${["gold", "blue", "green", "plum", "cranberry"][(number - 1) % 5]}.webp`;
   };
   select.onchange = draw; draw();
-  modalContent.querySelector("#save-qr-label").onclick = () => {
+  button.onclick = () => {
     const link = document.createElement("a");
     link.href = canvas.toDataURL("image/png");
-    link.download = `advent-friends-gift-${select.value}.png`;
+    link.download = `advent-friends-challenge-${select.value}.png`;
     link.click();
-  };
-  modalContent.querySelector("#copy-qr-link").onclick = async () => {
-    try { await navigator.clipboard.writeText(giftLink(Number(select.value))); showToast("This gift's link was copied."); }
-    catch { showToast("Use the saved label to share this door."); }
   };
 }
 
