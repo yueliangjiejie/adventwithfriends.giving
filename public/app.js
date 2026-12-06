@@ -341,7 +341,10 @@ function showNoteForm(number) {
 }
 
 function showNote(note) {
-  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span><span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span></div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><div class="reply-mount"></div><button class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button>`);
+  const ownNote = calendar?.doors.some(door => door.mine && door.note?.id === note.id);
+  const canReport = Boolean(calendar?.owner && note.id && !ownNote);
+  const options = canReport ? `<details class="note-more"><summary aria-label="More note options">More <span aria-hidden="true">⋯</span></summary><div class="note-more-panel"><button type="button" class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button></div></details>` : '<span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span>';
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span>${options}</div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><div class="reply-mount"></div>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   renderReaction(note);
   renderReply(note);
@@ -357,7 +360,7 @@ function showNote(note) {
   }
   renderPromise(note);
   offerChristmasWish(note.door);
-  modalContent.querySelector("#report-note").addEventListener("click", () => reportNote(note.id));
+  modalContent.querySelector("#report-note")?.addEventListener("click", () => reportNote(note.id));
 }
 
 async function reviewAll() {
