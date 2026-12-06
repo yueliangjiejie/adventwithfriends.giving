@@ -83,7 +83,7 @@ function home() {
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><p>24 gifts. One link for friends. A new note each day.</p></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><div class="home-intro-actions"><p>24 gifts. One link for friends. A new note each day.</p><a class="home-play-entry" href="/play">${uiIcon('star')}<span>Try voice gifts &amp; Christmas games</span><span aria-hidden="true">→</span></a></div></div>
         <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
         <div class="board-foot"><p class="board-caption">Tap a gift to peek at a sample.</p><a class="board-how-link" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
         <a class="mobile-create-link button button-primary" href="#make-calendar">Make my calendar <span>↓</span></a>
@@ -103,7 +103,6 @@ function home() {
           </form>
           <button class="text-button enter-code-link" data-enter-code>Got a calendar code? Open a friend's calendar →</button>
           <p class="sidebar-privacy">Friends' notes stay secret until their day.</p>
-          <a class="text-button enter-code-link" href="/play">Try the voice gifts &amp; Christmas games →</a>
         </section>
         ${boutiqueCard()}
       </aside>
@@ -275,7 +274,7 @@ function showNoteForm(number) {
       <label class="field-label">Choose a little sticker</label><div class="sticker-options">${stickers.map((sticker, index) => `<label class="sticker-choice"><input type="radio" name="sticker" aria-label="${stickerLabel(sticker)}" value="${sticker}" ${index === 0 ? "checked" : ""}><span>${renderSticker(sticker)}</span></label>`).join("")}</div>
       <label class="field-label" for="note-body">Your note <span class="field-hint">Up to 200 characters</span></label><textarea id="note-body" name="body" rows="4" placeholder="A favorite memory, a thank-you, or something you love about them…"></textarea><div class="character-count"><span id="note-count">0</span> / 200</div>
       <details class="promise-details" id="voice-details"><summary>Add a 30-second voice gift <span>Optional · your own voice</span></summary><div class="voice-recorder-mount"><p>Checking voice recording…</p></div></details>
-      <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label>
+      <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" aria-describedby="signature-hint" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label><p class="signature-hint" id="signature-hint" role="status"></p>
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
       <details class="promise-details"><summary>Add a holiday playlist <span>Optional · revealed with your note</span></summary><p>Paste a Spotify or Apple Music playlist link. It stays secret until this door opens.</p><input class="text-input" type="url" name="playlistUrl" maxlength="300" placeholder="https://open.spotify.com/playlist/…" /></details>
       <details class="promise-details"><summary>Add a kindness invitation <span>Optional · a little good together</span></summary><p>An invitation, never an obligation. It stays secret until the gift opens.</p><label class="field-label" for="kindness-id">Choose an invitation</label><select class="text-input" name="kindnessId" id="kindness-id"><option value="">No kindness invitation</option><option value="thank-you">Send a thoughtful thank-you</option><option value="help-neighbor">Make someone’s day easier</option><option value="feeding-america">Explore giving with Feeding America</option></select><p class="external-note">Charitable giving is optional and happens on the charity’s official site. We do not collect or verify donations.</p></details>
@@ -296,14 +295,21 @@ function showNoteForm(number) {
   textarea.addEventListener("input", () => { modalContent.querySelector("#note-count").textContent = [...textarea.value].length; });
   const anonymous = modalContent.querySelector("#anonymous");
   const authorName = modalContent.querySelector("#author-name");
-  anonymous.addEventListener("change", () => { authorName.disabled = anonymous.checked; authorName.required = !anonymous.checked; });
+  const updateSignature = () => {
+    authorName.required = !anonymous.checked;
+    modalContent.querySelector('#signature-hint').textContent = anonymous.checked
+      ? 'Anonymous is on. You can type a name, but it won’t be sent. Uncheck to sign your note.'
+      : 'Your name will appear with this note. Choose anonymous to keep it hidden.';
+  };
+  anonymous.addEventListener("change", updateSignature);
+  updateSignature();
   rememberNoteDraft(modalContent.querySelector('#note-form'),number);
   modalContent.querySelector("#note-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
     const button = event.currentTarget.querySelector("button[type=submit]");
-    const signature = String(form.get("authorName") || "").trim();
+    const signature = form.get("anonymous") ? "" : String(form.get("authorName") || "").trim();
     if (!form.get("anonymous") && !signature) return showToast("Add your name or choose anonymous.");
     if (voiceEditor?.busy) return showToast('Stop recording and wait for the preview before sending.');
     const recording = voiceEditor?.blob;

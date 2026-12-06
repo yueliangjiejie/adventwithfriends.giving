@@ -55,3 +55,10 @@ body.playground-page { background-color: #123a2d; }
 .story-ending { padding: 20px; background: #f2e0b6; color: #294638 !important; font: italic 22px/1.6 var(--serif); }
 @media (max-width: 800px) { .surprise-hub { display: block; } .surprise-hub-actions { margin-top: 20px; } .playground-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .story-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 520px) { .playground-grid { grid-template-columns: 1fr; } .story-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; } .story-door { padding: 15px; } .story-door strong { font-size: 19px; } .calendar-surprise-actions { align-items: stretch; flex-direction: column; } .sweater-grid { gap: 6px; } .surprise-hub, .playground, .story-calendar { border-radius: 14px; } .story-controls { flex-direction: column; } }
+.home-intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.home-intro-actions > p { margin: 0; color: #e4ce94; font-size: 12px; line-height: 1.5; }
+.home-play-entry { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px; border: 1px solid #f1d385; border-radius: 999px; background: linear-gradient(135deg, #ffe5a1, #e6bf65); color: #183e2d; font-size: 13px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.home-play-entry > svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.home-play-entry:hover { background: #fff0c0; color: #183e2d; }
+.home-play-entry:focus-visible { outline: 2px solid #fff0c0; outline-offset: 4px; }
+.signature-hint { margin: 0 0 18px; color: #52634e !important; font-size: 13px; line-height: 1.6; }

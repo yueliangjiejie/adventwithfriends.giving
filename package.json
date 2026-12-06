@@ -31,7 +31,8 @@
     "test:surprises:browser": "node tests/surprises-browser.cjs",
     "test:paid": "node tests/paid-commerce.mjs",
     "test:paid:browser": "node tests/paid-browser.cjs",
-    "qa:paid": "node scripts/start-paid-acceptance.mjs"
+    "qa:paid": "node scripts/start-paid-acceptance.mjs",
+    "test:entry-signature": "node tests/play-entry-signature.cjs"
   },
   "devDependencies": {
     "wrangler": "4.169.1"

@@ -53,7 +53,7 @@ function rememberNoteDraft(form, door) {
   };
   form.addEventListener('input',save);form.addEventListener('change',save);
   form.querySelector('#discard-note-draft').onclick=()=>{
-    localSet(draftKey(id),'');form.reset();form.querySelector('#note-body').value='';
+    localSet(draftKey(id),'');form.reset();form.querySelector('#anonymous').dispatchEvent(new Event('change'));form.querySelector('#note-body').value='';
     form.querySelector('#note-count').textContent='0';form.hfWrapping?.set({sku:'free'});
     form.querySelector('#remove-draft-voice:not([hidden])')?.click();form.querySelector('.note-draft-status').textContent='Text draft cleared.';
   };
