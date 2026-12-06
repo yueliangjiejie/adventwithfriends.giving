@@ -69,6 +69,10 @@
   Cache-Control: public, max-age=3600
 /surprises.css
   Cache-Control: public, max-age=3600
+/paid-shop.js
+  Cache-Control: public, max-age=3600
+/paid-shop.css
+  Cache-Control: public, max-age=3600
 
 # HTML and API responses are always revalidated so a deploy is visible immediately.
 /

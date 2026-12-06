@@ -23,11 +23,12 @@ const fs=require('node:fs');
   assert.equal(await page.locator('.price-card').count(),2);assert.equal(await page.locator('.plan-price strong').innerText(),'$0');
   assert((await page.locator('.pricing-disclosure').innerText()).includes('live checkout is not open'));
   assert.equal(await page.locator('[data-pricing-buy]').count(),0);
-  assert((await page.locator('.boutique-sale-status').innerText()).includes('after Waffo approval'));
+  assert((await page.locator('.boutique-sale-status').innerText()).includes('checkout is not open'));
   assert.equal(await page.locator('.top-nav [data-pricing-link]').count(),1,'Pricing is easy to find while purchases are clearly marked as not open');
   for(const [sku,amount] of [['snowflakes_20','$4.99'],['snowflakes_45','$9.99'],['snowflakes_100','$19.99'],['wrap_gold','$2.99'],['wrap_frosted','$4.99'],['wrap_aurora','$9.99'],['wrap_deluxe','$19.99'],['calendar_gold','$7.99']])assert((await page.locator(`[data-shop-product="${sku}"]`).innerText()).includes(amount));
   assert((await page.locator('.shop-payment-flow').innerText()).includes('Waffo'));
-  assert((await page.locator('.shop-sales-status').innerText()).includes('Sales are not open'));
+  assert((await page.locator('.shop-sales-status').innerText()).includes('checkout is not open'));
+  assert.equal(await page.locator('main img').count(),0,'Pricing should describe scope and price without revealing the paid scenes');
   for(const width of [1280,813,390,320]){
    await page.setViewportSize({width,height:863});await page.evaluate(()=>scrollTo(0,0));
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow at ${width}`);

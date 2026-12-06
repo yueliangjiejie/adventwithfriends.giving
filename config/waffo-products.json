@@ -1,0 +1,13 @@
+{
+  "test": {},
+  "prod": {
+    "snowflakes_20": "PROD_0dDXXmb6VFKHS68V8FlbVP",
+    "snowflakes_45": "PROD_2oUZkuICf8VVrEePulGStw",
+    "snowflakes_100": "PROD_619TOUQhZta89ZB2lMwijV",
+    "wrap_gold": "PROD_1pWpioQKNKse4wVO1CX6nf",
+    "wrap_frosted": "PROD_4a4AHpDkTbQG5AD5aSSYNS",
+    "wrap_aurora": "PROD_1lDy71yeIBJDDCqGxJqKQk",
+    "wrap_deluxe": "PROD_5ynYbWngNyzHO7sjnvAUqO",
+    "calendar_gold": "PROD_6jl3GDTCYpasMFF2EmjoVs"
+  }
+}

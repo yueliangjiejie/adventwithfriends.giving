@@ -1,6 +1,7 @@
 import { hashRecoveryPassword, verifyRecoveryPassword } from "../_lib/password.js";
 import { surprises } from "../_lib/surprises.js";
 import { kindnessOptions } from "../_lib/christmas-story.js";
+import { activeWrapJoin, noteWrapping, wrapStatements, shopEnvironment } from '../_lib/wrapping.js';
 
 const themes = new Set(["gingerbread", "snowy", "candy"]);
 const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
@@ -90,8 +91,9 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
       author: note ? (note.anonymous ? "A friend" : note.author_name) : "",
       sticker: note?.sticker || "",
       mine,
+      wrapping: note ? ((owner&&unlocked)||mine?noteWrapping(note):note.wrap_sku?{sku:note.wrap_sku,scene:null}:null) : null,
       note: note && ((owner && unlocked) || mine)
-        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voice_seconds, door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
+        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voice_seconds, wrapping: noteWrapping(note), door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
         : null,
     };
   });
@@ -178,7 +180,7 @@ async function handle(request, env) {
       const owner = await isOwner(db, calendar, supplied);
       const writerToken = request.headers.get("x-writer-token") || "";
       const writerHash = writerToken ? await hash(writerToken) : "";
-      const notes = await db.prepare("SELECT n.*, a.ready AS voice, a.seconds AS voice_seconds FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id WHERE n.calendar_id = ? ORDER BY n.door_number").bind(id).all();
+      const notes = await db.prepare(`SELECT n.*, a.ready AS voice, a.seconds AS voice_seconds, w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
       const appearance = await db.prepare("SELECT 1 FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
       return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance)}, opened: opened.results.map(row => row.door),
@@ -284,9 +286,13 @@ async function handle(request, env) {
       if (occupied) return fail("Someone just filled that door. Please choose another one.", 409);
       const noteId = crypto.randomUUID();
       try {
-        await db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, writer_token_hash, created_at, kindness_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, playlistUrl, writerHash, new Date().toISOString(), kindnessId).run();
+        const insert=db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, writer_token_hash, created_at, kindness_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, playlistUrl, writerHash, new Date().toISOString(), kindnessId);
+        const wrapping=await wrapStatements(db,noteId,writerHash,shopEnvironment(env),data.wrapping);
+        await db.batch([insert,...wrapping]);
       } catch (error) {
+        if(String(error).includes('insufficient_wrapping_credit'))return fail('Not enough snowflakes or wrapping credits. Your gift has not been sent or charged.',409);
+        if(String(error).includes('invalid_wrapping_selection'))return fail('Choose an available wrapping style and payment option.');
         if (String(error).includes("UNIQUE")) return fail("Someone just filled that door. Please choose another one.", 409);
         if (String(error).includes("writer_note_limit")) return fail("You have already filled three doors on this calendar.", 409);
         throw error;
@@ -318,8 +324,8 @@ async function handle(request, env) {
     if (path[2] === "review" && path.length === 3 && request.method === "GET") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can open the review.", 403);
       if (!seasonEnded(calendar)) return fail("Full review opens after December 24.", 409);
-      const notes = await db.prepare("SELECT n.id, n.door_number AS door, n.sticker, n.body, n.author_name, n.anonymous, n.promise, n.playlist_url, n.owner_reply, n.kindness_id, n.kindness_done, a.ready AS voice, a.seconds AS voiceSeconds FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id WHERE n.calendar_id = ? ORDER BY n.door_number").bind(id).all();
-      return json({ notes: notes.results.map(({ playlist_url, owner_reply, kindness_id, kindness_done, ...note }) => ({ ...note, voice: Boolean(note.voice), kindnessId: kindness_id, kindnessDone: Boolean(kindness_done), playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
+      const notes = await db.prepare(`SELECT n.id, n.door_number AS door, n.sticker, n.body, n.author_name, n.anonymous, n.promise, n.playlist_url, n.owner_reply, n.kindness_id, n.kindness_done, a.ready AS voice, a.seconds AS voiceSeconds,w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
+      return json({ notes: notes.results.map(({ playlist_url, owner_reply, kindness_id, kindness_done, wrap_sku, wrap_scene, ...note }) => ({ ...note, wrapping:noteWrapping({wrap_sku,wrap_scene}), voice: Boolean(note.voice), kindnessId: kindness_id, kindnessDone: Boolean(kindness_done), playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
     }
 
     if (request.method === "DELETE" && path.length === 2) {
@@ -335,9 +341,9 @@ async function handle(request, env) {
   if (path.length === 2 && path[0] === "notes" && request.method === "GET") {
     const writerToken = request.headers.get("x-writer-token") || "";
     if (!writerToken) return fail("Your saved author identity is needed to reread this note.", 403);
-    const note = await db.prepare("SELECT n.*, n.door_number AS door, a.ready AS voice, a.seconds AS voiceSeconds FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id WHERE n.id = ?").bind(path[1]).first();
+    const note = await db.prepare(`SELECT n.*, n.door_number AS door, a.ready AS voice, a.seconds AS voiceSeconds,w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.id = ?`).bind(shopEnvironment(env),path[1]).first();
     if (!note || (await hash(writerToken)) !== note.writer_token_hash) return fail("This note is not linked to this browser.", 403);
-    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voiceSeconds, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
+    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voiceSeconds, wrapping:noteWrapping(note), reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
   }
 
   if (path.length === 2 && path[0] === "notes" && path[1] === "report" && request.method === "POST") {

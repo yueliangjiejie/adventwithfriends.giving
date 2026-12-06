@@ -171,7 +171,7 @@ async function loadCalendar(id) {
     calendar = await api(`calendars/${encodeURIComponent(id)}`, { headers });
     renderCalendar();
     const purchase = new URLSearchParams(location.search).get("purchase");
-    if (purchase && calendar.owner && !modal.open) showPurchaseStatus(purchase);
+    if (purchase && !modal.open) showPurchaseStatus(purchase);
   } catch (error) {
     app.innerHTML = `<section class="error-card"><div class="error-art">${uiIcon("gift")}</div><p class="eyebrow">A LITTLE MIX-UP</p><h1>We couldn’t find that calendar.</h1><p>${escapeHTML(error.message)}</p><a class="button button-primary" href="/">Make a new calendar</a></section>`;
   }
@@ -279,21 +279,25 @@ function showNoteForm(number) {
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
       <details class="promise-details"><summary>Add a holiday playlist <span>Optional · revealed with your note</span></summary><p>Paste a Spotify or Apple Music playlist link. It stays secret until this door opens.</p><input class="text-input" type="url" name="playlistUrl" maxlength="300" placeholder="https://open.spotify.com/playlist/…" /></details>
       <details class="promise-details"><summary>Add a kindness invitation <span>Optional · a little good together</span></summary><p>An invitation, never an obligation. It stays secret until the gift opens.</p><label class="field-label" for="kindness-id">Choose an invitation</label><select class="text-input" name="kindnessId" id="kindness-id"><option value="">No kindness invitation</option><option value="thank-you">Send a thoughtful thank-you</option><option value="help-neighbor">Make someone’s day easier</option><option value="feeding-america">Explore giving with Feeding America</option></select><p class="external-note">Charitable giving is optional and happens on the charity’s official site. We do not collect or verify donations.</p></details>
+      <details class="promise-details"><summary>Choose gift wrapping <span>Classic is free · extra sparkle is optional</span></summary><div class="wrapping-picker"><p>Loading extra wrapping…</p></div></details>
+      <p class="note-draft-status" role="status">Your text can be saved on this device while you finish.</p><button class="text-button" id="discard-note-draft" type="button">Clear this text draft</button>
       <button class="button button-primary button-wide" type="submit">Leave it behind door ${number} <span>✦</span></button>
     </form>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   const textarea = modalContent.querySelector("textarea");
   let voiceEditor;
+  mountWrappingPicker(modalContent.querySelector('#note-form'),number);
   const voiceMount = modalContent.querySelector('.voice-recorder-mount');
   getSurpriseFeatures().then(features => {
     if (!voiceMount.isConnected) return;
-    if (features.voice) voiceEditor = mountVoiceRecorder(voiceMount);
+    if (features.voice) { voiceEditor = mountVoiceRecorder(voiceMount); modalContent.querySelector('#note-form').hfVoice=voiceEditor; }
     else voiceMount.textContent = 'Voice gifts are temporarily unavailable. You can still send a text note.';
   }).catch(() => { if (voiceMount.isConnected) voiceMount.textContent = 'Voice recording could not load. Please try again or use text.'; });
   textarea.addEventListener("input", () => { modalContent.querySelector("#note-count").textContent = [...textarea.value].length; });
   const anonymous = modalContent.querySelector("#anonymous");
   const authorName = modalContent.querySelector("#author-name");
   anonymous.addEventListener("change", () => { authorName.disabled = anonymous.checked; authorName.required = !anonymous.checked; });
+  rememberNoteDraft(modalContent.querySelector('#note-form'),number);
   modalContent.querySelector("#note-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy) return;
@@ -311,7 +315,8 @@ function showNoteForm(number) {
     button.disabled = true;
     button.textContent = "Saving your note…";
     try {
-      const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', writerToken: writerToken() }) });
+      const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
+      localSet(draftKey(calendar.id),'');
       if (recording) {
         button.textContent = 'Wrapping your voice gift…';
         try { await uploadVoice(savedNote.id, recording); }
@@ -337,6 +342,13 @@ function showNote(note) {
   const surpriseMount = document.createElement('div'); surpriseMount.className = 'note-surprises';
   modalContent.querySelector('.reply-mount').before(surpriseMount);
   bindNoteSurprises(note);
+  if(note.wrapping&&premiumArt(note.wrapping)) {
+    const banner=document.createElement('div');banner.className='premium-note-banner';
+    banner.innerHTML=`<img src="${premiumArt(note.wrapping)}" alt="" width="76" height="76"><div><strong>${escapeHTML(premiumScenes[note.wrapping.scene]?.name||premiumStyles[note.wrapping.sku].name)}</strong><span>A special wrapping, chosen for this note.</span></div>`;
+    modalContent.querySelector('.letter-paper').before(banner);
+    const replay=document.createElement('button');replay.className='text-button replay-premium';replay.textContent='Enjoy this reveal again';
+    replay.onclick=()=>playPremiumReveal({number:note.door,wrapping:note.wrapping},()=>showNote(note));banner.append(replay);
+  }
   renderPromise(note);
   offerChristmasWish(note.door);
   modalContent.querySelector("#report-note").addEventListener("click", () => reportNote(note.id));
@@ -486,6 +498,7 @@ async function deleteCalendar() {
 }
 
 function route() {
+  if (/^\/wallet\/?$/.test(location.pathname)) return showWalletPage();
   if (/^\/play\/?$/.test(location.pathname)) return renderPlayground();
   if (/^\/pricing\/?$/.test(location.pathname)) return renderPricing();
   const match = location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
@@ -522,6 +535,7 @@ function unwrapDoor(door) {
       offerChristmasWish(door.number);
     }
   };
+  if (playPremiumReveal(door,finish)) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
   openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">DECEMBER ${door.number} · A MOMENT JUST FOR YOU</p><div class="present-stage"><div class="paper-halo"></div><div class="present"><div class="present-note">A little love<br>is tucked inside</div><div class="paper-panel paper-left"></div><div class="paper-panel paper-right"></div><div class="present-lid"><span></span></div><div class="present-ribbon"></div><svg class="present-seal"><use href="/vendor/tabler/sprite.svg#star"/></svg></div></div><h2>A little surprise…</h2><button class="button button-primary button-wide" id="unwrap-now">Pull the ribbon</button><button class="text-button centered" id="unwrap-skip">Skip animation</button><label class="check-label"><input type="checkbox" id="unwrap-sound">Gentle sound</label>`);
   let timer, finished = false;

@@ -15,6 +15,6 @@
     { "id": "wrap_deluxe", "name": "Deluxe gift styles", "amountCents": 1999, "snowflakeCost": null, "scope": "one_note" }
   ],
   "calendarGifts": [
-    { "id": "calendar_gold", "name": "Golden calendar", "amountCents": 799, "scope": "one_calendar", "description": "A coordinated gold look for all 24 gifts on one calendar." }
+    { "id": "calendar_gold", "name": "Velvet & Gold", "amountCents": 799, "scope": "one_calendar", "description": "Emerald and gold wrapping for all 24 gifts on one friends calendar. Individual premium note wraps keep their own look." }
   ]
 }

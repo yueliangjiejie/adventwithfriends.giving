@@ -212,6 +212,7 @@
           <li>The first name a note writer chooses to give, or nothing at all if they mark the note anonymous.</li>
           <li>Stickers, the calendar maker's replies, reactions, Christmas wishes, promise confirmations and badge progress.</li>
           <li>Reports that a note breaks the rules, and the order reference if a decoration was bought.</li>
+          <li>One-time order amounts and status, purchased wrapping credits, snowflake allocations and refunds. The wallet is associated with a one-way hash of your browser’s writing identity; we do not store your raw private wallet key on the server.</li>
         </ul>
         <p>
           Recovery codes and passwords are stored on our server only as slow one-way hashes. We cannot read an existing one back.
@@ -260,6 +261,7 @@
         </p>
 
         <h2>How long data stays</h2>
+        <p>While you write, a text-only note draft may be saved on your device so you can finish it after closing a door or returning from payment. This draft is not sent to Waffo and does not include a voice recording. It is cleared when the note is sent or when you choose Clear this text draft; old drafts are discarded when reopened after 24 hours. Your wallet recovery key stays locally unless you choose to copy it, and wallet recovery restores the same browser writing identity.</p>
         <p>
           Calendars, notes, wishes, reactions and badges are kept indefinitely. Nothing is archived, aged out or cleared
           when the year turns, so a calendar made for this Christmas still opens next Christmas with every note intact.
@@ -281,6 +283,7 @@
           wherever you saved or shared them. And the order reference for a purchased decoration is kept, without note
           content, so a purchase or a refund can still be reconciled.
         </p>
+        <p>Unused wallet credits and records of consumed credits are separate from a calendar. Deleting a calendar does not delete the wallet or give spent credits back. Financial records do not retain the message text or voice recording.</p>
         <p class="legal-note">
           If the delete control cannot be reached, write to
           <a href="mailto:hello@adventwithfriends.giving">hello@adventwithfriends.giving</a> with the calendar link in

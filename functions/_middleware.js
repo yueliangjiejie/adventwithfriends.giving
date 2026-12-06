@@ -7,7 +7,7 @@ const PUBLIC_PAGE_ASSETS = new Map([
   ["/about", "/about.html"],
   ["/privacy", "/privacy.html"],
 ]);
-const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|play\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
+const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|play\/?|wallet\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
 
 async function appShell(context, url) {
   if (!context.env.ASSETS) return null;
@@ -27,10 +27,10 @@ export async function onRequest(context) {
   const response = shell || (await context.next());
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
   const match = url.pathname.match(/^\/(?:calendar|c)\/([a-zA-Z0-9-]+)\/?$/);
-  const playground = /^\/play\/?$/.test(url.pathname);
+  const playground = /^\/(play|wallet)\/?$/.test(url.pathname);
   if (!match && !playground) return response;
 
-  let title = playground ? 'Christmas Playground | Advent With Friends' : 'Advent Calendar — Advent With Friends';
+  let title = /^\/wallet\/?$/.test(url.pathname) ? 'Snowflake Wallet | Advent With Friends' : playground ? 'Christmas Playground | Advent With Friends' : 'Advent Calendar — Advent With Friends';
   if (match && context.env.DB) {
     const calendar = await context.env.DB.prepare('SELECT owner_name FROM calendars WHERE id = ?').bind(match[1]).first();
     if (calendar) title = `${calendar.owner_name}’s Advent Calendar — Advent With Friends`;

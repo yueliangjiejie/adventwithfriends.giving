@@ -1,0 +1,16 @@
+# Paid Christmas artwork
+
+Generated for this project with the built-in image_gen tool on 2026-12-06. These are AI-generated project assets, not competitor artwork or downloaded stock. No third-party licenses are asserted for the new images. Original PNGs remain in `design-assets/paid-content/`; web exports are lossily compressed transparent 512×512 WebP in `public/art/premium/`. Existing project assets used by Royal gift and whole-calendar wrapping retain their original provenance in the art documentation.
+
+| Original PNG | Web asset | Prompt / intended appearance |
+| --- | --- | --- |
+| gold-foil.png | gold.webp | One premium front-facing Christmas gift with subtly visible top, brushed gold foil, embossed tiny stars and scrolling ornament, champagne satin bow with a deep red ribbon detail; warm polished realistic game illustration, centered transparent cutout, no text or watermark. |
+| frosted.png | frosted.webp | One premium icy pale-blue gift, sculptural silver satin bow, embossed snowflakes, crystalline edges and pearl highlights; luxurious realistic 3D illustration matching emerald-and-gold gifts, transparent cutout, no text, labels, scenery or watermark. |
+| aurora.png | aurora.webp | One premium midnight-violet and deep-teal iridescent Christmas gift, luminous aurora ribbons across the surface, large gold satin bow and fine gold stars; realistic 3D game art, centered transparent cutout, no text or background. |
+| gingerbread-house.png | gingerbread_house.webp | Ornate gingerbread cottage miniature with royal-icing roof, candy-cane columns, glowing amber windows, ruby berries and cookie door with gold star; warm caramel/red/green realistic collectible game art, transparent cutout, not flat watercolor. |
+| flying-reindeer.png | flying_reindeer.webp | Original leaping reindeer in profile, cranberry velvet harness, gold bells, embroidered emerald saddle blanket and tiny warm antler lights; detailed realistic miniature collectible, warm lighting, transparent cutout, no logo or background. |
+| hot-cocoa.png | hot_cocoa.webp | Ornate emerald ceramic cocoa mug with sculpted gold handle/rim, whipped cream, marshmallows, candy cane and gingerbread biscuit, delicate steam; realistic rich holiday game illustration, transparent cutout, no text or backdrop. |
+| candle-wreath.png | candle_wreath.webp | Thick emerald evergreen wreath with gold pinecones, ruby berries and cranberry velvet bow, three ivory candles and golden flames; realistic needles and rich materials, warm miniature holiday game illustration, transparent cutout, no text. |
+| snow-globe.png | snow_globe.webp | Crystal snow globe on ornate carved emerald-and-gold pedestal; tiny snowy village with amber windows, decorated tree and drifting flakes inside; realistic 3D collectible with warm glass highlights, transparent cutout, not watercolor or flat vector. |
+
+All prompts requested a square, centered, fully visible object with clear margins and no text, labels, numbers, watermark, extra scenery or opaque backdrop. The exact image-generation calls are in this chat. The original images were copied into the workspace, then exported with `cwebp` at quality 92 without replacing existing art. The public pricing page deliberately does not display these final reveal images.
