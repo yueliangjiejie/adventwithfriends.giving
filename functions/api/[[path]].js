@@ -89,7 +89,7 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
       sticker: note?.sticker || "",
       mine,
       note: note && ((owner && unlocked) || mine)
-        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
+        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
         : null,
     };
   });
@@ -169,7 +169,7 @@ async function handle(request, env) {
       const owner = await isOwner(db, calendar, supplied);
       const writerToken = request.headers.get("x-writer-token") || "";
       const writerHash = writerToken ? await hash(writerToken) : "";
-      const notes = await db.prepare("SELECT id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
+      const notes = await db.prepare("SELECT id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, owner_reply, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
       const appearance = await db.prepare("SELECT 1 FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
       return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance)}, opened: opened.results.map(row => row.door),
@@ -195,6 +195,19 @@ async function handle(request, env) {
       if (!note || !opened || !isUnlocked(calendar, note.door_number)) return fail("Open this note first.", 403);
       await db.prepare("UPDATE notes SET reaction = ? WHERE id = ? AND calendar_id = ?").bind(data.reaction, data.noteId, id).run();
       return json({ reaction: data.reaction });
+    }
+
+    if (path[2] === "reply" && path.length === 3 && request.method === "POST") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar maker can reply.", 403);
+      const data = await request.json().catch(() => null);
+      if (!data || typeof data.noteId !== "string" || typeof data.reply !== "string") return fail("Write a reply to this note.");
+      const reply = data.reply.trim();
+      if (!reply || [...reply].length > 120) return fail("Your reply must be 1–120 characters.");
+      const note = await db.prepare("SELECT door_number FROM notes WHERE calendar_id = ? AND id = ?").bind(id, data.noteId).first();
+      const opened = note && await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id = ? AND door = ?").bind(id, note.door_number).first();
+      if (!note || !opened || !isUnlocked(calendar, note.door_number)) return fail("Open this note before replying.", 403);
+      await db.prepare("UPDATE notes SET owner_reply = ? WHERE calendar_id = ? AND id = ?").bind(reply, id, data.noteId).run();
+      return json({ ownerReply: reply });
     }
 
     if (path[2] === "promise-confirm" && path.length === 3 && request.method === "POST") {
@@ -293,8 +306,8 @@ async function handle(request, env) {
     if (path[2] === "review" && path.length === 3 && request.method === "GET") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can open the review.", 403);
       if (!seasonEnded(calendar)) return fail("Full review opens after December 24.", 409);
-      const notes = await db.prepare("SELECT id, door_number AS door, sticker, body, author_name, anonymous, promise, playlist_url FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
-      return json({ notes: notes.results.map(({ playlist_url, ...note }) => ({ ...note, playlistUrl: playlist_url, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
+      const notes = await db.prepare("SELECT id, door_number AS door, sticker, body, author_name, anonymous, promise, playlist_url, owner_reply FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
+      return json({ notes: notes.results.map(({ playlist_url, owner_reply, ...note }) => ({ ...note, playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
     }
 
     if (request.method === "DELETE" && path.length === 2) {
@@ -307,9 +320,9 @@ async function handle(request, env) {
   if (path.length === 2 && path[0] === "notes" && request.method === "GET") {
     const writerToken = request.headers.get("x-writer-token") || "";
     if (!writerToken) return fail("Your saved author identity is needed to reread this note.", 403);
-    const note = await db.prepare("SELECT id, calendar_id, door_number AS door, sticker, body, author_name, anonymous, promise, playlist_url, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE id = ?").bind(path[1]).first();
+    const note = await db.prepare("SELECT id, calendar_id, door_number AS door, sticker, body, author_name, anonymous, promise, playlist_url, owner_reply, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE id = ?").bind(path[1]).first();
     if (!note || (await hash(writerToken)) !== note.writer_token_hash) return fail("This note is not linked to this browser.", 403);
-    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
+    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
   }
 
   if (path.length === 2 && path[0] === "notes" && path[1] === "report" && request.method === "POST") {

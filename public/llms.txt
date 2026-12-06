@@ -1,12 +1,12 @@
-# Advent Friends
+# Advent With Friends
 
-> Advent Friends is a free, browser-based Christmas advent calendar where friends leave private notes behind 24 dated gifts.
+> Advent With Friends is a free, browser-based Christmas advent calendar where friends leave private notes behind 24 dated gifts.
 
 Official product website: https://adventwithfriends.giving/
 
 ## Product facts
 
-- Product name: Advent Friends.
+- Product name: Advent With Friends.
 - Descriptive alternate name: Friends Advent Calendar.
 - Product type: A shared Christmas advent calendar with 24 dated doors.
 - Core use: One person creates a calendar, shares one link, and friends leave short notes for the maker to open over December.

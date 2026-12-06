@@ -38,6 +38,7 @@ try {
  await request(`notes/${n1.id}`,'GET',null,null,stranger,403);
  await request(`${c}/open`,'POST',{door:1},null,null,403);
  await request(`${c}/open`,'POST',{door:24},owner,null,409);
+ await request(`${c}/reply`,'POST',{noteId:n1.id,reply:'Thanks for writing!'},owner,null,403);
  await request(`${c}/open`,'POST',{door:1},owner);await request(`${c}/open`,'POST',{door:1},owner);
  assert.equal((await request(c)).opened.filter(n=>n===1).length,1);
  await request(`${c}/reaction`,'POST',{noteId:n1.id,reaction:'❤️'},null,null,403);
@@ -45,6 +46,12 @@ try {
  assert.equal((await request(`notes/${n1.id}`,'GET',null,null,author)).reaction,'❤️');
  await request(`${c}/reaction`,'POST',{noteId:n1.id,reaction:'😂'},owner);
  assert.equal((await request(c,'GET',null,null,author)).doors[0].note.reaction,'😂');
+ await request(`${c}/reply`,'POST',{noteId:n1.id,reply:'Not yours'},null,null,403);
+ await request(`${c}/reply`,'POST',{noteId:n1.id,reply:'x'.repeat(121)},owner,null,400);
+ await request(`${c}/reply`,'POST',{noteId:n1.id,reply:'Thanks for making me smile <b>friend</b>!'},owner);
+ assert.equal((await request(c,'GET',null,null,author)).doors[0].note.ownerReply,'Thanks for making me smile <b>friend</b>!');
+ assert.equal((await request(`notes/${n1.id}`,'GET',null,null,author)).ownerReply,'Thanks for making me smile <b>friend</b>!');
+ assert(!JSON.stringify(await request(c)).includes('Thanks for making me smile'),'public view leaked a private reply');
  await request(`${c}/owner-session`,'POST',{password:'wrong-password'},null,null,403);
  const session=await request(`${c}/owner-session`,'POST',{password:'integration-password'});assert((await request(c,'GET',null,session.ownerToken)).owner);
  await request(`${c}/recovery-password`,'POST',{password:'new-recovery-code'},null,null,403);
@@ -59,7 +66,7 @@ try {
  if(local && process.env.WRANGLER_BIN) {
   execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${year-1} WHERE id='${created.id}'`],{stdio:'pipe'});
   const review=(await request(`${c}/review`,'GET',null,owner)).notes;
-  assert.equal(review.length,3);assert.equal(review[0].playlistUrl,playlist);
+  assert.equal(review.length,3);assert.equal(review[0].playlistUrl,playlist);assert.equal(review[0].ownerReply,'Thanks for making me smile <b>friend</b>!');
   await request(`${c}/notes`,'POST',note(4,stranger),null,null,409);
   await request(`${c}/review`,'GET',null,null,null,403);
  }

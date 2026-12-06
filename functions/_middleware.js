@@ -29,10 +29,10 @@ export async function onRequest(context) {
   const match = url.pathname.match(/^\/(?:calendar|c)\/([a-zA-Z0-9-]+)\/?$/);
   if (!match) return response;
 
-  let title = 'Advent Calendar — Advent Friends';
+  let title = 'Advent Calendar — Advent With Friends';
   if (match && context.env.DB) {
     const calendar = await context.env.DB.prepare('SELECT owner_name FROM calendars WHERE id = ?').bind(match[1]).first();
-    if (calendar) title = `${calendar.owner_name}’s Advent Calendar — Advent Friends`;
+    if (calendar) title = `${calendar.owner_name}’s Advent Calendar — Advent With Friends`;
   }
   const headers = new Headers(response.headers);
   if (match) headers.set('cache-control', 'no-store');

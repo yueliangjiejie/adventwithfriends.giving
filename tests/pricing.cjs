@@ -11,8 +11,8 @@ const fs=require('node:fs');
  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
  try{
   const response=await page.goto(`${base}/pricing`);assert.equal(response.status(),200);
-  await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing & Optional Gift Styles | Advent Friends');
-  const html=await response.text();assert(html.includes('<title>Pricing & Optional Gift Styles | Advent Friends</title>'));
+  await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing & Optional Gift Styles | Advent With Friends');
+  const html=await response.text();assert(html.includes('<title>Pricing & Optional Gift Styles | Advent With Friends</title>'));
   assert(html.includes('property="og:url" content="https://adventwithfriends.giving/pricing"'));
   for(const selector of ['#free-plan-title','#pricing-faq-title']){
    const brightness=await page.locator(selector).evaluate(el=>{const [r,g,b]=getComputedStyle(el).color.match(/\d+/g).map(Number);return(.2126*r+.7152*g+.0722*b)/255;});
@@ -61,7 +61,7 @@ const fs=require('node:fs');
   await page.locator('[data-pricing-return]').click();await page.waitForSelector('#delete-calendar');assert.equal(new URL(page.url()).pathname,`/calendar/${id}`);
   await page.locator('.site-footer [data-pricing-link]').click();await page.waitForSelector('#pricing-title');
   await page.goBack();await page.waitForSelector('#delete-calendar');assert((await page.title()).includes('Pricing check'));
-  await page.goForward();await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing & Optional Gift Styles | Advent Friends');
+  await page.goForward();await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Pricing & Optional Gift Styles | Advent With Friends');
   assert.deepEqual(errors,[]);
   console.log('PASS: direct /pricing metadata, honest closed-sale state, gold purchase CTA only for production-ready status, 1280/813/390/320 layout, purchase-first calendar creation and maker return, preview/restore, history and owner identity preserved. No payment request was made.');
  }finally{

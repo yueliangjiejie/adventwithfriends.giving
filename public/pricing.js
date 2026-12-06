@@ -1,7 +1,7 @@
 async function renderPricing() {
   calendar = null;
   document.body.className = 'pricing-page';
-  document.title = 'Pricing & Optional Gift Styles | Advent Friends';
+  document.title = 'Pricing & Optional Gift Styles | Advent With Friends';
   document.querySelector('.top-nav [data-pricing-link]')?.setAttribute('aria-current', 'page');
   const [catalog, shopStatus] = await Promise.all([
     fetch('/shop-catalog.json').then(response => { if (!response.ok) throw new Error('Catalog unavailable'); return response.json(); }).catch(() => null),

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Advent Friends — Friends Advent Calendar",
-  "short_name": "Advent Friends",
+  "name": "Advent With Friends — Friends Advent Calendar",
+  "short_name": "Advent With Friends",
   "description": "Create an advent calendar with friends and share 24 secret Christmas notes.",
   "lang": "en",
   "start_url": "/",
