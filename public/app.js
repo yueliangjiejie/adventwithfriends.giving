@@ -539,8 +539,11 @@ function unwrapDoor(door) {
   const finish = () => {
     if (door.note) showNote(door.note);
     else {
-      openModal('<button class="modal-close" aria-label="Close">×</button><h2>No note today</h2><p>Your tree has a new ornament waiting. ✦</p>');
+      const invite = calendar.owner && !calendar.review;
+      openModal(`<button class="modal-close" aria-label="Close">×</button><h2>No note here yet</h2><p class="modal-subtitle">${invite ? 'A little hello can make someone’s day. Invite a friend to tuck a note behind a gift.' : 'There is still a little Christmas wish to keep from this day.'}</p>${invite ? '<div class="empty-door-actions"><button type="button" class="button button-primary button-wide" id="empty-invite">Invite a friend to leave a note →</button><button type="button" class="button button-light button-wide" id="empty-share-card">Share or save an invitation card</button><small>You choose who to send it to. Their message stays private until its day.</small></div>' : ''}`);
       modalContent.querySelector('.modal-close').onclick = () => modal.close();
+      modalContent.querySelector('#empty-invite')?.addEventListener('click', shareCalendar);
+      modalContent.querySelector('#empty-share-card')?.addEventListener('click', makeStoryPicture);
       offerChristmasWish(door.number);
     }
   };
@@ -712,6 +715,7 @@ async function makeStoryPicture() {
     }
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showToast('Invitation card saved. Send the image to a friend.');
   } catch (error) { showToast(error.message); }
 }
 

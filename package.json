@@ -34,7 +34,8 @@
     "qa:paid": "node scripts/start-paid-acceptance.mjs",
     "test:entry-signature": "node tests/play-entry-signature.cjs",
     "test:preview-create": "node tests/preview-create.cjs",
-    "test:note-options": "node tests/note-options.cjs"
+    "test:note-options": "node tests/note-options.cjs",
+    "test:wish-sharing": "node tests/wish-sharing.cjs"
   },
   "devDependencies": {
     "wrangler": "4.169.1"

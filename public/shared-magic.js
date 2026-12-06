@@ -80,9 +80,52 @@ function offerChristmasWish(door) {
       calendar.fortunes ||= [];
       if (!calendar.fortunes.some(item => item.door === door)) calendar.fortunes.push(result);
       const wish = christmasWishes[result.fortuneIndex];
-      section.querySelector('.wish-result').innerHTML = `<strong>${escapeHTML(wish[0])}</strong><p>${escapeHTML(wish[1])}</p><small>Saved for this door. Come back whenever you like.</small>`;
+      section.querySelector('.wish-result').innerHTML = `<strong>${escapeHTML(wish[0])}</strong><p>${escapeHTML(wish[1])}</p><small>Saved for this door. Come back whenever you like.</small><button type="button" class="button button-light button-wide" id="share-wish-card">Share or save this wish card →</button>`;
+      section.querySelector('#share-wish-card').onclick = () => shareChristmasWish(wish, door);
       button.textContent = '✦ Your wish is saved';
       section.querySelector('.wish-result').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     } catch (error) { button.disabled = false; showToast(error.message); }
   };
+}
+
+async function shareChristmasWish(wish, door) {
+  const invite = calendar.owner && !calendar.review;
+  const destination = invite ? calendarLink() : `${location.origin}/`;
+  const code = invite ? calendarCode() : '';
+  const year = calendar.year;
+  try {
+    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+    const backdrop = new Image(); backdrop.src = '/art/emerald-christmas-background.webp';
+    const gift = new Image(); gift.src = '/art/gifts/green.webp';
+    await Promise.all([backdrop.decode(), gift.decode()]);
+    ctx.drawImage(backdrop, 0, 0, 1080, 1350);
+    ctx.fillStyle = '#103c30'; ctx.beginPath(); ctx.roundRect(60, 60, 960, 1230, 32); ctx.fill();
+    ctx.strokeStyle = '#d7b86f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(80, 80, 920, 1190, 24); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#edd397'; ctx.font = 'bold 30px Arial'; ctx.fillText('A LITTLE CHRISTMAS WISH', 540, 180);
+    ctx.drawImage(gift, 400, 235, 280, 280);
+    ctx.fillStyle = '#fff1cc'; ctx.font = 'bold 70px Georgia'; ctx.fillText(wish[0], 540, 635, 820);
+    ctx.font = '38px Georgia';
+    const lines = []; let line = '';
+    for (const word of wish[1].split(' ')) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(next).width > 800) { lines.push(line); line = word; } else line = next;
+    }
+    if (line) lines.push(line);
+    lines.forEach((text, index) => ctx.fillText(text, 540, 745 + index * 56));
+    ctx.fillStyle = '#dfc58c'; ctx.font = '30px Arial'; ctx.fillText('A little kindness, passed on.', 540, 1010);
+    ctx.font = '28px Arial'; ctx.fillText(invite ? 'Leave a note behind a gift on my calendar.' : 'Make a Christmas calendar with your friends.', 540, 1080);
+    ctx.font = 'bold 34px Georgia'; ctx.fillText(code || location.host, 540, 1150, 820);
+    ctx.font = '25px Arial'; ctx.fillText(invite ? `${location.host} · Enter calendar code` : 'Advent With Friends', 540, 1210, 850);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('The wish card could not be saved. Please try again.');
+    const file = new File([blob], `christmas-wish-${year}-door-${door}.png`, { type: 'image/png' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: wish[0], text: `${wish[1]} A little Christmas wish for you.`, url: destination }); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showToast('Wish card saved. Send the image to someone you care about.');
+  } catch (error) { showToast(error.message); }
 }
