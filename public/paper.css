@@ -333,7 +333,8 @@ body:after {
 
 .home-page .board-how-link:focus-visible { outline: 2px solid #fff1bd; outline-offset: 3px; }
 
-.home-page .create-panel {
+.home-page .create-panel,
+.calendar-page .calendar-control-panel {
   padding: 22px 22px 18px !important;
   border: 1px solid #d8bd89 !important;
   border-radius: 16px !important;
@@ -344,7 +345,48 @@ body:after {
   filter: none;
 }
 
-.home-page .create-panel:after { display: none; }
+.home-page .create-panel:after,
+.calendar-page .calendar-control-panel:after { display: none; }
+
+.calendar-control-panel .button {
+  border-radius: 10px !important;
+  font-size: 13px;
+}
+.calendar-control-panel .button-primary {
+  background: linear-gradient(178deg, #be3d52, #a52b40) !important;
+  background-blend-mode: normal !important;
+  border: 1px solid #92243a !important;
+  box-shadow: inset 0 1px 0 #f59baa, 0 3px 0 #822237 !important;
+}
+.calendar-control-panel .button-light {
+  color: #284331;
+  background: #fff9ec !important;
+  border: 1px solid #d3bd85 !important;
+  box-shadow: 0 2px 0 #ddcda9 !important;
+}
+.calendar-control-panel .sidebar-intro,
+.calendar-control-panel .sidebar-progress,
+.calendar-control-panel .create-reassurance,
+.calendar-control-panel .calendar-code { color: #536147; }
+
+.collection-panel > p,
+.collection-panel .stamp-row { color: #e8dbb6; font-size: 14px; line-height: 1.7; }
+.collection-panel #craft-badge {
+  color: #253f31;
+  background: #f3d58e !important;
+  border: 1px solid #c4a25c !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  font-size: 14px;
+  opacity: 1;
+}
+.collection-panel #craft-badge:disabled {
+  color: #3f503f;
+  background: #e5d8b3 !important;
+  border-color: #bbaa7f !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
 
 @media (max-width: 700px) {
   .home-page .home-workspace .board-heading h1 { font-size: 30px; }
