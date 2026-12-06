@@ -42,9 +42,12 @@ function showStylePreviewNotice() {
   notice.querySelector('button').onclick=()=>{boardPreviewStyle='classic';board.classList.remove('preview-velvet');notice.remove();};board.after(notice);
 }
 function previewGift(number) {
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A LITTLE PEEK · GIFT ${number}</p><div class="sample-gift-art"><img src="/art/gifts/${giftVariant(number)}.webp" alt="A colorful Christmas gift"></div><h2>Imagine a note from your favorite person.</h2><p class="sample-note">“Thanks for making the ordinary days feel a little more magical.”</p><p class="modal-subtitle">This is a sample. Make your calendar, send your link, and let your friends fill it with real little surprises.</p><button class="button button-primary button-wide" id="preview-create">Make my calendar →</button>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A LITTLE PEEK · GIFT ${number}</p><div class="sample-gift-art"><img src="/art/gifts/${giftVariant(number)}.webp" alt="A colorful Christmas gift"></div><h2>Imagine a note from your favorite person.</h2><p class="sample-note">“Thanks for making the ordinary days feel a little more magical.”</p><p class="modal-subtitle">This is a sample. Add your name next to make a calendar, then invite friends to fill it with real little surprises.</p><button type="button" class="button button-primary button-wide" id="preview-create">Continue to create my calendar →</button>`);
   modalContent.querySelector('.modal-close').onclick=()=>modal.close();
-  modalContent.querySelector('#preview-create').onclick=()=>{modal.close();document.querySelector('#make-calendar').scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('#owner-name').focus({preventScroll:true});};
+  modalContent.querySelector('#preview-create').onclick=()=>{
+    modal.close();
+    requestAnimationFrame(()=>{focusGuideCreate();showToast('Add your name, then tap Create my calendar.');});
+  };
 }
 
 document.querySelector('[data-global-boutique]').addEventListener('click', showBoutique);
