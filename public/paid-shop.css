@@ -56,6 +56,8 @@ body.pricing-page { background-color: #123a2d; }
 .wrapping-detail { margin: 14px 0 0; color: #39513d; }
 .wrapping-thumbnail { display: block; margin: 12px auto; object-fit: contain; }
 .wrapping-detail > p, .wrapping-status { font-size: 14px; line-height: 1.6; }
+.promise-details .wrapping-picker p, .promise-details .wrapping-picker .field-label { color: #f0e2bf !important; }
+.promise-details .wrapping-picker .field-label > span { color: #e2c981; }
 .wrapping-buy-tools, .wallet-packs { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
 .wallet-balance { display: flex; gap: 16px; align-items: center; padding: 18px; border: 1px solid #cfb477; border-radius: 12px; background: #174737; color: #f8dfa2; }
 .wallet-balance strong { font: 700 52px/1 var(--serif); }
