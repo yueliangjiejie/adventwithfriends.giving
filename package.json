@@ -35,7 +35,8 @@
     "test:entry-signature": "node tests/play-entry-signature.cjs",
     "test:preview-create": "node tests/preview-create.cjs",
     "test:note-options": "node tests/note-options.cjs",
-    "test:wish-sharing": "node tests/wish-sharing.cjs"
+    "test:wish-sharing": "node tests/wish-sharing.cjs",
+    "test:music-links": "node tests/music-links.cjs"
   },
   "devDependencies": {
     "wrangler": "4.169.1"

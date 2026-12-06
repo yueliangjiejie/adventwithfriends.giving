@@ -67,12 +67,14 @@ function ownerCredential(request) {
 
 function playlistLink(value) {
   if (!value) return null;
-  if (typeof value !== "string" || value.length > 300) return false;
+  if (typeof value !== "string" || value.length > 4096) return false;
   try {
     const url = new URL(value.trim());
     if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
     const spotify = url.hostname === "open.spotify.com" && /^\/playlist\/[a-zA-Z0-9]+\/?$/.test(url.pathname);
     const apple = url.hostname === "music.apple.com" && /^\/[a-z]{2}\/playlist\/[^/]+\/pl\.[a-zA-Z0-9.-]+\/?$/.test(url.pathname);
+    const beat = url.searchParams.get('beat');
+    if (url.hostname === 'aibeatmaker.org' && url.pathname === '/' && !url.hash && url.searchParams.getAll('beat').length === 1 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(beat || '')) return `${url.origin}/?beat=${encodeURIComponent(beat)}`;
     return spotify || apple ? `${url.origin}${url.pathname}` : false;
   } catch { return false; }
 }
@@ -276,7 +278,7 @@ async function handle(request, env) {
       const promise = typeof data.promise === "string" ? data.promise.trim() : "";
       if (promise.length > 100) return fail("Your little promise must be 100 characters or less.");
       const playlistUrl = playlistLink(data.playlistUrl);
-      if (playlistUrl === false) return fail("Paste a Spotify or Apple Music playlist link.");
+      if (playlistUrl === false) return fail("Paste a Spotify or Apple Music playlist, or a BeatMaker share link.");
       const kindnessId = data.kindnessId || null;
       if (kindnessId && !kindnessOptions.some(option => option.id === kindnessId)) return fail('Choose one of the available kindness invitations.');
       const writerHash = await hash(data.writerToken);

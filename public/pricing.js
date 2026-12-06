@@ -16,7 +16,7 @@ async function renderPricing() {
     'Gingerbread, Snowy and Candy cane themes',
     'One link to invite your favorite people',
     'Stickers, private notes, 30-second voice gifts and hidden promises',
-    'Spotify / Apple Music playlists, kindness invitations and short replies',
+    'Spotify / Apple Music playlists, BeatMaker links, kindness invitations and short replies',
     'Daily unwrapping, wishes and love or laughter responses',
     'A growing village, shared memory stamps and gold badges',
     'Optional sweater voting and a separate 24-chapter story calendar',

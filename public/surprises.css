@@ -75,3 +75,4 @@ body.playground-page { background-color: #123a2d; }
 .modal-inner .christmas-wish .wish-result p { color: #f0e2bf !important; }
 .modal-inner .christmas-wish .wish-result small { color: #d9c9a3 !important; }
 #share-wish-card { margin-top: 18px; }
+.music-maker-link { margin: 8px 0 12px; min-height: 44px; font-size: 13px; white-space: normal; }
