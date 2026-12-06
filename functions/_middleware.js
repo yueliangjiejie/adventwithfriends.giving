@@ -7,7 +7,7 @@ const PUBLIC_PAGE_ASSETS = new Map([
   ["/about", "/about.html"],
   ["/privacy", "/privacy.html"],
 ]);
-const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
+const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|play\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
 
 async function appShell(context, url) {
   if (!context.env.ASSETS) return null;
@@ -27,9 +27,10 @@ export async function onRequest(context) {
   const response = shell || (await context.next());
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
   const match = url.pathname.match(/^\/(?:calendar|c)\/([a-zA-Z0-9-]+)\/?$/);
-  if (!match) return response;
+  const playground = /^\/play\/?$/.test(url.pathname);
+  if (!match && !playground) return response;
 
-  let title = 'Advent Calendar — Advent With Friends';
+  let title = playground ? 'Christmas Playground | Advent With Friends' : 'Advent Calendar — Advent With Friends';
   if (match && context.env.DB) {
     const calendar = await context.env.DB.prepare('SELECT owner_name FROM calendars WHERE id = ?').bind(match[1]).first();
     if (calendar) title = `${calendar.owner_name}’s Advent Calendar — Advent With Friends`;
@@ -39,10 +40,10 @@ export async function onRequest(context) {
   // A calendar page is private by nature: notes stay sealed until their day, and the owner's
   // name in the title is personal. Crawlers only ever see an empty shell, and an indexed
   // calendar would also surface that name in search results, so keep every one of them out.
-  if (match) headers.set('x-robots-tag', 'noindex, nofollow');
+  headers.set('x-robots-tag', 'noindex, nofollow');
   const html = new Response(response.body, {status: response.status, headers});
   return new HTMLRewriter()
-    .on('section.seo-fallback', {element(el) {el.replace('<section class="loading-state" role="status"><div class="loading-snow">✦</div><p>Unwrapping your calendar…</p></section>', {html: true});}})
+    .on('section.seo-fallback', {element(el) {el.replace(`<section class="loading-state" role="status"><div class="loading-snow">✦</div><p>${playground ? 'Getting the Christmas games ready…' : 'Unwrapping your calendar…'}</p></section>`, {html: true});}})
     .on('title', {element(el) {el.setInnerContent(title);}})
     .on('meta[property="og:title"]', {element(el) {el.setAttribute('content', title);}})
     .on('meta[name="twitter:title"]', {element(el) {el.setAttribute('content', title);}})

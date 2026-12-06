@@ -68,6 +68,8 @@ function showToast(message) {
 }
 
 function openModal(markup) {
+  surpriseCleanup();
+  surpriseCleanup = () => {};
   modal.removeAttribute("aria-labelledby");
   modalContent.innerHTML = markup;
   if (!modal.open) modal.showModal();
@@ -101,17 +103,20 @@ function home() {
           </form>
           <button class="text-button enter-code-link" data-enter-code>Got a calendar code? Open a friend's calendar →</button>
           <p class="sidebar-privacy">Friends' notes stay secret until their day.</p>
+          <a class="text-button enter-code-link" href="/play">Try the voice gifts &amp; Christmas games →</a>
         </section>
         ${boutiqueCard()}
       </aside>
     </div>
     ${renderHowItWorks()}
     ${renderWhyPlay()}
+    ${surpriseHub()}
   `;
   document.querySelectorAll('[data-preview-door]').forEach(button=>button.addEventListener('click',()=>previewGift(Number(button.dataset.previewDoor))));
   bindBoutique();
   bindCalendarGuide();
   bindWhyPlay();
+  bindSurpriseHub();
   document.querySelector("#create-form").addEventListener("submit", createCalendar);
   document.querySelectorAll(".theme-choice input").forEach((input) => input.addEventListener("change", () => {
     document.querySelectorAll(".theme-choice").forEach((card) => card.classList.toggle("selected", card.contains(input)));
@@ -182,6 +187,7 @@ function nextEmptyDoor() {
 }
 
 function renderCalendar() {
+  if (calendar.mode === 'story') return renderStoryCalendar();
   document.title = `${calendar.ownerName}’s Advent Calendar — Advent With Friends`;
   document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
   const theme = themes[calendar.theme] || themes.gingerbread;
@@ -232,6 +238,7 @@ function renderCalendar() {
   bindBoutique();
   document.querySelector("#check-purchase")?.addEventListener("click",()=>showPurchaseStatus(localGet(`hf-purchase-${calendar.id}`)));
   renderGrowth();
+  mountCalendarSurprises();
   document.querySelector("#review-all")?.addEventListener("click", reviewAll);
 }
 
@@ -266,14 +273,23 @@ function showNoteForm(number) {
     <button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A LITTLE NOTE FOR DOOR ${number}</p><h2>Fill door ${number}</h2><p class="modal-subtitle">Pick a sticker and add your words. ${escapeHTML(calendar.ownerName)} will find this when door ${number} opens.</p>
     <form id="note-form" class="note-form">
       <label class="field-label">Choose a little sticker</label><div class="sticker-options">${stickers.map((sticker, index) => `<label class="sticker-choice"><input type="radio" name="sticker" aria-label="${stickerLabel(sticker)}" value="${sticker}" ${index === 0 ? "checked" : ""}><span>${renderSticker(sticker)}</span></label>`).join("")}</div>
-      <label class="field-label" for="note-body">Your note <span class="field-hint">Up to 200 characters</span></label><textarea id="note-body" name="body" rows="4" required placeholder="A favorite memory, a thank-you, or something you love about them…"></textarea><div class="character-count"><span id="note-count">0</span> / 200</div>
+      <label class="field-label" for="note-body">Your note <span class="field-hint">Up to 200 characters</span></label><textarea id="note-body" name="body" rows="4" placeholder="A favorite memory, a thank-you, or something you love about them…"></textarea><div class="character-count"><span id="note-count">0</span> / 200</div>
+      <details class="promise-details" id="voice-details"><summary>Add a 30-second voice gift <span>Optional · your own voice</span></summary><div class="voice-recorder-mount"><p>Checking voice recording…</p></div></details>
       <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label>
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
       <details class="promise-details"><summary>Add a holiday playlist <span>Optional · revealed with your note</span></summary><p>Paste a Spotify or Apple Music playlist link. It stays secret until this door opens.</p><input class="text-input" type="url" name="playlistUrl" maxlength="300" placeholder="https://open.spotify.com/playlist/…" /></details>
+      <details class="promise-details"><summary>Add a kindness invitation <span>Optional · a little good together</span></summary><p>An invitation, never an obligation. It stays secret until the gift opens.</p><label class="field-label" for="kindness-id">Choose an invitation</label><select class="text-input" name="kindnessId" id="kindness-id"><option value="">No kindness invitation</option><option value="thank-you">Send a thoughtful thank-you</option><option value="help-neighbor">Make someone’s day easier</option><option value="feeding-america">Explore giving with Feeding America</option></select><p class="external-note">Charitable giving is optional and happens on the charity’s official site. We do not collect or verify donations.</p></details>
       <button class="button button-primary button-wide" type="submit">Leave it behind door ${number} <span>✦</span></button>
     </form>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   const textarea = modalContent.querySelector("textarea");
+  let voiceEditor;
+  const voiceMount = modalContent.querySelector('.voice-recorder-mount');
+  getSurpriseFeatures().then(features => {
+    if (!voiceMount.isConnected) return;
+    if (features.voice) voiceEditor = mountVoiceRecorder(voiceMount);
+    else voiceMount.textContent = 'Voice gifts are temporarily unavailable. You can still send a text note.';
+  }).catch(() => { if (voiceMount.isConnected) voiceMount.textContent = 'Voice recording could not load. Please try again or use text.'; });
   textarea.addEventListener("input", () => { modalContent.querySelector("#note-count").textContent = [...textarea.value].length; });
   const anonymous = modalContent.querySelector("#anonymous");
   const authorName = modalContent.querySelector("#author-name");
@@ -285,15 +301,22 @@ function showNoteForm(number) {
     const button = event.currentTarget.querySelector("button[type=submit]");
     const signature = String(form.get("authorName") || "").trim();
     if (!form.get("anonymous") && !signature) return showToast("Add your name or choose anonymous.");
-    const body = String(form.get("body") || "").trim();
-    if (!body) return showToast("Write a little note first.");
+    if (voiceEditor?.busy) return showToast('Stop recording and wait for the preview before sending.');
+    const recording = voiceEditor?.blob;
+    const body = String(form.get("body") || "").trim() || (recording ? 'A Christmas message, in my own voice.' : '');
+    if (!body) return showToast("Write a little note or record a voice gift first.");
     if ([...body].length > 200) return showToast("Keep your note to 200 characters or fewer.");
     if (signature) localSet("hf-signature", signature);
     busy = true;
     button.disabled = true;
     button.textContent = "Saving your note…";
     try {
-      await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", writerToken: writerToken() }) });
+      const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', writerToken: writerToken() }) });
+      if (recording) {
+        button.textContent = 'Wrapping your voice gift…';
+        try { await uploadVoice(savedNote.id, recording); }
+        catch { await loadCalendar(calendar.id); retryVoiceUpload(savedNote.id, recording, number); return; }
+      }
       modal.close();
       showToast("Your little note is tucked away. Thank you!");
       await loadCalendar(calendar.id);
@@ -311,6 +334,9 @@ function showNote(note) {
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   renderReaction(note);
   renderReply(note);
+  const surpriseMount = document.createElement('div'); surpriseMount.className = 'note-surprises';
+  modalContent.querySelector('.reply-mount').before(surpriseMount);
+  bindNoteSurprises(note);
   renderPromise(note);
   offerChristmasWish(note.door);
   modalContent.querySelector("#report-note").addEventListener("click", () => reportNote(note.id));
@@ -363,7 +389,7 @@ async function shareCalendar() {
   const url = calendarLink();
     // Owner shares the invitation written for the friend receiving it; a guest sharing someone
   // else's calendar must not claim authorship of it.
-  const shareText = calendar.owner ? 'I made an advent calendar. Pick a door and leave me a note — I’ll open it on that day.'
+  const shareText = calendar.mode === 'story' ? 'Read The Star We Made with me: one Christmas chapter a day. Choose together what happens next.' : calendar.owner ? 'I made an advent calendar. Pick a door and leave me a note — I’ll open it on that day.'
     : `Leave a note behind a door on ${calendar.ownerName}’s advent calendar — they’ll open it on that day.`;
   const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: shareText, url };
   try {
@@ -402,7 +428,7 @@ function downloadReminder() {
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Advent With Friends//Daily Reminder//EN', 'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT', `UID:advent-${calendar.id}-${year}@adventwithfriends.giving`, `DTSTAMP:${stamp}`,
     `DTSTART:${year}1201T090000`, `DTEND:${year}1201T091000`, 'RRULE:FREQ=DAILY;COUNT=24',
-    'SUMMARY:Open an Advent With Friends gift', 'DESCRIPTION:Open one gift each morning.', `URL:${url}`,
+    calendar.mode === 'story' ? 'SUMMARY:Read The Star We Made' : 'SUMMARY:Open an Advent With Friends gift', calendar.mode === 'story' ? 'DESCRIPTION:Read a Christmas chapter and choose the next little turn.' : 'DESCRIPTION:Open one gift each morning.', `URL:${url}`,
     'END:VEVENT', 'END:VCALENDAR', ''
   ].join('\r\n');
   const downloadUrl = URL.createObjectURL(new Blob([ics], {type: 'text/calendar;charset=utf-8'}));
@@ -460,6 +486,7 @@ async function deleteCalendar() {
 }
 
 function route() {
+  if (/^\/play\/?$/.test(location.pathname)) return renderPlayground();
   if (/^\/pricing\/?$/.test(location.pathname)) return renderPricing();
   const match = location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
   if (match) loadCalendar(decodeURIComponent(match[1]));
@@ -468,6 +495,7 @@ function route() {
 
 window.addEventListener("popstate", route);
 modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+modal.addEventListener('close', () => { if (!modal.open) { surpriseCleanup(); surpriseCleanup = () => {}; } });
 
 const dailyPrompts = ['Send someone a little thank-you.', 'Make yourself a cozy drink.', 'Share a favorite winter memory.', 'Leave a kind note for a friend.', 'Play your favorite holiday song.', 'Take a peaceful winter walk.', 'Tell someone what makes them special.', 'Make a tiny paper snowflake.', 'Read a story under a blanket.', 'Share a funny memory.', 'Offer someone a helping hand.', 'Take a photo of something festive.', 'Make time for a friend.', 'Try a cozy holiday recipe.', 'Give someone a sincere compliment.', 'Enjoy five quiet minutes.', 'Send a song to someone you miss.', 'Make a small handmade gift.', 'Notice three things you appreciate.', 'Ask a friend about their favorite tradition.', 'Share a smile or a kind message.', 'Plan something lovely for the new year.', 'Thank someone who helped you.', 'Celebrate the little moments you shared.'];
 function renderGrowth() {

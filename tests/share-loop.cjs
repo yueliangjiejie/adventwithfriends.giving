@@ -40,7 +40,7 @@ const path = require('node:path');
     await guest.locator('#fill-next').waitFor();
     await guest.locator('[data-door="24"]').click();
     await guest.locator('#note-body').fill('A secret gift for the last night.');
-    await guest.locator('#note-form details').last().locator('summary').click();
+    await guest.locator('input[name="playlistUrl"]').evaluate(el=>el.closest('details').open=true);
     await guest.locator('input[name="playlistUrl"]').fill('https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV');
     await guest.locator('#author-name').fill('A friend');
     await guest.locator('#note-form button[type=submit]').click();

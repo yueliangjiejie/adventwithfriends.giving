@@ -1,4 +1,6 @@
 import { hashRecoveryPassword, verifyRecoveryPassword } from "../_lib/password.js";
+import { surprises } from "../_lib/surprises.js";
+import { kindnessOptions } from "../_lib/christmas-story.js";
 
 const themes = new Set(["gingerbread", "snowy", "candy"]);
 const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
@@ -89,7 +91,7 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
       sticker: note?.sticker || "",
       mine,
       note: note && ((owner && unlocked) || mine)
-        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
+        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voice_seconds, door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
         : null,
     };
   });
@@ -97,6 +99,7 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
     id: calendar.id,
     ownerName: calendar.owner_name,
     theme: calendar.theme,
+    mode: calendar.mode,
     year: calendar.calendar_year,
     timezone: calendar.timezone,
     owner,
@@ -126,7 +129,8 @@ async function handle(request, env) {
   const db = env.DB;
   if (request.method !== "GET") {
     if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return fail("Please submit from this calendar website.", 403);
-    if (Number(request.headers.get("content-length")) > 8192) return fail("This request is too large.", 413);
+    const audioUpload = path[0] === 'notes' && path[2] === 'voice' && request.method === 'PUT';
+    if (Number(request.headers.get("content-length")) > (audioUpload ? 960044 : 8192)) return fail("This request is too large.", 413);
     const group = path[2] === "owner-session" ? "recovery" : path.length === 1 ? "create" : "write";
     const window = Math.floor(Date.now() / 60000);
     const key = await hash(`${request.headers.get("cf-connecting-ip") || "local"}:${group}`);
@@ -135,10 +139,14 @@ async function handle(request, env) {
     await db.prepare("DELETE FROM request_limits WHERE window < ?").bind(window - 2).run();
   }
 
+  const surprise = await surprises(request, env, path, { json, fail, hash, token, isOwner, ownerCredential, isUnlocked, seasonEnded, getCalendar });
+  if (surprise) return surprise;
+
   if (path.length === 1 && path[0] === "calendars" && request.method === "POST") {
     const data = await request.json().catch(() => null);
     if (!data || typeof data.ownerName !== "string" || !data.ownerName.trim() || data.ownerName.trim().length > 40) return fail("Please enter a name up to 40 characters.");
     if (!themes.has(data.theme)) return fail("Choose one of the available Christmas themes.");
+    if (data.mode && !['friends', 'story'].includes(data.mode)) return fail('Choose a friends or story calendar.');
     if (typeof data.timezone !== "string" || data.timezone.length > 80) return fail("Your time zone could not be read.");
     try { currentDate(data.timezone); } catch { return fail("Please use a valid time zone."); }
     const year = Number(data.year);
@@ -154,8 +162,8 @@ async function handle(request, env) {
       passHash = await hashRecoveryPassword(data.ownerPassword, salt);
     }
     const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-    await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString()).run();
+    await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString(), data.mode || 'friends').run();
     return json({ id, ownerToken: data.ownerToken });
   }
 
@@ -163,13 +171,14 @@ async function handle(request, env) {
     const id = path[1];
     const calendar = await getCalendar(db, id);
     if (!calendar) return fail("This calendar could not be found. It may have been deleted.", 404);
+    if (calendar.deleting && request.method !== 'DELETE') return fail('This calendar is being deleted. Please try again shortly.', 409);
 
     if (path.length === 2 && request.method === "GET") {
       const supplied = ownerCredential(request);
       const owner = await isOwner(db, calendar, supplied);
       const writerToken = request.headers.get("x-writer-token") || "";
       const writerHash = writerToken ? await hash(writerToken) : "";
-      const notes = await db.prepare("SELECT id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, owner_reply, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
+      const notes = await db.prepare("SELECT n.*, a.ready AS voice, a.seconds AS voice_seconds FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id WHERE n.calendar_id = ? ORDER BY n.door_number").bind(id).all();
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
       const appearance = await db.prepare("SELECT 1 FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
       return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance)}, opened: opened.results.map(row => row.door),
@@ -247,6 +256,7 @@ async function handle(request, env) {
     }
 
     if (path[2] === "notes" && path.length === 3 && request.method === "POST") {
+      if (calendar.mode === 'story') return fail('Friends choose the story’s path here. Leave personal notes in a separate friends calendar.', 409);
       if (seasonEnded(calendar)) return fail("This calendar is now in review mode and no longer accepts notes.", 409);
       // The maker cannot fill their own doors: 24 doors arriving pre-filled would destroy the
       // daily-unwrap ritual the whole product is built on. The maker's browser keeps an owner
@@ -265,6 +275,8 @@ async function handle(request, env) {
       if (promise.length > 100) return fail("Your little promise must be 100 characters or less.");
       const playlistUrl = playlistLink(data.playlistUrl);
       if (playlistUrl === false) return fail("Paste a Spotify or Apple Music playlist link.");
+      const kindnessId = data.kindnessId || null;
+      if (kindnessId && !kindnessOptions.some(option => option.id === kindnessId)) return fail('Choose one of the available kindness invitations.');
       const writerHash = await hash(data.writerToken);
       const existingCount = await db.prepare("SELECT COUNT(*) AS count FROM notes WHERE calendar_id = ? AND writer_token_hash = ?").bind(id, writerHash).first();
       if (existingCount.count >= 3) return fail("You have already filled three doors on this calendar.", 409);
@@ -272,8 +284,8 @@ async function handle(request, env) {
       if (occupied) return fail("Someone just filled that door. Please choose another one.", 409);
       const noteId = crypto.randomUUID();
       try {
-        await db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, writer_token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, playlistUrl, writerHash, new Date().toISOString()).run();
+        await db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, writer_token_hash, created_at, kindness_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, playlistUrl, writerHash, new Date().toISOString(), kindnessId).run();
       } catch (error) {
         if (String(error).includes("UNIQUE")) return fail("Someone just filled that door. Please choose another one.", 409);
         if (String(error).includes("writer_note_limit")) return fail("You have already filled three doors on this calendar.", 409);
@@ -306,12 +318,15 @@ async function handle(request, env) {
     if (path[2] === "review" && path.length === 3 && request.method === "GET") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can open the review.", 403);
       if (!seasonEnded(calendar)) return fail("Full review opens after December 24.", 409);
-      const notes = await db.prepare("SELECT id, door_number AS door, sticker, body, author_name, anonymous, promise, playlist_url, owner_reply FROM notes WHERE calendar_id = ? ORDER BY door_number").bind(id).all();
-      return json({ notes: notes.results.map(({ playlist_url, owner_reply, ...note }) => ({ ...note, playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
+      const notes = await db.prepare("SELECT n.id, n.door_number AS door, n.sticker, n.body, n.author_name, n.anonymous, n.promise, n.playlist_url, n.owner_reply, n.kindness_id, n.kindness_done, a.ready AS voice, a.seconds AS voiceSeconds FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id WHERE n.calendar_id = ? ORDER BY n.door_number").bind(id).all();
+      return json({ notes: notes.results.map(({ playlist_url, owner_reply, kindness_id, kindness_done, ...note }) => ({ ...note, voice: Boolean(note.voice), kindnessId: kindness_id, kindnessDone: Boolean(kindness_done), playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
     }
 
     if (request.method === "DELETE" && path.length === 2) {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can delete this calendar.", 403);
+      await db.prepare('UPDATE calendars SET deleting=1 WHERE id=?').bind(id).run();
+      const audio = await db.prepare('SELECT a.object_key FROM note_audio a JOIN notes n ON n.id=a.note_id WHERE n.calendar_id=?').bind(id).all();
+      if (audio.results.length && env.VOICE) await env.VOICE.delete(audio.results.map(row => row.object_key));
       await db.prepare("DELETE FROM calendars WHERE id = ?").bind(id).run();
       return json({ deleted: true });
     }
@@ -320,9 +335,9 @@ async function handle(request, env) {
   if (path.length === 2 && path[0] === "notes" && request.method === "GET") {
     const writerToken = request.headers.get("x-writer-token") || "";
     if (!writerToken) return fail("Your saved author identity is needed to reread this note.", 403);
-    const note = await db.prepare("SELECT id, calendar_id, door_number AS door, sticker, body, author_name, anonymous, promise, playlist_url, owner_reply, reaction, owner_confirmed, writer_confirmed, writer_token_hash FROM notes WHERE id = ?").bind(path[1]).first();
+    const note = await db.prepare("SELECT n.*, n.door_number AS door, a.ready AS voice, a.seconds AS voiceSeconds FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id WHERE n.id = ?").bind(path[1]).first();
     if (!note || (await hash(writerToken)) !== note.writer_token_hash) return fail("This note is not linked to this browser.", 403);
-    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
+    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voiceSeconds, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
   }
 
   if (path.length === 2 && path[0] === "notes" && path[1] === "report" && request.method === "POST") {

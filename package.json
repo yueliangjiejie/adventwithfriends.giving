@@ -26,7 +26,9 @@
     "test:pricing": "node tests/pricing.cjs",
     "test:commerce": "node tests/commerce.mjs",
     "test:commerce:browser": "node tests/commerce-browser.cjs",
-    "test:share": "node tests/share-loop.cjs"
+    "test:share": "node tests/share-loop.cjs",
+    "test:surprises": "node tests/surprises.mjs",
+    "test:surprises:browser": "node tests/surprises-browser.cjs"
   },
   "devDependencies": {
     "wrangler": "4.169.1"

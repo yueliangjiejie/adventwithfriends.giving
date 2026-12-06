@@ -1,0 +1,57 @@
+.surprise-hub, .playground, .story-calendar { margin: 30px 0; padding: clamp(22px, 4vw, 48px); border: 1px solid #cfb574; border-radius: 20px; background: #fcf5e6; color: #294638; }
+.surprise-hub { display: flex; gap: 30px; align-items: center; }
+.surprise-hub h2, .playground h1, .story-calendar h1 { margin: 8px 0 14px; color: #294638; font-family: var(--serif); }
+.surprise-hub h2, body.playground-page .playground h1, .story-calendar h1 { color: #294638 !important; }
+.surprise-hub .button-light, .playground .button-light, .story-controls .button-light, .voice-editor .button-light, .kindness-gift .button-light, .story-choices .button-light { color: #294638 !important; background: #fff8e9 !important; border: 1px solid #b89554 !important; }
+.story-choices .button-light.selected { color: #872035 !important; background: #ffe9e1 !important; border: 2px solid #b12b40 !important; }
+.playground-page .topbar { background: #123b32 !important; }
+body.playground-page { background-color: #123a2d; }
+.surprise-hub p, .playground > p, .story-calendar > p { max-width: 66ch; color: #58624d; line-height: 1.65; }
+.surprise-hub-actions { flex: 0 0 270px; display: grid; gap: 12px; }
+.surprise-hub .button, .playground > .button { text-align: center; white-space: normal; }
+.voice-editor, .voice-gift, .kindness-gift { padding: 16px; margin: 15px 0; border: 1px solid #d3bb81; border-radius: 12px; background: #fbf1db; color: #294638; }
+.voice-editor p, .voice-gift p, .kindness-gift p { line-height: 1.6; }
+.voice-editor audio, .voice-gift audio { display: block; width: 100%; margin: 15px 0; }
+.voice-editor [hidden], .voice-gift [hidden] { display: none; }
+.voice-editor .field-label span { display: block; margin-top: 5px; }
+.voice-status, .sweater-status, .story-vote-status { color: #38623f !important; font-size: 14px; }
+#voice-timer { display: inline-block; margin: 10px; color: #a3273a; font-variant-numeric: tabular-nums; }
+.external-note { color: #61684f !important; font-size: 12px !important; line-height: 1.6 !important; }
+.voice-remove-confirm { margin-top: 12px; border-top: 1px solid #d3bb81; }
+.kindness-gift h3, .story-choice-panel h3 { margin: 10px 0; color: #294638 !important; font: 700 22px/1.2 var(--serif); }
+.kindness-gift .button { margin: 10px 0; white-space: normal; text-align: center; }
+.calendar-surprise-actions { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 20px 0; padding: 22px; background: #fbf1db; border: 1px solid #d3bb81; border-radius: 14px; color: #294638; }
+.calendar-surprise-actions h3 { margin: 0 0 7px; color: #294638; font: 700 25px/1.2 var(--serif); }
+.calendar-surprise-actions p { margin: 0; color: #61684f; }
+.sweater-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+.sweater-choice { display: flex; flex-direction: column; align-items: center; padding: 10px 5px; border: 2px solid #d3bb81; background: #fff8e9; border-radius: 13px; color: #294638; cursor: pointer; }
+.sweater-choice img { width: 100%; height: auto; max-width: 150px; }
+.sweater-choice strong { font-size: 13px; line-height: 1.4; }
+.sweater-choice.selected, .story-choices .selected { border: 2px solid #b12b40; background: #ffe9e1; color: #872035; }
+.sweater-choice:disabled { opacity: 1; cursor: default; }
+.sweater-result { display: block; margin: 7px 0; font-size: 12px; }
+.playground-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 28px 0; }
+.play-card { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; padding: 22px; color: #294638; background: #fffaf0; border: 1px solid #d3bb81; border-radius: 14px; text-align: left; cursor: pointer; box-shadow: 0 4px 0 #decdaa; }
+.play-card:hover { border-color: #b12b40; background: #fff2df; }
+.play-card > svg { width: 42px; height: 42px; color: #a87529; }
+.play-card img { height: 70px; width: auto; }
+.play-card strong { font: 700 24px/1.15 var(--serif); }
+.play-card span { font-size: 14px; line-height: 1.6; }
+.story-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+.story-door { display: flex; flex-direction: column; text-align: left; gap: 12px; padding: 20px; min-height: 160px; border: 1px solid #b9944d; border-radius: 12px; background: linear-gradient(130deg, #154838, #082c25); color: #f9e9bb; cursor: pointer; box-shadow: 0 4px 0 #cfbb85; }
+.story-door span { color: #e2bb6b; font-size: 12px; font-weight: 700; }
+.story-door strong { font: 700 22px/1.15 var(--serif); }
+.story-door small { font-size: 12px; margin-top: auto; }
+.story-door:disabled { opacity: .72; cursor: default; background: #e8dfcb; color: #3a5746; }
+.story-door:disabled span { color: #856c3c; }
+.story-door.is-read { outline: 2px solid #ccaa55; outline-offset: 2px; }
+.story-controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+.story-progress { color: #8b652b; font-weight: 700; }
+.story-text p { font: 19px/1.85 var(--serif); color: #294638 !important; }
+.story-text .story-lead { color: #92702e !important; font-style: italic; border-bottom: 1px solid #d3bb81; padding-bottom: 16px; }
+.story-choice-panel { margin-top: 22px; padding-top: 20px; border-top: 1px solid #d3bb81; }
+.story-choices { display: grid; gap: 10px; }
+.story-choices .button { white-space: normal; }
+.story-ending { padding: 20px; background: #f2e0b6; color: #294638 !important; font: italic 22px/1.6 var(--serif); }
+@media (max-width: 800px) { .surprise-hub { display: block; } .surprise-hub-actions { margin-top: 20px; } .playground-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .story-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 520px) { .playground-grid { grid-template-columns: 1fr; } .story-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; } .story-door { padding: 15px; } .story-door strong { font-size: 19px; } .calendar-surprise-actions { align-items: stretch; flex-direction: column; } .sweater-grid { gap: 6px; } .surprise-hub, .playground, .story-calendar { border-radius: 14px; } .story-controls { flex-direction: column; } }
