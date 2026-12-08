@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(self), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://plausible.shipsolo.io; connect-src 'self' https://cloudflareinsights.com https://plausible.shipsolo.io; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://*.clarity.ms https://c.bing.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://plausible.shipsolo.io https://*.clarity.ms https://c.bing.com; connect-src 'self' https://cloudflareinsights.com https://plausible.shipsolo.io https://*.clarity.ms https://c.bing.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   X-Frame-Options: DENY
 
 # Long-lived, immutable art and vendor bundles. Every reference to /art/* and /vendor/* is
@@ -46,6 +46,8 @@
 /why-play.css
   Cache-Control: public, max-age=3600
 /app.js
+  Cache-Control: public, max-age=3600
+/clarity.js
   Cache-Control: public, max-age=3600
 /checkout.js
   Cache-Control: public, max-age=3600

@@ -159,6 +159,7 @@
       }
     </style>
     <script defer data-domain="adventwithfriends.giving" src="https://plausible.shipsolo.io/js/script.js"></script>
+    <script async src="/clarity.js?v=20261208"></script>
   </head>
   <body>
     <div class="legal-wrap">
@@ -171,7 +172,7 @@
       <article class="legal-card">
         <h1>Privacy notice</h1>
         <p class="legal-meta">
-          <span>Effective December 6, 2026</span><span class="meta-separator"> &middot; </span><span>Advent With Friends</span>
+          <span>Effective December 8, 2026</span><span class="meta-separator"> &middot; </span><span>Advent With Friends</span>
         </p>
         <p class="legal-lead">
           Advent With Friends is a free advent calendar that your friends fill with notes, one door at a time. This page
@@ -185,7 +186,7 @@
             <li>We store the words people put into a calendar, plus the details needed to show those words to the right people.</li>
             <li>There are no accounts. Your calendar belongs to the browser you made it in.</li>
             <li>Nothing expires on its own. A calendar stays until its maker deletes it.</li>
-            <li>We do not sell or share your personal information.</li>
+            <li>We do not sell personal information or share it for advertising.</li>
           </ul>
         </section>
 
@@ -250,8 +251,8 @@
         <h2>What your browser keeps</h2>
         <p>
           The first time you open a calendar, your browser generates a long random identifier and stores it locally. That
-          identifier is how the server recognizes your calendar as yours and your notes as yours. We do not set cookies
-          anywhere on the site.
+          identifier is how the server recognizes your calendar as yours and your notes as yours. The calendar itself
+          uses local storage rather than cookies. Our session replay provider may use its own cookies, as explained below.
         </p>
         <p>
           Your browser keeps the maker identifier and, if we generated it for you, a copy of your recovery code. Clearing
@@ -322,17 +323,21 @@
         </p>
 
         <h2>What we do not do</h2>
-        <p>We do not sell or share your personal information.</p>
+        <p>We do not sell personal information or share it for advertising.</p>
         <p>
           We use one small, privacy-friendly analytics service (Plausible) to know how many people visit and which
           pages they read. It uses no cookies, does not follow you across other sites, and does not build a profile of
-          you. Because it collects no personal data and no advertising identifiers, there is no analytics banner to
-          dismiss and no preference to set. There is no advertising network, no social pixel and no cross-site tracking
-          on this site. We do not send marketing email, because we never collect an address to send it to.
+          you. We also use Microsoft Clarity to understand where visitors get stuck. Clarity recreates page views,
+          clicks and scrolling as a session replay; it is not a camera recording. We ask Clarity to deny analytics and
+          advertising storage by default, though limited cookieless activity may still be recorded. Private note text,
+          promises, music links and replies are masked in replays; form inputs are masked too. Clarity does not receive
+          your voice recording or card details entered on Waffo's separate checkout page. Clarity may use its own
+          cookies depending on your browser, location and project settings. There is no advertising network or social
+          pixel on this site. We do not send marketing email, because we never collect an address to send it to.
         </p>
 
         <h2>The services that make the site run</h2>
-        <p>Three providers sit behind the site, and the typefaces are served from our own domain. Each one sees only what its job requires.</p>
+        <p>These providers support the site, and the typefaces are served from our own domain. Each one sees only what its job requires.</p>
         <ul>
           <li>
             <strong>Cloudflare</strong> serves the pages and hosts the calendar database. Requests pass through its
@@ -350,8 +355,14 @@
           <li>
             <strong>Plausible</strong> counts visits and page views in an anonymous way. It sets no cookies and stores
             no personal information: each event carries only the page address, the referring page, a coarse device
-            type and the country, and a short-lived local flag stops the same page being counted twice. Nothing from
-            your calendar, your name or any note is ever sent to it.
+            type and the country, and a short-lived local flag stops the same page being counted twice. A calendar page
+            address includes its public calendar ID, but not its notes or private recovery credentials.
+          </li>
+          <li>
+            <strong>Microsoft Clarity</strong> provides session replays and interaction patterns. We mask private
+            messages and recovery information, and ask it not to store analytics or advertising cookies by default.
+            It sees the page address, including a public calendar ID when you visit a calendar. Its replay data is
+            separate from your calendar and cannot open a sealed door.
           </li>
         </ul>
         <p class="legal-note">

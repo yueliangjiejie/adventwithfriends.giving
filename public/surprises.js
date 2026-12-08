@@ -35,6 +35,7 @@ async function wavFromRecording(blob) {
 
 function mountVoiceRecorder(mount, practice = false) {
   let blob, stream, recorder, timer, started, url, active = true, processing = false;
+  mount.setAttribute('data-clarity-mask', 'true');
   mount.innerHTML = `<div class="voice-editor"><p class="field-label">Say it in your own voice <span>Optional · up to 30 seconds</span></p><p>Share a memory or a warm hello. ${practice ? 'Practice here; this recording stays on your device.' : 'Only the maker can listen after opening the door. You can listen to your own note. Anonymous hides your written name, not the sound of your voice.'}</p><button class="button button-light" id="record-voice" type="button">Record a voice gift</button><button class="button button-light" id="stop-voice" type="button" hidden>Stop recording</button><span id="voice-timer" role="status"></span><audio id="voice-preview" controls preload="none" hidden></audio><button class="text-button" id="remove-draft-voice" type="button" hidden>Remove recording</button><p class="voice-status" role="status"></p></div>`;
   const record = mount.querySelector('#record-voice'), stop = mount.querySelector('#stop-voice'), status = mount.querySelector('.voice-status'), preview = mount.querySelector('audio'), remove = mount.querySelector('#remove-draft-voice');
   const stopTracks = () => { stream?.getTracks().forEach(track => track.stop()); stream = null; clearInterval(timer); };
@@ -92,7 +93,7 @@ function bindNoteSurprises(note) {
   const mount = modalContent.querySelector('.note-surprises');
   if (!mount) return;
   if (note.voice) {
-    const panel = document.createElement('section'); panel.className = 'voice-gift';
+    const panel = document.createElement('section'); panel.className = 'voice-gift'; panel.setAttribute('data-clarity-mask', 'true');
     panel.innerHTML = `<p class="eyebrow">A VOICE TO KEEP CLOSE</p><p>${Math.ceil(note.voiceSeconds)} seconds, from your friend.</p><button class="button button-primary" id="listen-voice">Unwrap the voice message</button><audio controls preload="none" hidden></audio><p class="voice-status" role="status"></p><button class="text-button danger-text" id="delete-voice">Remove this recording</button>`;
     mount.append(panel);
     const audio = panel.querySelector('audio'); let active = true;

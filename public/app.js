@@ -187,7 +187,7 @@ function nextEmptyDoor() {
 
 function renderCalendar() {
   if (calendar.mode === 'story') return renderStoryCalendar();
-  document.title = `${calendar.ownerName}’s Advent Calendar — Advent With Friends`;
+  document.title = 'Your Advent Calendar — Advent With Friends';
   document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
   const theme = themes[calendar.theme] || themes.gingerbread;
   document.body.className = `calendar-page ${theme.className}`;
@@ -198,7 +198,7 @@ function renderCalendar() {
   app.innerHTML = `
     <div class="festive-workspace active-workspace">
       <section class="calendar-main">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A COUNTDOWN MADE TOGETHER</p><h1 title="${escapeHTML(calendar.ownerName)}’s Christmas">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p>${owner ? 'Little gifts from the people who know you best.' : `Leave a note in ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A COUNTDOWN MADE TOGETHER</p><h1 data-clarity-mask="true">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p ${owner?'':'data-clarity-mask="true"'}>${owner ? 'Little gifts from the people who know you best.' : `Leave a note in ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
         <section class="doors-panel gift-board">${owner?'':'<p class="board-instruction">Tap an empty gift to leave a note.</p>'}<div class="door-grid" aria-label="24 advent calendar doors">${calendar.doors.map(renderDoor).join('')}</div></section>
         <div class="board-key"><span><i class="status-dot"></i> Waiting for a note</span><span><i class="status-dot filled-dot"></i> A surprise inside</span><span><i class="status-dot opened-dot"></i> Unwrapped</span></div>
       </section>
@@ -344,7 +344,7 @@ function showNote(note) {
   const ownNote = calendar?.doors.some(door => door.mine && door.note?.id === note.id);
   const canReport = Boolean(calendar?.owner && note.id && !ownNote);
   const options = canReport ? `<details class="note-more"><summary aria-label="More note options">More <span aria-hidden="true">⋯</span></summary><div class="note-more-panel"><button type="button" class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button></div></details>` : '<span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span>';
-  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span>${options}</div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><div class="reply-mount"></div>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span>${options}</div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper" data-clarity-mask="true"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><div class="reply-mount"></div>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   renderReaction(note);
   renderReply(note);
@@ -367,7 +367,7 @@ async function reviewAll() {
   try {
     const result = await api(`calendars/${encodeURIComponent(calendar.id)}/review`, { headers: { authorization: `Bearer ${ownerToken(calendar.id)}` } });
     const notes = result.notes;
-    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
+    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list" data-clarity-mask="true">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
     modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   } catch (error) { showToast(error.message); }
 }
@@ -624,7 +624,7 @@ function renderReply(note) {
       finally { button.disabled = false; }
     };
   } else if (note.ownerReply) {
-    mount.innerHTML = `<div class="reply-panel reply-received"><span>${escapeHTML(calendar.ownerName)} wrote back</span><p>${escapeHTML(note.ownerReply).replace(/\n/g, '<br>')}</p></div>`;
+    mount.innerHTML = `<div class="reply-panel reply-received" data-clarity-mask="true"><span>${escapeHTML(calendar.ownerName)} wrote back</span><p>${escapeHTML(note.ownerReply).replace(/\n/g, '<br>')}</p></div>`;
   }
 }
 
