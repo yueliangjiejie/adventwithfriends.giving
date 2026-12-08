@@ -38,6 +38,12 @@ One unpaid $4.99 checkout page was inspected. Its name and amount matched, but i
 
 Before actual collection: confirm the key environment, configure isolated test credentials and IDs for a genuine test payment/webhook run, then configure production credentials and webhook delivery. Product creation, local fixtures and a checkout page alone do not establish real collection or settlement.
 
+## 2026-12-09 live status
+
+Read-only Waffo checks now return `prodEnabled: true`, the correct support email and website, and eight active products with production versions. The locally configured private key matched exactly one Waffo API key, whose environment is `prod`. A production Raw HTTP webhook was added and read back with URL `https://adventwithfriends.giving/api/shop/webhook`, subscribed to `order.completed` and `refund.succeeded`. The published endpoint rejects a forged notification with HTTP 401.
+
+The live `/api/shop/status` still returns `salesOpen: false`, `environment: test` and no available SKUs. Cloudflare Pages lists `WAFFO_MERCHANT_ID` and `WAFFO_PRIVATE_KEY` as encrypted production secrets, but their values cannot be verified through that listing. Real checkout, signed Waffo delivery, refund delivery and settlement remain unverified; do not describe them as complete.
+
 ## Verification
 
 - Manual acceptance: run `npm run qa:paid`, then open `http://localhost:8791/paid-test.html`. This creates a fresh temporary copy of the app with isolated local D1/R2, six role-based test entries, 165 fixture snowflakes, wrapping credits, nine revealed sample styles and a whole-calendar skin. It includes no Waffo credential or enabled checkout. Identity bootstrap files exist only in the temporary copy, never in `public/` or a production deploy. Ctrl+C stops the local server; rerunning creates fresh data. These are delivery/effect fixtures, not successful payments or real refunds.
