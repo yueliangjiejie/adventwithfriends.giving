@@ -17,6 +17,7 @@
     "test:magic:browser": "node tests/shared-magic-browser.cjs",
     "test:layout": "node tests/calendar-first.cjs",
     "test:guide": "node tests/how-it-works.cjs",
+    "test:advent": "node tests/advent-friends-guide.cjs",
     "capture:guide": "node scripts/capture-guide.cjs",
     "icons:generate": "node scripts/generate-brand-icons.cjs",
     "test:icons": "node tests/brand-icons.cjs",
