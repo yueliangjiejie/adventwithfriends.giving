@@ -12,13 +12,14 @@ const items = [...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.cale
 const env = { DB: db, WAFFO_SALES_ENABLED: 'true', WAFFO_ENVIRONMENT: 'test', WAFFO_CREDENTIAL_ENVIRONMENT:'test', WAFFO_STORE_ID: 'fixture-store', WAFFO_MERCHANT_ID: 'fixture-merchant', WAFFO_PRIVATE_KEY: 'fixture-unused', WAFFO_PRODUCT_IDS: JSON.stringify(Object.fromEntries(items.map(item => [item.id, `fixture-${item.id}`]))), PUBLIC_ORIGIN: base };
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const ids = [], orders = [];
+let apiRequests = 0;
 let remoteCalls = 0;
 const service = {
   async create(_, params, id) { remoteCalls++; const item = items.find(item => item.id === params.metadata.sku); assert.equal(params.productId, `fixture-${item.id}`); assert.equal(params.priceSnapshot.amount, (item.amountCents / 100).toFixed(2)); return { sessionId: `fixture-${id}`, checkoutUrl: `https://pancake.waffo.ai/fixture/${id}` }; },
   verify(_, raw, signature) { return verifyWebhook(raw, signature, { publicKey: publicKey.export({ format: 'pem', type: 'spki' }) }); }
 };
 async function api(path, method = 'GET', data, writerKey = writer, expected = 200, asOwner = false) {
-  const response = await fetch(`${base}/api/${path}`, { method, headers: { 'content-type': 'application/json', 'x-writer-token': writerKey, ...(asOwner ? { authorization: `Bearer ${owner}` } : {}) }, body: data ? JSON.stringify(data) : undefined });
+  const response = await fetch(`${base}/api/${path}`, { method, headers: { 'content-type': 'application/json', 'x-writer-token': writerKey, 'cf-connecting-ip': `198.51.100.${Math.floor(apiRequests++ / 30) + 1}`, ...(asOwner ? { authorization: `Bearer ${owner}` } : {}) }, body: data ? JSON.stringify(data) : undefined });
   const result = await response.json(); assert.equal(response.status, expected, `${path}: ${JSON.stringify(result)}`); return result;
 }
 async function shop(path, method = 'GET', data, writerKey = writer, expected = 200) {
@@ -73,7 +74,7 @@ try {
   const bobCal = await calendar(), bobRace = await calendar();
   for (const door of [1, 2, 3]) await api(`calendars/${bobCal}/notes`, 'POST', { ...note(door, 'wrap_gold', 'snowflakes'), writerToken: bob }, bob);
   assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 5);
-  const responses = await Promise.all([4, 5].map(door => fetch(`${base}/api/calendars/${bobRace}/notes`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...note(door, 'wrap_gold', 'snowflakes'), writerToken: bob }) })));
+  const responses = await Promise.all([4, 5].map(door => fetch(`${base}/api/calendars/${bobRace}/notes`, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.250' }, body: JSON.stringify({ ...note(door, 'wrap_gold', 'snowflakes'), writerToken: bob }) })));
   assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]); assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 0);
   await api(`calendars/${bobCal}`, 'DELETE', null, writer, 200, true); ids.splice(ids.indexOf(bobCal), 1); assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 0, 'deleting notes must not restore spent coins');
   await event(bobOrder, 'refund.succeeded'); const raceView = await api(`calendars/${bobRace}`, 'GET', null, bob); assert(raceView.doors.filter(door => door.filled).every(door => !door.wrapping));
