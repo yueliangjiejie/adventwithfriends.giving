@@ -92,3 +92,7 @@ The runtime runs `shipsite-check` and records the live results. Static data-line
 1. "QA evidence records that POST /api/_site/events answers on the production route" — `DATA events-route` above.
 2. "QA evidence confirms all analytics IDs are read from lib/site-config.json, not hardcoded" — `DATA analytics-tags` above.
 3. "Review notes stored at docs/shipsite/changes/analytics-live-install/review.md" — this file.
+
+## Addendum — preview repair (task_preview_repair_chganalytics8ab78fe1_0)
+
+The preview build at pinned base `4c1449158ff6` failed with `build_reads_outside_repository`: `functions/_middleware.js` line 1 imports `../lib/site-config.json`, and the repository did not contain that file, so the mandated functions build could not bundle and no preview version could be uploaded. Repair: `lib/site-config.json` is now committed at the repository root with the owner's current `analyticsTags` exactly as the change record holds them. The middleware import needed no change — `../lib/` from `functions/` resolves inside the repository once the file is committed, and no measurement id is written in code. Finding 1 above (no `'unsafe-inline'` allowance for the injected inline bootstrap) is unchanged by this repair.
