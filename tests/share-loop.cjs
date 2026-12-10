@@ -5,10 +5,10 @@ const os = require('node:os');
 const path = require('node:path');
 
 (async () => {
-  const browser = await chromium.launch({headless:true});
+  const browser = await chromium.launch({headless:true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined});
   const base = process.env.TEST_URL || 'http://localhost:8788';
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'advent-share-loop-'));
-  const ownerContext = await browser.newContext({acceptDownloads:true, timezoneId:'America/New_York'});
+  const ownerContext = await browser.newContext({acceptDownloads:true, timezoneId:'America/New_York', viewport:{width:390,height:844}, isMobile:true});
   const guestContext = await browser.newContext();
   const owner = await ownerContext.newPage();
   const guest = await guestContext.newPage();
@@ -21,6 +21,16 @@ const path = require('node:path');
     await owner.locator('#story-picture').waitFor();
     id = new URL(owner.url()).pathname.split('/').pop();
     ownerKey = await owner.evaluate(id => localStorage.getItem(`hf-owner-${id}`), id);
+    await owner.locator('[data-door="24"]').click();
+    assert.match(await owner.locator('#modal-content h2').textContent(), /Door 24 needs a friend/);
+    assert.equal(await owner.locator('#invite-link').inputValue(), `${base}/calendar/${id}`);
+    await owner.locator('.modal-close').click();
+    await owner.locator('#share-calendar').click();
+    assert.match(await owner.locator('#modal-content h2').textContent(), /Invite your friends/);
+    await owner.locator('#invite-copy').click();
+    await owner.waitForFunction(() => /copy|copied/i.test(document.querySelector('#invite-status')?.textContent || ''), null, {timeout: 5000});
+    assert.match(await owner.locator('#invite-status').textContent(), /copy|copied/i);
+    await owner.locator('.modal-close').click();
     assert.equal(await owner.locator('#gift-card').count(),0,'physical gift entry must be gone');
     assert.equal(await owner.evaluate(() => typeof window.qrcode),'undefined','QR generator must not be loaded');
     assert.equal(await owner.locator('.calendar-code strong').textContent(), id.toUpperCase().match(/.{4}/g).join('-'));
@@ -73,6 +83,9 @@ const path = require('node:path');
     assert(ics.includes(`/calendar/${id}`));
     assert.match(ics, /DTSTART:\d{4}1201T090000/);
 
+    // The export uses the native share sheet when available; force its download fallback
+    // so this browser test can verify the generated image file.
+    await owner.evaluate(() => { Object.defineProperty(navigator, 'canShare', {value:undefined, configurable:true}); });
     const storyDownload = owner.waitForEvent('download');
     await owner.locator('#story-picture').click();
     const story = await storyDownload;
@@ -91,7 +104,7 @@ const path = require('node:path');
     await recovered.locator('#owner-login-form button').click();
     await recovered.locator('#delete-calendar').waitFor();
     await secondDevice.close();
-    console.log('PASS: code entry, secret note, empty-door progress, daily ICS, story PNG and automatic cross-device recovery.');
+    console.log('PASS: owner gift and invite button show a copyable link; code entry, secret note, empty-door progress, daily ICS, story PNG and automatic cross-device recovery.');
   } finally {
     if (id && ownerKey) {
       const deleted = await owner.evaluate(async ({id, ownerKey}) => {

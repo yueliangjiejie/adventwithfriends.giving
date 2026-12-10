@@ -286,7 +286,7 @@ async function onDoor(number) {
   // Owner reached an empty door. Filled doors already returned above, so there is no
   // "already has a note" case to preserve here. Point the maker at the invite instead of
   // letting them fill their own calendar (the API rejects it too).
-  if (calendar.owner) return showToast("This is your own calendar. Share the link so friends can fill the doors.");
+  if (calendar.owner) return openInviteDialog(number);
   showNoteForm(number);
 }
 
@@ -430,18 +430,29 @@ function openSentNote(doorNumber) {
   modalContent.querySelector("#reread-my-note")?.addEventListener("click", () => { modal.close(); showNote(ownDoor.note); });
 }
 
-async function shareCalendar() {
+function shareCalendar() { openInviteDialog(); }
+
+function openInviteDialog(doorNumber = null) {
   const url = calendarLink();
-    // Owner shares the invitation written for the friend receiving it; a guest sharing someone
+  // Owner shares the invitation written for the friend receiving it; a guest sharing someone
   // else's calendar must not claim authorship of it.
   const shareText = calendar.mode === 'story' ? 'Read The Star We Made with me: one Christmas chapter a day. Choose together what happens next.' : calendar.owner ? 'I made an advent calendar. Pick a door and leave me a note — I’ll open it on that day.'
     : `Leave a note behind a door on ${calendar.ownerName}’s advent calendar — they’ll open it on that day.`;
   const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: shareText, url };
-  try {
-    if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) { await navigator.share(shareData); reportSiteEvent("calendar_shared"); }
-    else await navigator.clipboard.writeText(url);
-    showToast(navigator.share ? "Your calendar is ready to share!" : "Calendar link copied!");
-  } catch (error) { if (error.name !== "AbortError") copyCalendarLink(); }
+  const canShare = navigator.share && (!navigator.canShare || navigator.canShare(shareData));
+  const title = calendar.mode === 'story' ? 'Invite friends into the story.' : doorNumber ? `Door ${doorNumber} needs a friend.` : 'Invite your friends.';
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">ONE LINK · A LITTLE CHRISTMAS TOGETHER</p><h2>${title}</h2><p class="modal-subtitle">${calendar.mode === 'story' ? 'Send this link so friends can read and choose with you.' : 'Send this link to a friend or group chat. Friends choose an empty gift and leave a note for its day.'}</p><label class="field-label" for="invite-link">Invitation link</label><input class="text-input invite-link" id="invite-link" value="${escapeHTML(url)}" readonly><div class="invite-actions"><button type="button" class="button button-primary button-wide" id="invite-copy">Copy invitation link →</button>${canShare ? '<button type="button" class="button button-light button-wide" id="invite-system">Share with another app ↗</button>' : ''}</div><p class="invite-status" id="invite-status" role="status">Anyone with this link can open the calendar. Keep your recovery code private.</p>`);
+  modalContent.querySelector('.modal-close').onclick = () => modal.close();
+  const status = modalContent.querySelector('#invite-status');
+  modalContent.querySelector('#invite-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); reportSiteEvent("link_copied"); status.textContent = 'Link copied. Paste it into a message to your friends.'; }
+    catch { const input = modalContent.querySelector('#invite-link'); input.focus(); input.select(); status.textContent = 'Select and copy this link, then send it to your friends.'; }
+  };
+  modalContent.querySelector('#invite-system')?.addEventListener('click', async () => {
+    status.textContent = 'Opening your sharing options…';
+    try { await navigator.share(shareData); reportSiteEvent("calendar_shared"); status.textContent = 'Your sharing options are closed. You can still copy the link here.'; }
+    catch (error) { status.textContent = error.name === 'AbortError' ? 'Sharing was canceled. You can copy the link here.' : 'Sharing was unavailable. Copy the link instead.'; }
+  });
 }
 
 async function copyCalendarLink() {
