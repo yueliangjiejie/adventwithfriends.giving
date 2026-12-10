@@ -46,6 +46,24 @@ async function api(path, options = {}) {
   return data;
 }
 
+// Site measurement: fire-and-forget reports to /api/_site/events, per the
+// event plan in docs/owner-accounts.md ("Events"). Reporting failures are
+// swallowed so measurement can never disturb the calendar for visitors.
+function reportSiteEvent(name, props = {}) {
+  try {
+    fetch("/api/_site/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, path: `${location.pathname}${location.search}`, props }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch { /* Measurement must stay invisible to visitors. */ }
+}
+
+function reportPageView() {
+  reportSiteEvent("page_view");
+}
+
 function dateInTimezone(timezone) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
   const parsed = Object.fromEntries(parts.map((part) => [part.type, Number(part.value)]));
@@ -124,6 +142,7 @@ function home() {
   const anchor = ['#how-it-works', '#make-calendar', '#why-play'].includes(location.hash) ? document.querySelector(location.hash) : null;
   if (anchor) requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start', behavior: 'instant' }));
   else window.scrollTo({ top: 0, behavior: 'instant' });
+  reportPageView();
 }
 
 async function createCalendar(event) {
@@ -144,6 +163,7 @@ async function createCalendar(event) {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   try {
     const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
+    reportSiteEvent("calendar_created", { theme });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
     history.pushState({}, "", `/calendar/${result.id}`);
@@ -171,8 +191,10 @@ async function loadCalendar(id) {
     renderCalendar();
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && !modal.open) showPurchaseStatus(purchase);
+    reportPageView();
   } catch (error) {
     app.innerHTML = `<section class="error-card"><div class="error-art">${uiIcon("gift")}</div><p class="eyebrow">A LITTLE MIX-UP</p><h1>We couldn’t find that calendar.</h1><p>${escapeHTML(error.message)}</p><a class="button button-primary" href="/">Make a new calendar</a></section>`;
+    reportPageView();
   }
 }
 
@@ -187,7 +209,7 @@ function nextEmptyDoor() {
 
 function renderCalendar() {
   if (calendar.mode === 'story') return renderStoryCalendar();
-  document.title = `${calendar.ownerName}’s Advent Calendar — Advent With Friends`;
+  document.title = 'Your Advent Calendar — Advent With Friends';
   document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
   const theme = themes[calendar.theme] || themes.gingerbread;
   document.body.className = `calendar-page ${theme.className}`;
@@ -198,7 +220,7 @@ function renderCalendar() {
   app.innerHTML = `
     <div class="festive-workspace active-workspace">
       <section class="calendar-main">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A COUNTDOWN MADE TOGETHER</p><h1 title="${escapeHTML(calendar.ownerName)}’s Christmas">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p>${owner ? 'Little gifts from the people who know you best.' : `Leave a note in ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A COUNTDOWN MADE TOGETHER</p><h1 data-clarity-mask="true">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p ${owner?'':'data-clarity-mask="true"'}>${owner ? 'Little gifts from the people who know you best.' : `Leave a note in ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
         <section class="doors-panel gift-board">${owner?'':'<p class="board-instruction">Tap an empty gift to leave a note.</p>'}<div class="door-grid" aria-label="24 advent calendar doors">${calendar.doors.map(renderDoor).join('')}</div></section>
         <div class="board-key"><span><i class="status-dot"></i> Waiting for a note</span><span><i class="status-dot filled-dot"></i> A surprise inside</span><span><i class="status-dot opened-dot"></i> Unwrapped</span></div>
       </section>
@@ -253,6 +275,7 @@ async function onDoor(number) {
     try {
       await api(`calendars/${calendar.id}/open`, { method: "POST", headers: { authorization: `Bearer ${ownerToken(calendar.id)}` }, body: JSON.stringify({ door: number }) });
       if (!calendar.opened.includes(number)) calendar.opened.push(number);
+      if (!alreadyOpened) reportSiteEvent("door_opened", { door: number });
       renderCalendar();
       return alreadyOpened && door.note ? showNote(door.note) : unwrapDoor(door);
     } catch (error) { return showToast(error.message); }
@@ -263,7 +286,7 @@ async function onDoor(number) {
   // Owner reached an empty door. Filled doors already returned above, so there is no
   // "already has a note" case to preserve here. Point the maker at the invite instead of
   // letting them fill their own calendar (the API rejects it too).
-  if (calendar.owner) return showToast("This is your own calendar. Share the link so friends can fill the doors.");
+  if (calendar.owner) return openInviteDialog(number);
   showNoteForm(number);
 }
 
@@ -322,6 +345,7 @@ function showNoteForm(number) {
     button.textContent = "Saving your note…";
     try {
       const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
+      reportSiteEvent("note_created", { door: number });
       localSet(draftKey(calendar.id),'');
       if (recording) {
         button.textContent = 'Wrapping your voice gift…';
@@ -344,7 +368,7 @@ function showNote(note) {
   const ownNote = calendar?.doors.some(door => door.mine && door.note?.id === note.id);
   const canReport = Boolean(calendar?.owner && note.id && !ownNote);
   const options = canReport ? `<details class="note-more"><summary aria-label="More note options">More <span aria-hidden="true">⋯</span></summary><div class="note-more-panel"><button type="button" class="text-button report-button" id="report-note">${uiIcon("flag")} Report this note</button></div></details>` : '<span class="letter-lines">✦ &nbsp; ✧ &nbsp; ✦</span>';
-  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span>${options}</div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><div class="reply-mount"></div>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><div class="letter-top"><span>${renderSticker(note.sticker)}</span>${options}</div><p class="eyebrow">A LITTLE NOTE, JUST FOR YOU</p><h2>${note.door ? `Door ${note.door}` : "A note from a friend"}</h2><div class="letter-paper" data-clarity-mask="true"><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<div class="promise-card"><span>OUR LITTLE PROMISE</span><strong>${escapeHTML(note.promise)}</strong></div>` : ""}${playlistMarkup(note.playlistUrl)}<div class="letter-signature">With love,<br><strong>${escapeHTML(note.author || "A friend")}</strong></div></div><div class="reply-mount"></div>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   renderReaction(note);
   renderReply(note);
@@ -367,7 +391,7 @@ async function reviewAll() {
   try {
     const result = await api(`calendars/${encodeURIComponent(calendar.id)}/review`, { headers: { authorization: `Bearer ${ownerToken(calendar.id)}` } });
     const notes = result.notes;
-    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
+    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list" data-clarity-mask="true">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
     modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   } catch (error) { showToast(error.message); }
 }
@@ -378,7 +402,7 @@ async function reportNote(noteId) {
   modalContent.querySelector("#report-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const reason = new FormData(event.currentTarget).get("reason");
-    try { await api("notes/report", { method: "POST", body: JSON.stringify({ noteId, reason, reporterToken: writerToken() }) }); modal.close(); showToast("Thanks for helping keep it kind."); }
+    try { await api("notes/report", { method: "POST", body: JSON.stringify({ noteId, reason, reporterToken: writerToken() }) }); reportSiteEvent("note_reported", { reason }); modal.close(); showToast("Thanks for helping keep it kind."); }
     catch (error) { showToast(error.message); }
   });
 }
@@ -406,22 +430,33 @@ function openSentNote(doorNumber) {
   modalContent.querySelector("#reread-my-note")?.addEventListener("click", () => { modal.close(); showNote(ownDoor.note); });
 }
 
-async function shareCalendar() {
+function shareCalendar() { openInviteDialog(); }
+
+function openInviteDialog(doorNumber = null) {
   const url = calendarLink();
-    // Owner shares the invitation written for the friend receiving it; a guest sharing someone
+  // Owner shares the invitation written for the friend receiving it; a guest sharing someone
   // else's calendar must not claim authorship of it.
   const shareText = calendar.mode === 'story' ? 'Read The Star We Made with me: one Christmas chapter a day. Choose together what happens next.' : calendar.owner ? 'I made an advent calendar. Pick a door and leave me a note — I’ll open it on that day.'
     : `Leave a note behind a door on ${calendar.ownerName}’s advent calendar — they’ll open it on that day.`;
   const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: shareText, url };
-  try {
-    if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) await navigator.share(shareData);
-    else await navigator.clipboard.writeText(url);
-    showToast(navigator.share ? "Your calendar is ready to share!" : "Calendar link copied!");
-  } catch (error) { if (error.name !== "AbortError") copyCalendarLink(); }
+  const canShare = navigator.share && (!navigator.canShare || navigator.canShare(shareData));
+  const title = calendar.mode === 'story' ? 'Invite friends into the story.' : doorNumber ? `Door ${doorNumber} needs a friend.` : 'Invite your friends.';
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">ONE LINK · A LITTLE CHRISTMAS TOGETHER</p><h2>${title}</h2><p class="modal-subtitle">${calendar.mode === 'story' ? 'Send this link so friends can read and choose with you.' : 'Send this link to a friend or group chat. Friends choose an empty gift and leave a note for its day.'}</p><label class="field-label" for="invite-link">Invitation link</label><input class="text-input invite-link" id="invite-link" value="${escapeHTML(url)}" readonly><div class="invite-actions"><button type="button" class="button button-primary button-wide" id="invite-copy">Copy invitation link →</button>${canShare ? '<button type="button" class="button button-light button-wide" id="invite-system">Share with another app ↗</button>' : ''}</div><p class="invite-status" id="invite-status" role="status">Anyone with this link can open the calendar. Keep your recovery code private.</p>`);
+  modalContent.querySelector('.modal-close').onclick = () => modal.close();
+  const status = modalContent.querySelector('#invite-status');
+  modalContent.querySelector('#invite-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); reportSiteEvent("link_copied"); status.textContent = 'Link copied. Paste it into a message to your friends.'; }
+    catch { const input = modalContent.querySelector('#invite-link'); input.focus(); input.select(); status.textContent = 'Select and copy this link, then send it to your friends.'; }
+  };
+  modalContent.querySelector('#invite-system')?.addEventListener('click', async () => {
+    status.textContent = 'Opening your sharing options…';
+    try { await navigator.share(shareData); reportSiteEvent("calendar_shared"); status.textContent = 'Your sharing options are closed. You can still copy the link here.'; }
+    catch (error) { status.textContent = error.name === 'AbortError' ? 'Sharing was canceled. You can copy the link here.' : 'Sharing was unavailable. Copy the link instead.'; }
+  });
 }
 
 async function copyCalendarLink() {
-  try { await navigator.clipboard.writeText(calendarLink()); showToast("Calendar link copied!"); }
+  try { await navigator.clipboard.writeText(calendarLink()); reportSiteEvent("link_copied"); showToast("Calendar link copied!"); }
   catch { openModal(`<button class="modal-close" aria-label="Close">×</button><h2>Copy your calendar link</h2><p class="modal-subtitle">Tap and hold the link to copy it.</p><input class="text-input copy-fallback" value="${escapeHTML(calendarLink())}" readonly>`); modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close()); modalContent.querySelector("input").select(); }
 }
 
@@ -507,9 +542,9 @@ async function deleteCalendar() {
 }
 
 function route() {
-  if (/^\/wallet\/?$/.test(location.pathname)) return showWalletPage();
-  if (/^\/play\/?$/.test(location.pathname)) return renderPlayground();
-  if (/^\/pricing\/?$/.test(location.pathname)) return renderPricing();
+  if (/^\/wallet\/?$/.test(location.pathname)) { showWalletPage(); reportPageView(); return; }
+  if (/^\/play\/?$/.test(location.pathname)) { renderPlayground(); reportPageView(); return; }
+  if (/^\/pricing\/?$/.test(location.pathname)) { renderPricing(); reportPageView(); return; }
   const match = location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
   if (match) loadCalendar(decodeURIComponent(match[1]));
   else home();
@@ -624,7 +659,7 @@ function renderReply(note) {
       finally { button.disabled = false; }
     };
   } else if (note.ownerReply) {
-    mount.innerHTML = `<div class="reply-panel reply-received"><span>${escapeHTML(calendar.ownerName)} wrote back</span><p>${escapeHTML(note.ownerReply).replace(/\n/g, '<br>')}</p></div>`;
+    mount.innerHTML = `<div class="reply-panel reply-received" data-clarity-mask="true"><span>${escapeHTML(calendar.ownerName)} wrote back</span><p>${escapeHTML(note.ownerReply).replace(/\n/g, '<br>')}</p></div>`;
   }
 }
 
