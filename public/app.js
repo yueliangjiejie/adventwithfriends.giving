@@ -46,6 +46,24 @@ async function api(path, options = {}) {
   return data;
 }
 
+// Site measurement: fire-and-forget reports to /api/_site/events, per the
+// event plan in docs/owner-accounts.md ("Events"). Reporting failures are
+// swallowed so measurement can never disturb the calendar for visitors.
+function reportSiteEvent(name, props = {}) {
+  try {
+    fetch("/api/_site/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, path: `${location.pathname}${location.search}`, props }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch { /* Measurement must stay invisible to visitors. */ }
+}
+
+function reportPageView() {
+  reportSiteEvent("page_view");
+}
+
 function dateInTimezone(timezone) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
   const parsed = Object.fromEntries(parts.map((part) => [part.type, Number(part.value)]));
@@ -124,6 +142,7 @@ function home() {
   const anchor = ['#how-it-works', '#make-calendar', '#why-play'].includes(location.hash) ? document.querySelector(location.hash) : null;
   if (anchor) requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start', behavior: 'instant' }));
   else window.scrollTo({ top: 0, behavior: 'instant' });
+  reportPageView();
 }
 
 async function createCalendar(event) {
@@ -144,6 +163,7 @@ async function createCalendar(event) {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   try {
     const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
+    reportSiteEvent("calendar_created", { theme });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
     history.pushState({}, "", `/calendar/${result.id}`);
@@ -171,8 +191,10 @@ async function loadCalendar(id) {
     renderCalendar();
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && !modal.open) showPurchaseStatus(purchase);
+    reportPageView();
   } catch (error) {
     app.innerHTML = `<section class="error-card"><div class="error-art">${uiIcon("gift")}</div><p class="eyebrow">A LITTLE MIX-UP</p><h1>We couldn’t find that calendar.</h1><p>${escapeHTML(error.message)}</p><a class="button button-primary" href="/">Make a new calendar</a></section>`;
+    reportPageView();
   }
 }
 
@@ -253,6 +275,7 @@ async function onDoor(number) {
     try {
       await api(`calendars/${calendar.id}/open`, { method: "POST", headers: { authorization: `Bearer ${ownerToken(calendar.id)}` }, body: JSON.stringify({ door: number }) });
       if (!calendar.opened.includes(number)) calendar.opened.push(number);
+      if (!alreadyOpened) reportSiteEvent("door_opened", { door: number });
       renderCalendar();
       return alreadyOpened && door.note ? showNote(door.note) : unwrapDoor(door);
     } catch (error) { return showToast(error.message); }
@@ -322,6 +345,7 @@ function showNoteForm(number) {
     button.textContent = "Saving your note…";
     try {
       const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
+      reportSiteEvent("note_created", { door: number });
       localSet(draftKey(calendar.id),'');
       if (recording) {
         button.textContent = 'Wrapping your voice gift…';
@@ -378,7 +402,7 @@ async function reportNote(noteId) {
   modalContent.querySelector("#report-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const reason = new FormData(event.currentTarget).get("reason");
-    try { await api("notes/report", { method: "POST", body: JSON.stringify({ noteId, reason, reporterToken: writerToken() }) }); modal.close(); showToast("Thanks for helping keep it kind."); }
+    try { await api("notes/report", { method: "POST", body: JSON.stringify({ noteId, reason, reporterToken: writerToken() }) }); reportSiteEvent("note_reported", { reason }); modal.close(); showToast("Thanks for helping keep it kind."); }
     catch (error) { showToast(error.message); }
   });
 }
@@ -414,14 +438,14 @@ async function shareCalendar() {
     : `Leave a note behind a door on ${calendar.ownerName}’s advent calendar — they’ll open it on that day.`;
   const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: shareText, url };
   try {
-    if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) await navigator.share(shareData);
+    if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) { await navigator.share(shareData); reportSiteEvent("calendar_shared"); }
     else await navigator.clipboard.writeText(url);
     showToast(navigator.share ? "Your calendar is ready to share!" : "Calendar link copied!");
   } catch (error) { if (error.name !== "AbortError") copyCalendarLink(); }
 }
 
 async function copyCalendarLink() {
-  try { await navigator.clipboard.writeText(calendarLink()); showToast("Calendar link copied!"); }
+  try { await navigator.clipboard.writeText(calendarLink()); reportSiteEvent("link_copied"); showToast("Calendar link copied!"); }
   catch { openModal(`<button class="modal-close" aria-label="Close">×</button><h2>Copy your calendar link</h2><p class="modal-subtitle">Tap and hold the link to copy it.</p><input class="text-input copy-fallback" value="${escapeHTML(calendarLink())}" readonly>`); modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close()); modalContent.querySelector("input").select(); }
 }
 
@@ -507,9 +531,9 @@ async function deleteCalendar() {
 }
 
 function route() {
-  if (/^\/wallet\/?$/.test(location.pathname)) return showWalletPage();
-  if (/^\/play\/?$/.test(location.pathname)) return renderPlayground();
-  if (/^\/pricing\/?$/.test(location.pathname)) return renderPricing();
+  if (/^\/wallet\/?$/.test(location.pathname)) { showWalletPage(); reportPageView(); return; }
+  if (/^\/play\/?$/.test(location.pathname)) { renderPlayground(); reportPageView(); return; }
+  if (/^\/pricing\/?$/.test(location.pathname)) { renderPricing(); reportPageView(); return; }
   const match = location.pathname.match(/^\/calendar\/([a-zA-Z0-9-]+)\/?$/);
   if (match) loadCalendar(decodeURIComponent(match[1]));
   else home();
