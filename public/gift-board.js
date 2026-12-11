@@ -7,10 +7,10 @@ function renderGift(number, {preview=false, door=null}={}) {
   const filled = Boolean(door?.filled);
   const mine = Boolean(door?.mine);
   const authorName = door && door.author && door.author !== 'A friend' ? door.author : 'a friend';
-  const description = preview ? `Preview Christmas gift ${number}` : `Door ${number}, ${filled ? mine ? 'your note' : `from ${door.author}` : 'empty gift'}${opened?', opened':''}`;
+  const description = preview ? `Preview Christmas gift ${number}` : `Door ${number}, ${filled ? mine ? 'your note' : `from ${door.author}` : calendar?.owner ? 'empty gift, invite a friend' : 'empty gift'}${opened?', opened':''}`;
   // The 6px caption inside the gift was unreadable and is gone; the native title carries the
   // author on hover and on a long press, which is the only place a phone can show it.
-  const hint = preview ? 'Tap to peek inside a sample gift' : filled ? (mine ? `Door ${number} — your note` : `Door ${number} — a note from ${authorName}`) : `Door ${number} — empty, tap to leave a note`;
+  const hint = preview ? 'Tap to peek inside a sample gift' : filled ? (mine ? `Door ${number} — your note` : `Door ${number} — a note from ${authorName}`) : calendar?.owner ? `Door ${number} — empty, tap to invite a friend` : `Door ${number} — empty, tap to leave a note`;
   const variant = giftVariant(number);
   const paidArt=premiumShellArt(door?.wrapping);
   return `<button class="door-button festive-gift gift-${variant} ${paidArt?'has-premium-wrap':''} ${filled?'has-note':''} ${opened?'is-opened':''} ${mine?'is-mine':''}" style="--gc:${(number-1)%6};--gr:${Math.floor((number-1)/6)}" ${preview?`data-preview-door="${number}"`:`data-door="${number}"`} aria-label="${escapeHTML(description)}" title="${escapeHTML(hint)}"><img class="gift-art" src="${paidArt||`/art/gifts/${variant}.webp`}" alt="" width="256" height="256" decoding="async"><span class="gift-veil" aria-hidden="true"></span><span class="gift-tag"><small>DEC</small>${number}</span>${filled?`<span class="gift-note-seal" aria-label="${mine?'Your note':'Note inside'}">${opened?uiIcon('check'):renderSticker(door.sticker)}</span>`:''}</button>`;

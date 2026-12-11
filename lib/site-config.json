@@ -1,0 +1,12 @@
+{
+  "analyticsTags": {
+    "ga4": "G-TYTPMMS0HN",
+    "clarity": "zo7tyqetgq",
+    "cloudflare": "dd8b7d1fee004395a2c47698238023a4",
+    "gtm": "GTM-MTS89HXR",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "adventwithfriends.giving"
+    }
+  }
+}
