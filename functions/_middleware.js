@@ -24,16 +24,26 @@ const escapeAttribute = (value) => String(value).replace(/&/g, '&amp;').replace(
 function analyticsScript(tags) {
   if (!tags || typeof tags !== 'object') return '';
   const scripts = [];
+  // GA4, Clarity and GTM bootstrap in the same-origin /analytics-boot.js: the
+  // production CSP (public/_headers) sets script-src without 'unsafe-inline',
+  // so inline bootstrap would be blocked by the browser. The measurement ids
+  // travel as data attributes the boot file reads, so they still come only
+  // from the config import, and previews (which inject nothing) are unaffected.
+  if (tags.ga4 || tags.clarity || tags.gtm) {
+    const bootData = [
+      tags.ga4 ? ` data-ga4="${escapeAttribute(tags.ga4)}"` : '',
+      tags.clarity ? ` data-clarity="${escapeAttribute(tags.clarity)}"` : '',
+      tags.gtm ? ` data-gtm="${escapeAttribute(tags.gtm)}"` : '',
+    ].join('');
+    scripts.push(`<script src="/analytics-boot.js"${bootData}></script>`);
+  }
   if (tags.ga4) {
-    scripts.push(`<script>window.dataLayer = window.dataLayer || [];window.gtag = function () { window.dataLayer.push(arguments); };window.gtag('js', new Date());window.gtag('config', ${JSON.stringify(tags.ga4)});</script>`);
     scripts.push(`<script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tags.ga4)}"></script>`);
   }
   if (tags.clarity) {
-    scripts.push(`<script>window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };</script>`);
     scripts.push(`<script async src="https://www.clarity.ms/tag/${encodeURIComponent(tags.clarity)}"></script>`);
   }
   if (tags.gtm) {
-    scripts.push(`<script>window.dataLayer = window.dataLayer || [];window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });</script>`);
     scripts.push(`<script async src="https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tags.gtm)}"></script>`);
   }
   if (tags.cloudflare) {
