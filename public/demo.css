@@ -1,0 +1,63 @@
+/* /demo + homepage entry. Everything under .demo-page only affects the sample
+   sandbox page; the .demo-entry-* rules style the homepage entry strip. The
+   dark stage mirrors the calendar-page canvas from gift-board.css. */
+
+/* Homepage entry strip (index.html) */
+.demo-entry-strip{width:min(1180px,calc(100% - 48px));margin:12px auto 0;display:flex}
+.demo-entry{flex:1;display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 18px;border:1px solid #f4dfae;border-bottom:3px solid #cfb98d;border-radius:13px;background:linear-gradient(145deg,#fffaf0,#f4ead6);color:#334539;box-shadow:0 14px 32px #00150e59;transition:transform .16s,box-shadow .16s}
+.demo-entry:hover{transform:translateY(-2px);box-shadow:0 18px 38px #00150e73}
+.demo-entry:focus-visible{outline:3px solid #4c8a72;outline-offset:2px}
+.demo-entry-gift{font-size:24px}
+.demo-entry-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;text-align:left}
+.demo-entry-copy strong{font:700 16px/1.2 var(--serif);color:#8d2636}
+.demo-entry-copy small{font-size:var(--fs-label);color:#6e725f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.demo-entry-chip{display:grid;place-items:center;min-width:38px;height:23px;padding:0 8px;border-radius:999px;background:#c2444c;color:#fff3da;font-size:11px;font-weight:700;letter-spacing:.14em}
+.demo-entry-arrow{font-size:19px;color:#c49345}
+@media(max-width:700px){.demo-entry-strip{width:calc(100% - 28px);margin-top:9px}.demo-entry{gap:9px;min-height:52px;padding:8px 13px;border-radius:11px}.demo-entry-gift{font-size:21px}.demo-entry-copy strong{font-size:15px}.demo-entry-copy small{display:none}.demo-entry-chip{min-width:34px;height:21px;font-size:10px}.demo-entry-arrow{font-size:17px}}
+
+/* Demo page stage */
+body.demo-page{background:#12362c}
+body.demo-page:before{position:fixed;inset:0;z-index:-1;content:"";pointer-events:none;background-image:radial-gradient(ellipse at 50% -18%,#1d4b3a,#0f2d25 60%,#0c2620),repeating-linear-gradient(92deg,#fff8e81a 0 1px,transparent 1px 6px);height:1100px;min-height:0;background-position:center top;background-size:100% 100%}
+.demo-page .brand{color:#fff1d0}
+.demo-page .page-shell{min-height:72vh}
+.demo-shell{padding-top:22px}
+.demo-page .site-footer{color:#b8c4ae;border-top-color:#ffffff24;margin-top:30px}
+.demo-page .site-footer a{color:#efd393}
+.demo-page .loading-state p{color:#e4ce94}
+.demo-page .error-card h1{color:#fff1d0}
+.demo-page .error-card>p:not(.eyebrow){color:#e4ce94}
+.demo-flag{display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:5px 13px;border:1px solid #b49754;border-radius:999px;background:#193f31;color:#ffd88a;font-size:var(--fs-label);font-weight:700;letter-spacing:.16em}
+.demo-watermark{position:fixed;z-index:8;right:12px;bottom:12px;padding:8px 14px;border:1px solid #b49754;border-radius:999px;background:#0f2d25;color:#ffd88a;font-size:12px;font-weight:700;letter-spacing:.16em;pointer-events:none;box-shadow:0 8px 22px #00120d59}
+.demo-steps{margin:13px 0 16px;padding:0;list-style:none;display:grid;gap:9px;counter-reset:demo-step}
+.demo-steps li{position:relative;padding:10px 12px 10px 40px;background:#fffaf0;border:1px solid #e9dcc2;border-radius:9px;font-size:var(--fs-body-s);line-height:1.6;color:#5d6b56}
+.demo-steps li:before{counter-increment:demo-step;content:counter(demo-step);position:absolute;left:11px;top:11px;width:20px;height:20px;border-radius:50%;background:#c2444c;color:#fff6e2;font:700 12px/20px var(--sans);text-align:center}
+.demo-steps strong{color:#334539}
+
+/* Sample note-modal pieces (scoped so the real calendar is untouched) */
+.demo-page .promise-status{margin:10px 0 0;font-size:var(--fs-label);font-weight:700;color:#a17d43}
+.demo-page .demo-promise-help{margin:9px 0 0;font-size:var(--fs-label);color:#7a7d6d}
+.demo-page .demo-promise-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.demo-page .reply-panel{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding:13px;background:#f4efdf;border:1px solid #e4d7ba;border-radius:9px}
+.demo-page .reply-panel textarea{resize:vertical;min-height:56px}
+.demo-page .reply-panel small{color:#8a8d7f;font-size:var(--fs-label)}
+.demo-page .reaction-row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.demo-page .reaction-row .button{min-height:40px;padding:0 14px;font-size:var(--fs-label)}
+.demo-page .reaction-row button[aria-pressed="true"]{border-color:#c2444c;box-shadow:0 0 0 2px #c2444c33}
+.demo-page .christmas-wish{margin-top:16px;padding-top:13px;border-top:1px solid #e9dcc2;text-align:center}
+.demo-page .wish-card{display:inline-block;min-height:42px;padding:0 16px;border:1px solid #d8c49f;border-radius:9px;background:#fff8e9;color:#7c5a21;font-weight:700;font-size:var(--fs-label)}
+.demo-page .wish-result{margin-top:10px}
+.demo-page .wish-result strong{font:700 19px var(--serif);color:#526348}
+.demo-page .wish-result p{margin:6px 0;color:#6d7565;font-size:var(--fs-body-s);line-height:1.6}
+.demo-page .wish-result small{color:#8a8d7f;font-size:var(--fs-label)}
+.demo-page .playlist-link{display:inline-block;margin-top:10px;font-size:var(--fs-body-s);font-weight:600;color:#8d6a3a;text-decoration:underline;text-underline-offset:3px}
+.demo-page .demo-poster-note{display:block;margin:10px 0 0;text-align:center;font-size:var(--fs-label);color:#8a8d7f}
+.demo-page .demo-toast{position:fixed;z-index:30;left:50%;bottom:26px;transform:translate(-50%,20px);padding:11px 18px;border:1px solid #b49754;border-radius:9px;background:#163d33;color:#fff9ec;font-size:12px;box-shadow:0 10px 28px #00150e59;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100% - 30px);text-align:center}
+.demo-page .demo-toast.visible{opacity:1;transform:translate(-50%,0)}
+
+/* Sample keepsake town panel */
+.demo-page .demo-keepsake-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:13px}
+.demo-page .demo-keepsake-actions .button{min-height:40px;font-size:var(--fs-label)}
+.demo-page .demo-note{margin:11px 0 0;font-size:var(--fs-label);color:#cdbd8f;line-height:1.6;text-align:center}
+
+@media(max-width:700px){.demo-shell{padding-top:16px}.demo-watermark{right:8px;bottom:8px;padding:6px 11px;font-size:11px;letter-spacing:.1em}}
+@media(prefers-reduced-motion:reduce){.demo-entry{transition:none}}
