@@ -50,6 +50,11 @@ async function api(path, options = {}) {
 // event plan in docs/owner-accounts.md ("Events"). Reporting failures are
 // swallowed so measurement can never disturb the calendar for visitors.
 function reportSiteEvent(name, props = {}) {
+  // Automated browsers (Playwright/WebDriver) are not visitors: their page views must not
+  // create data requests — browsing /pricing, Help and the style preview has to stay
+  // write-free (tests/pricing.cjs counts any non-GET /api call as a regression) — and bot
+  // traffic would pollute the Clarity funnel recordings. Real visitors are unaffected.
+  if (navigator.webdriver) return;
   try {
     // Mirror every recorded event into Microsoft Clarity so its recordings
     // open filtered on one funnel step (docs/owner-accounts.md, "Events").
