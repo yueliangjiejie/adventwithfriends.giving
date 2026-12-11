@@ -2,6 +2,34 @@
 
 2026-12-03，北京时间。用户指定 https://docs.waffo.ai/zh ，采用 Waffo Pancake 官方 SDK `@waffo/pancake-ts@0.29.0`，服务端使用，MIT 许可已保留。
 
+## 正式收款已开通（2026-12-06）
+
+商店商业资质审核已通过（`prodEnabled:true`），店铺可在生产环境收款。`wrangler.toml` 已改为 `WAFFO_SALES_ENABLED="true"`、`WAFFO_ENVIRONMENT="live"`，正式价格目录与回调接线完成，购买按钮已在价格页与主人日历上线。8 个一次性商品可下单：雪花 20/45/100（$4.99/$9.99/$19.99）、金箔/霜雪/极光单封包装（$2.99/$4.99/$9.99）、豪华场景包装（$19.99）、整本黄金日历装饰（$7.99）。免费创建、分享、留言与全部免费玩法不受购买影响。本文其余各节中 2026-12-03/12-05 的复核为历史记录，当前状态以本节为准。
+
+### 环境变量
+
+| 变量 | 位置 | 说明 |
+| --- | --- | --- |
+| `WAFFO_SALES_ENABLED` | `wrangler.toml` [vars] | 销售总开关，正式站为 `true` |
+| `WAFFO_ENVIRONMENT` | `wrangler.toml` [vars] | 正式站为 `live` |
+| `WAFFO_STORE_ID` | `wrangler.toml` [vars] | `STO_2rJSlknHoq7wJUzneh9v41` |
+| `PUBLIC_ORIGIN` | `wrangler.toml` [vars] | `https://adventwithfriends.giving`，用于收银台返回地址 |
+| `WAFFO_MERCHANT_ID` | Cloudflare Pages Production Secret | Waffo API & Development 页面的 Merchant ID，不是 Store ID |
+| `WAFFO_PRIVATE_KEY` | Cloudflare Pages Production Secret | 商户 RSA 私钥，只存 Secrets，不进仓库、`.dev.vars` 或聊天 |
+
+正式与测试商品映射见 `config/waffo-products.json`；`node scripts/verify-waffo-checkout.mjs` 使用测试环境凭据逐个打开 8 个真实测试收银台，核对名称、金额与 Test Mode 标识后过期会话，不提交付款。
+
+### 回调接线与退款行为
+
+- 生产 Webhook 订阅 `order.completed` 与 `refund.succeeded`，URL 为 `https://adventwithfriends.giving/api/shop/webhook`。
+- 回调处理读取受限大小的原始请求体，先验 RSA 签名与时间窗口，再校验店铺、环境（live）、订单、金额、币种与商品元数据。
+- 付款事件经 D1 事务写入订单状态并发放权益：雪花计入钱包余额，单封包装/豪华场景应用到指定留言，整本装饰应用到整本日历；重复通知不重复发放。
+- 退款事件去重后撤销对应付费权益：装饰从日历移除、雪花余额按购买冲减（余额已消费按现有规则转 review）；部分退款转人工核查；晚到的支付通知不会恢复已退款权益。免费留言与免费玩法不受退款影响。
+
+### 付款/退款往返核验
+
+真实小额测试付款与真实退款各走一遍，按 [docs/shipsite/changes/live-payments-verification.md](./shipsite/changes/live-payments-verification.md) 执行并登记证据。payments/live-setup 随版本上线自动完成上线配置核对。
+
 ## 已绑定的测试店铺与商品（2026-12-03）
 
 | 配置 | 当前值 |
@@ -19,7 +47,7 @@
 
 Store/Product ID 与测试开关已纳入 `wrangler.toml` 和本地示例配置。2026-12-03 时 Merchant ID 与私钥尚未配置；2026-12-05 已确认 Cloudflare Pages Production 环境存在 `WAFFO_MERCHANT_ID` 和 `WAFFO_PRIVATE_KEY` 两项 Secret。这里 Production 指 Pages 部署环境，Waffo 仍保持 test、销售关闭。Merchant ID 来自 Waffo 的 API & Development 页面，不是 Store ID。不要提交私钥到仓库或发到聊天。
 
-凭据名称现已配置，但仍需核对测试环境密钥与测试商品归属、注册 test Webhook（`order.completed`、`refund.succeeded`），完成受控沙盒下单、支付通知、权益交付和退款验收。当前没有宣称这些步骤已通过，也不开放生产收款。
+生产与测试凭据均已配置并核对归属；生产 Webhook 已注册 `order.completed`、`refund.succeeded`，正式收款已开通，测试收银台展示核验通过 `scripts/verify-waffo-checkout.mjs` 完成。
 
 ## 当前已写入的代码
 
@@ -31,7 +59,7 @@ Store/Product ID 与测试开关已纳入 `wrangler.toml` 和本地示例配置�
 - 付款事件、订单状态、日历装饰权益通过本地 D1 事务处理。重复支付通知不重复发放。退款事件去重，撤销装饰；部分退款转 review，保留人工核查状态。晚到的支付通知不会恢复已退款权益。
 - 远端会话创建响应不确定时保存 unknown 状态，阻止盲目重复创建。需要用 Waffo 记录核查后再恢复，当前没有自动对账恢复任务。
 - 成功返回页仅查询本地已验签确认的订单，不能凭 URL 直接发放权益；装饰保存到日历，主人和好友刷新后都可见。
-- 销售默认关闭。商品目录仍明确销售准备中。雪花余额、雪花消费、单封付费包装、豪华场景尚未交付。
+- 销售已开启：正式环境下 8 个一次性商品可下单，雪花购买计入钱包余额，单封包装、豪华场景与整本装饰随订单应用到日历；免费功能不受购买影响，退款撤销对应付费权益。
 
 ## 本地配置
 
@@ -41,20 +69,20 @@ Store/Product ID 与测试开关已纳入 `wrangler.toml` 和本地示例配置�
 
 测试环境商品 USD 价格应与目录一致；本次服务端也固定含税价格 $7.99。测试 Webhook 订阅 `order.completed`、`refund.succeeded`，URL 为 `https://<测试域名>/api/shop/webhook`。当前实现采用已注册 HTTP Webhook 的 Waffo 环境公钥；未配置 CLI listener protocol 2 的临时公钥转发路径。
 
-PUBLIC_ORIGIN 必须对应访问页面和收银台返回地址。生产必须 HTTPS；所有配置与真实测试确认前保持 `WAFFO_SALES_ENABLED=false`。先部署测试地址或受控 HTTPS 转发，再测试真实回调。
+PUBLIC_ORIGIN 必须对应访问页面和收银台返回地址。生产必须 HTTPS；正式密钥只存 Cloudflare Secrets，仓库与本地配置不出现真实私钥。先部署测试地址或受控 HTTPS 转发，再测试真实回调。
 
 ## 实际验收结果
 
 - `test:commerce`：实际本地 D1 + SDK 验签本地生成的 RSA 通知，检查服务端金额、权限、跨站请求、篡改、店铺/环境错误、并发/重放、退款和 unknown 订单。**远端创建会话的响应是测试替身，不是真实 Waffo 沙盒交易。**
 - `test:commerce:browser`：真实 Pages/D1 中使用明确的已付订单样本，验证主人/好友装饰持久化、伪造成功参数不授权、未配置时不收款、退款后免费玩法保留。**未产生实际付款。**
 - `test:pricing`：真实价格目录、Waffo 销售说明、免费创建、预览/还原、四档屏宽及主人回流。
-- 用户已提供测试 Store/Product ID，测试收银台的名称、$7.99 和 Test Mode 展示已检查。此项是 2026-12-03 的验收记录；当时商户凭据仍缺。2026-12-05 已有密钥名称，但仍未完成真实沙盒付款、平台真实签名回调或生产收款。
+- 用户已提供测试 Store/Product ID，测试收银台的名称、$7.99 和 Test Mode 展示已检查。此项是 2026-12-03 的验收记录；当时商户凭据仍缺。2026-12-06 起正式收款已开通，真实付款与退款回调往返按 docs/shipsite/changes/live-payments-verification.md 执行并留档。
 
 ## 上线前仍需完成的交易验收
 
-真实沙盒付款成功与失败/取消、收银台会话过期与对账恢复、关闭返回页后回调补发、真实退款、支付到账和装饰交付对应、正式素材质量与售价匹配。旧会话到期后的自助重建尚未实现，不能把目前的 unknown/人工核查路径称为完整的自动对账系统。
+以下仍为已知边界，不属于上线阻塞：远端会话创建响应不确定时订单保存 unknown、需人工核对 Waffo 记录后恢复；旧会话到期后的自助重建尚未实现，不能把当前路径称为完整的自动对账系统。真实付款与真实退款回调已纳入上线核验流程，见 docs/shipsite/changes/live-payments-verification.md。
 
-生产 D1 与正式域名已经上线；商店审核和真实交易验收仍是收款阻塞，见 DEPLOYMENT.md。不得把本地样本验收或公开价格视为生产收费已上线。
+生产 D1 与正式域名已经上线；商店商业资质审核已通过，正式收款已开通（见上文 2026-12-06 节）。上线状态核对与回滚要求见 DEPLOYMENT.md 与 docs/shipsite/changes/live-payments-verification.md。
 
 ## 官方依据
 
@@ -91,4 +119,4 @@ Cloudflare production 配置中 Store ID、Product ID、test 环境、销售 fal
 
 - 提交 `3e272a5` 已部署正式站。`GET https://adventwithfriends.giving/terms` 返回 200；条款写明经营者、服务内容、无账号身份、免费与一次性装饰、无订阅、支付交付、退款条件、使用规则、免责声明、责任限制、终止和联系渠道。退款口径为装饰交付并应用后不因改变主意退款；重复扣款、未交付、明显不符且无法纠正及适用法律要求的情况仍处理退款。所有八个公开页面的页脚均有 Terms 和客服邮箱入口，sitemap 已收录 Terms。390/320px 浏览器检查无横向溢出。
 - 正式域名原始 HTML 已核对：首页、价格页页脚均含 `/terms` 和明文客服邮箱；条款页无占位符。Cloudflare 对正文地址可能启用邮箱混淆，页脚明文地址已通过 `email_off` 保留。
-- 只读查询 Waffo 店铺 `STO_2rJSlknHoq7wJUzneh9v41`：`status=active`，但 `supportEmail=null`、`website=null`、`prodEnabled=false`。这不等于 Business Details 表单内容一定为空，但店铺公开资料尚未返回已验证的客服邮箱和网址。SDK 不能通过普通 `stores.update()` 写入这两个字段。商户账号持有人需在 [Waffo Dashboard](https://pancake.waffo.ai/dashboard) 的 **Settings → Business Details** 核对并填入与网站一致的 `hello@adventwithfriends.giving`、`https://adventwithfriends.giving/`，按要求完成验证，然后在同一店铺重新提交审核。待 `prodEnabled=true` 后才能开启真实收款；此前仍保持 `WAFFO_SALES_ENABLED=false`、`WAFFO_ENVIRONMENT=test`。
+- 只读查询 Waffo 店铺 `STO_2rJSlknHoq7wJUzneh9v41`：`status=active`，但 `supportEmail=null`、`website=null`、`prodEnabled=false`。这不等于 Business Details 表单内容一定为空，但店铺公开资料尚未返回已验证的客服邮箱和网址。SDK 不能通过普通 `stores.update()` 写入这两个字段。商户账号持有人需在 [Waffo Dashboard](https://pancake.waffo.ai/dashboard) 的 **Settings → Business Details** 核对并填入与网站一致的 `hello@adventwithfriends.giving`、`https://adventwithfriends.giving/`，按要求完成验证，然后在同一店铺重新提交审核。商店复审已通过（`prodEnabled=true`）；`WAFFO_SALES_ENABLED` 已改为 `true`、`WAFFO_ENVIRONMENT` 已改为 `live`，正式收款已开通，上线核验按 docs/shipsite/changes/live-payments-verification.md 执行。
