@@ -42,7 +42,7 @@ See [开源素材调研.md](./开源素材调研.md) and [third-party notices](.
 
 The richer Christmas artwork and shared-promise/wish gameplay are documented in [ART_DIRECTION.md](./docs/ART_DIRECTION.md). Run `npm run test:magic` and `npm run test:magic:browser` using the same test environment setup above.
 
-`npm run test:layout` verifies the calendar-first gift board and action sidebar (requires Playwright, configured like the browser suite). Colorful gift prompts and local asset paths are recorded in docs/gift-art-prompts.json. The boutique is a clearly marked style preview; checkout is not enabled.
+`npm run test:layout` verifies the calendar-first gift board and action sidebar (requires Playwright, configured like the browser suite). Colorful gift prompts and local asset paths are recorded in docs/gift-art-prompts.json. The boutique checkout is live through Waffo Pancake for the eight one-time products; the free calendar and free features stay unchanged.
 
 See [CURRENT_VERIFICATION.md](./docs/CURRENT_VERIFICATION.md) for the latest actual runtime and test evidence, including the distinction between local D1 acceptance and production readiness.
 
@@ -56,4 +56,4 @@ Contextual Help and the SVG icon refresh are documented in [HELP_AND_ICONS.md](.
 
 The dedicated `/pricing` page and honest free/preview availability are documented in [PRICING.md](./docs/PRICING.md). Use `npm run test:pricing` for direct access, mobile navigation, real style previews and maker-calendar return checks.
 
-Waffo Pancake checkout scaffolding, local-fixture test boundaries and required secure configuration are documented in [WAFFO_INTEGRATION.md](./docs/WAFFO_INTEGRATION.md). Product pricing and gameplay priorities are in [MONETIZATION_AND_GAMEPLAY.md](./docs/MONETIZATION_AND_GAMEPLAY.md). Sales remain closed.
+The live Waffo Pancake integration — production environment variables, callback wiring, refund behavior and the payment/refund round-trip runbook — is documented in [WAFFO_INTEGRATION.md](./docs/WAFFO_INTEGRATION.md). Product pricing and gameplay priorities are in [MONETIZATION_AND_GAMEPLAY.md](./docs/MONETIZATION_AND_GAMEPLAY.md). Sales are live: all eight one-time products can be purchased from the pricing page and calendar, refunds reverse the paid entitlements, and free features are unaffected.
