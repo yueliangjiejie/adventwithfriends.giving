@@ -213,6 +213,13 @@ async function loadCalendar(id) {
 
 function friendCount() { return calendar?.friendCount ?? 0; }
 
+// Playthrough report P1: count notes with real singular/plural in review copy.
+function pluralNotes(count) {
+  if (count === 1) return "1 note";
+  if (!count) return "no notes yet";
+  return `${count} notes`;
+}
+
 // Prefer a door whose day has not arrived: a note behind a door the maker already opened is
 // read instantly, so it never becomes the little daily surprise the calendar is for.
 function nextEmptyDoor() {
@@ -244,7 +251,7 @@ function renderCalendar() {
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
           ${owner?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button></div><p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
-          ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">Read all ${calendar.filledCount} notes →</button>`:''}
+          ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">${calendar.filledCount?`Read all ${pluralNotes(calendar.filledCount)} →`:'Read all notes →'}</button>`:''}
           <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
           <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?(localGet(`hf-recovery-${calendar.id}`)?'Save my recovery code':'Open on another device'):'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
         </section>
@@ -404,7 +411,7 @@ async function reviewAll() {
   try {
     const result = await api(`calendars/${encodeURIComponent(calendar.id)}/review`, { headers: { authorization: `Bearer ${ownerToken(calendar.id)}` } });
     const notes = result.notes;
-    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length} notes, saved from your friends this Christmas.</p><div class="review-list" data-clarity-mask="true">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
+    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length?`${pluralNotes(notes.length)} saved from your friends this Christmas.`:'Your Christmas review is ready.'}</p><div class="review-list" data-clarity-mask="true">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
     modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   } catch (error) { showToast(error.message); }
 }
