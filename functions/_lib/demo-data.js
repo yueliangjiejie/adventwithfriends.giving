@@ -183,7 +183,7 @@ export async function demoRoute(request) {
   }
   if (request.method === 'POST') {
     if (request.headers.get('origin') && request.headers.get('origin') !== url.origin) return demoJson({ error: 'Please submit from this calendar website.' }, 403);
-    if (Number(request.headers.get('content-length')) > 8192) return demoJson({ error: 'This request is too large.', 413 });
+    if (Number(request.headers.get('content-length')) > 8192) return demoJson({ error: 'This request is too large.' }, 413);
     const result = applyDemoAction(rest, await request.json().catch(() => null));
     return demoJson(result.body, result.status);
   }
