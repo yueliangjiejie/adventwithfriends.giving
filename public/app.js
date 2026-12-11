@@ -51,6 +51,14 @@ async function api(path, options = {}) {
 // swallowed so measurement can never disturb the calendar for visitors.
 function reportSiteEvent(name, props = {}) {
   try {
+    // Mirror every recorded event into Microsoft Clarity so its recordings
+    // open filtered on one funnel step (docs/owner-accounts.md, "Events").
+    // The tag id itself is kept once in lib/site-config.json (analyticsTags);
+    // optional chaining keeps previews, where Clarity is not loaded, quiet.
+    window.clarity?.("event", name);
+    window.clarity?.("set", "funnel_step", name);
+  } catch { /* Measurement must stay invisible to visitors. */ }
+  try {
     fetch("/api/_site/events", {
       method: "POST",
       headers: { "content-type": "application/json" },
