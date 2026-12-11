@@ -36,6 +36,18 @@ function readEvent(data) {
   return { name, path, propsText };
 }
 
+// Every recorded event also mirrors into Microsoft Clarity, so its recordings
+// can be opened filtered on one funnel step (docs/owner-accounts.md, "Events").
+// The calls stay literal; in the Workers runtime, which has no window, the
+// guard keeps them quietly inert while recording behavior stays unchanged.
+function mirrorToClarity(name) {
+  if (typeof window === "undefined") return;
+  try {
+    window.clarity?.("event", name);
+    window.clarity?.("set", "funnel_step", name);
+  } catch { /* Measurement must never disturb event recording. */ }
+}
+
 async function handle(request, env) {
   if (!env.DB) return fail("The event database is not configured yet.", 503);
   const url = new URL(request.url);
@@ -49,6 +61,7 @@ async function handle(request, env) {
   const id = eventId();
   await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, occurred_at) VALUES (?, ?, ?, ?, ?)")
     .bind(id, event.name, event.path, event.propsText, occurredAt).run();
+  mirrorToClarity(event.name);
   return json({ recorded: true, id, name: event.name, path: event.path, occurredAt });
 }
 
