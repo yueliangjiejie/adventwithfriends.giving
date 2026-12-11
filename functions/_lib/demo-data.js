@@ -5,9 +5,10 @@
 // uuid v4, so the non-hex demo id below can never collide with a real one.
 const STICKERS = new Set(['🎁', '🍪', '☕', '⭐', '❤️', '🧦']);
 const DEMO_ID = 'demo-advent-example';
-// The demo clock is pinned to December 12: doors 1–12 are unlocked and opened,
-// doors 13–24 stay sealed until their day, and the keepsake review ships as a
-// labelled preview so the whole walkthrough stays deterministic all year.
+// The demo clock is pinned to December 12: doors 1–12 are past days that unlock at
+// once (doors 1–8 ship pre-opened; the sample notes at 9 and 12 wait for the maker's
+// unwrap step), doors 13–24 stay sealed until their day, and the keepsake review
+// ships as a labelled preview so the whole walkthrough stays deterministic all year.
 const DEMO_DAY = 12;
 
 function demoYear() {
@@ -33,7 +34,10 @@ const fixtureFortunes = [{ door: 1, fortuneIndex: 18 }, { door: 3, fortuneIndex:
 let memory = null;
 const clone = value => JSON.parse(JSON.stringify(value));
 const state = () => {
-  if (!memory) memory = { notes: clone(fixtureNotes), opened: Array.from({ length: DEMO_DAY }, (_, index) => index + 1), fortunes: clone(fixtureFortunes), gold: false };
+  // Playthrough report (B5 dependency): pre-open only doors 1-8, so the preset notes at
+  // doors 9 and 12 stay wrapped for the maker's by-day unwrap step (JUST UNWRAPPED),
+  // while doors 1-8 keep readable samples and empty past days for the friend fill step.
+  if (!memory) memory = { notes: clone(fixtureNotes), opened: Array.from({ length: 8 }, (_, index) => index + 1), fortunes: clone(fixtureFortunes), gold: false };
   return memory;
 };
 const unlocked = door => door >= 1 && door <= DEMO_DAY;
