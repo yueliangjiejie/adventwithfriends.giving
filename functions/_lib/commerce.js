@@ -13,11 +13,19 @@ function products(env) {
   return { ...productIds[shopEnvironment(env)], ...configured };
 }
 
+// The live release ships WAFFO_ENVIRONMENT='live' for production sales. Storage, the approved
+// product catalog and grants keep 'prod' as the production value, so configuration guards accept
+// either production name while every D1 write and webhook comparison normalizes through
+// shopEnvironment(); the test environment stays strict.
+const productionName = value => value === 'prod' || value === 'live';
+const storageName = value => value === 'test' ? 'test' : 'prod';
+
 export function shopReady(env) {
   if (!env.PUBLIC_ORIGIN) return false;
-  try { if (env.WAFFO_ENVIRONMENT==='prod' && new URL(env.PUBLIC_ORIGIN).protocol!=='https:') return false; } catch { return false; }
-  return env.WAFFO_SALES_ENABLED === 'true' && ['test','prod'].includes(env.WAFFO_ENVIRONMENT)
-    && env.WAFFO_CREDENTIAL_ENVIRONMENT === env.WAFFO_ENVIRONMENT
+  const production = shopEnvironment(env)==='prod';
+  try { if (production && new URL(env.PUBLIC_ORIGIN).protocol!=='https:') return false; } catch { return false; }
+  return env.WAFFO_SALES_ENABLED === 'true' && ['test','prod','live'].includes(env.WAFFO_ENVIRONMENT)
+    && (env.WAFFO_CREDENTIAL_ENVIRONMENT === env.WAFFO_ENVIRONMENT || (productionName(env.WAFFO_ENVIRONMENT) && productionName(env.WAFFO_CREDENTIAL_ENVIRONMENT)))
     && Boolean(env.WAFFO_MERCHANT_ID && env.WAFFO_PRIVATE_KEY && env.WAFFO_STORE_ID && env.PUBLIC_ORIGIN)
     && shopItems.some(item => products(env)[item.id]);
 }
@@ -35,7 +43,7 @@ const provider = {
     const client = new WaffoPancake({merchantId:env.WAFFO_MERCHANT_ID,privateKey:env.WAFFO_PRIVATE_KEY.replace(/\\n/g,'\n')});
     return client.checkout.createSession(params,{idempotencyKey:orderId});
   },
-  verify(env, raw, signature) { return verifyWebhook(raw,signature,{environment:env.WAFFO_ENVIRONMENT}); }
+  verify(env, raw, signature) { return verifyWebhook(raw,signature,{environment:shopEnvironment(env)}); }
 };
 
 // Strict display-amount parsing; never use browser-provided prices.
@@ -95,8 +103,8 @@ async function route(request, env, service) {
     const clientKey=typeof data.clientKey==='string'&&/^[a-f0-9-]{36}$/.test(data.clientKey)?data.clientKey:null;
     if(item.id!==GOLD.id&&!clientKey)return failure('Please refresh the purchase button and try again.');
     const existing = item.id===GOLD.id
-      ? await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE calendar_id=? AND sku=? AND environment=? AND status NOT IN ('refunded') ORDER BY created_at DESC LIMIT 1").bind(calendarId,item.id,env.WAFFO_ENVIRONMENT).first()
-      : await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE actor_hash=? AND environment=? AND (client_key=? OR (sku=? AND status IN ('creating','checkout','unknown','review'))) ORDER BY created_at DESC LIMIT 1").bind(actor,env.WAFFO_ENVIRONMENT,clientKey,item.id).first();
+      ? await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE calendar_id=? AND sku=? AND environment=? AND status NOT IN ('refunded') ORDER BY created_at DESC LIMIT 1").bind(calendarId,item.id,shopEnvironment(env)).first()
+      : await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE actor_hash=? AND environment=? AND (client_key=? OR (sku=? AND status IN ('creating','checkout','unknown','review'))) ORDER BY created_at DESC LIMIT 1").bind(actor,shopEnvironment(env),clientKey,item.id).first();
     if (existing) {
       if(existing.status==='checkout')return reply({orderId:existing.id,checkoutUrl:existing.checkout_url,status:existing.status});
       return failure(existing.status==='paid'?'This calendar already owns this decoration.':'This purchase is awaiting confirmation. Please check the order before trying again.',409);
@@ -107,7 +115,7 @@ async function route(request, env, service) {
     const rate=await env.DB.prepare('INSERT INTO request_limits(key,window,count) VALUES(?,?,1) ON CONFLICT(key,window) DO UPDATE SET count=count+1 RETURNING count').bind(rateKey,window).first();
     if(rate.count>10)return failure('Please wait a minute before starting another checkout.',429);
     const id=crypto.randomUUID(), now=new Date().toISOString();
-    try {await env.DB.prepare("INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at,actor_hash,client_key,product_id) VALUES(?,?,?,?,?,'creating',?,?,?,?)").bind(id,calendarId,item.id,env.WAFFO_ENVIRONMENT,item.amountCents,now,actor||null,clientKey,productId).run();}
+    try {await env.DB.prepare("INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at,actor_hash,client_key,product_id) VALUES(?,?,?,?,?,'creating',?,?,?,?)").bind(id,calendarId,item.id,shopEnvironment(env),item.amountCents,now,actor||null,clientKey,productId).run();}
     catch {return failure('A checkout is already being prepared for this calendar.',409);}
     try {
       const session = await service.create(env,{
@@ -137,22 +145,22 @@ async function route(request, env, service) {
 }
 
 async function receiveEvent(request,env,service) {
-  if(!['test','prod'].includes(env.WAFFO_ENVIRONMENT)||!env.WAFFO_STORE_ID)return failure('Webhook is not configured.',503);
+  if(!['test','prod','live'].includes(env.WAFFO_ENVIRONMENT)||!env.WAFFO_STORE_ID)return failure('Webhook is not configured.',503);
   let event;
   try {event=service.verify(env,await readBody(request,65536),request.headers.get('x-waffo-signature'));}
   catch {return failure('Invalid payment notification.',401);}
-  if(event.storeId!==env.WAFFO_STORE_ID || event.mode!==env.WAFFO_ENVIRONMENT)return failure('Payment environment or store does not match.',403);
+  if(event.storeId!==env.WAFFO_STORE_ID || storageName(event.mode)!==shopEnvironment(env))return failure('Payment environment or store does not match.',403);
   if(!['order.completed','refund.succeeded'].includes(event.eventType))return reply({received:true,ignored:true});
   const data=event.data;
   const reference=data?.orderMerchantExternalId;
   if(typeof reference!=='string'||!event.eventId)return failure('Payment order reference is missing.');
-  const order=await env.DB.prepare('SELECT * FROM shop_orders WHERE id=? AND environment=?').bind(reference,event.mode).first();
+  const order=await env.DB.prepare('SELECT * FROM shop_orders WHERE id=? AND environment=?').bind(reference,shopEnvironment(env)).first();
   const item=order&&shopItems.find(item=>item.id===order.sku);
   if(!item)return failure('Payment order was not found.',404);
   const duplicate=await env.DB.prepare('SELECT 1 FROM shop_events WHERE store_id=? AND environment=? AND event_type=? AND event_id=?').bind(event.storeId,event.mode,event.eventType,event.eventId).first();
   if(duplicate)return reply({received:true,duplicate:true});
   const now=new Date().toISOString();
-  const record=env.DB.prepare('INSERT OR IGNORE INTO shop_events(store_id,environment,event_type,event_id,order_id,created_at) VALUES(?,?,?,?,?,?)').bind(event.storeId,event.mode,event.eventType,event.eventId,order.id,now);
+  const record=env.DB.prepare('INSERT OR IGNORE INTO shop_events(store_id,environment,event_type,event_id,order_id,created_at) VALUES(?,?,?,?,?,?)').bind(event.storeId,shopEnvironment(env),event.eventType,event.eventId,order.id,now);
   if(event.eventType==='order.completed') {
     const paid=cents(data.chargedAmount);
     const expected=cents(data.listPrice?.total);
