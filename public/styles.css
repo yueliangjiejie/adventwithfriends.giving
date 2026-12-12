@@ -17,3 +17,18 @@
 @media(prefers-reduced-motion:reduce){.scene-snow circle{animation:none}.village-window{transition:none}}
 .brand-mark.brand-gift{display:block;width:32px;height:32px;object-fit:contain;background:none;border-radius:0;box-shadow:none;flex-shrink:0;filter:drop-shadow(0 2px 3px #001c1840)}.privacy-brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700}.privacy-brand img{object-fit:contain}
 .site-footer a[href^="mailto:"],.seo-footer a[href^="mailto:"]{overflow-wrap:anywhere}
+/* Home first screen: direct create entry + paid value point. Paid copy mirrors public/pricing.html (Velvet & Gold, $7.99 one-time per calendar, checkout not open, free notes/play stay included). */
+.seo-fallback .hero-cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:20px 0 8px}
+.seo-fallback .hero-cta{gap:10px;min-height:50px;padding:0 24px;font-size:14px;background:var(--forest);color:#fffaf0;border-radius:8px;box-shadow:0 6px 16px rgba(18,59,50,.18)}
+.seo-fallback .hero-cta:hover{background:#0b3028}
+.seo-fallback .hero-cta:focus-visible{outline:3px solid #4c8a72;outline-offset:2px}
+.seo-fallback .hero-cta span{font-size:17px;color:#eac779}
+.seo-fallback .hero-trust-line{margin:0;color:#798279;font-size:var(--fs-label);font-weight:600}
+.seo-fallback .hero-paid-note{display:flex;gap:9px;align-items:baseline;max-width:600px;margin:12px 0 0;padding:11px 14px;border:1px solid #e6d8b8;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;background:#f6efdd;color:#5c533c;font-size:var(--fs-body-s);line-height:1.6}
+.seo-fallback .hero-paid-note .hero-paid-star{flex-shrink:0;color:#a17d43}
+.seo-fallback .hero-paid-note strong{color:#3f5144}
+.seo-fallback .hero-paid-note a{color:#914339;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* JS-rendered home: keep the paid value point near the fold under the preview board (home only; other views swap body classes). */
+.home-page .board-foot::after{display:block;flex:1 1 100%;margin-top:8px;content:"✦ Optional: Velvet & Gold wrap for all 24 gifts — $7.99 one-time per calendar. Checkout is not open yet; notes, themes and shared play stay free.";color:#7a6c4c;font-size:var(--fs-label);line-height:1.55;text-align:center}
+/* Small screens: keep the create entry reachable without scrolling. Sticky stays in flow, so it never intercepts .create-cta taps. */
+@media(max-width:760px){.home-page .mobile-create-link{position:sticky;bottom:12px;z-index:5;width:min(100% - 34px,340px);margin:10px auto 14px;box-shadow:0 12px 26px rgba(20,42,31,.28)}}
