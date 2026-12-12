@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,createSign,randomBytes,createHash} from 'node:crypto';
+import {generateKeyPairSync,createSign,randomBytes,createHash,randomUUID} from 'node:crypto';
 import {getPlatformProxy} from 'wrangler';
 import {verifyWebhook} from '@waffo/pancake-ts';
 import {handleCommerce} from '../functions/_lib/commerce.js';
@@ -75,11 +75,21 @@ try{
  const uncertain=await call('checkout','POST',{sku:'calendar_gold',calendarId},{},broken);assert.equal(uncertain.status,503);assert(uncertain.data.orderId);const uncertainId=uncertain.data.orderId;
  assert.equal((await call('checkout','POST',{sku:'calendar_gold',calendarId})).status,409);
  assert.equal((await db.prepare('SELECT status FROM shop_orders WHERE id=?').bind(uncertainId).first()).status,'unknown');
- console.log('PASS: actual local D1 orders/transactions; canonical $7.99; owner/origin/product guards; real SDK RSA verification of locally signed fixtures; tamper/store/mode/amount rejection; concurrent/replayed callbacks grant once; refund replay/revocation; late callback protection; uncertain checkout cannot create a second charge. Provider checkout response is simulated; this is not a real Waffo sandbox payment.');
+ const walletEnv={...env,WAFFO_PRODUCT_IDS:JSON.stringify({calendar_gold:'fixture-product',wrap_gold:'fixture-wrap'})};
+ const walletService={...service,async create(_env,params,id){assert.equal(params.priceSnapshot.amount,'2.99');return {sessionId:`fixture-wrap-${id}`,checkoutUrl:`https://pancake.waffo.ai/store/fixture/checkout/${id}`};}};
+ const keyA=randomUUID(),keyB=randomUUID();
+ const staleWalletOrder=await call('checkout','POST',{sku:'wrap_gold',calendarId:'',clientKey:keyA},{'x-writer-token':secret},broken,walletEnv);
+ assert.equal(staleWalletOrder.status,503);assert(staleWalletOrder.data.orderId);
+ const retryWalletOrder=await call('checkout','POST',{sku:'wrap_gold',calendarId:'',clientKey:keyB},{'x-writer-token':secret},walletService,walletEnv);
+ assert.equal(retryWalletOrder.status,200);assert.notEqual(retryWalletOrder.data.orderId,staleWalletOrder.data.orderId);
+ assert.equal((await call('checkout','POST',{sku:'wrap_gold',calendarId:'',clientKey:keyB},{'x-writer-token':secret},walletService,walletEnv)).data.orderId,retryWalletOrder.data.orderId);
+ assert.equal((await db.prepare('SELECT status FROM shop_orders WHERE id=?').bind(staleWalletOrder.data.orderId).first()).status,'unknown');
+ console.log('PASS: actual local D1 orders/transactions; canonical $7.99; owner/origin/product guards; real SDK RSA verification of locally signed fixtures; tamper/store/mode/amount rejection; concurrent/replayed callbacks grant once; refund replay/revocation; late callback protection; uncertain checkout cannot create a second charge for the same client key, while a wallet item with a stale order can start a fresh checkout. Provider checkout response is simulated; this is not a real Waffo sandbox payment.');
 }finally{
  await db.prepare('DELETE FROM calendar_entitlements WHERE calendar_id=?').bind(calendarId).run();
  await db.prepare('DELETE FROM shop_events WHERE order_id IN (SELECT id FROM shop_orders WHERE calendar_id=?)').bind(calendarId).run();
  await db.prepare('DELETE FROM shop_orders WHERE calendar_id=?').bind(calendarId).run();
+ await db.prepare("DELETE FROM shop_orders WHERE sku='wrap_gold' AND calendar_id=''").run();
  await db.prepare('DELETE FROM calendars WHERE id=?').bind(calendarId).run();
  await proxy.dispose();
 }

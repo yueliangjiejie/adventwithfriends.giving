@@ -104,7 +104,10 @@ async function route(request, env, service) {
     if(item.id!==GOLD.id&&!clientKey)return failure('Please refresh the purchase button and try again.');
     const existing = item.id===GOLD.id
       ? await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE calendar_id=? AND sku=? AND environment=? AND status NOT IN ('refunded') ORDER BY created_at DESC LIMIT 1").bind(calendarId,item.id,shopEnvironment(env)).first()
-      : await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE actor_hash=? AND environment=? AND (client_key=? OR (sku=? AND status IN ('creating','checkout','unknown','review'))) ORDER BY created_at DESC LIMIT 1").bind(actor,shopEnvironment(env),clientKey,item.id).first();
+      // A stuck order from a lost provider response must not block a fresh checkout with a new
+      // client key. The user explicitly starts that new order from the status dialog, and the
+      // original order stays in the ledger for reconciliation.
+      : await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE actor_hash=? AND environment=? AND client_key=? ORDER BY created_at DESC LIMIT 1").bind(actor,shopEnvironment(env),clientKey).first();
     if (existing) {
       if(existing.status==='checkout')return reply({orderId:existing.id,checkoutUrl:existing.checkout_url,status:existing.status});
       return failure(existing.status==='paid'?'This calendar already owns this decoration.':'This purchase is awaiting confirmation. Please check the order before trying again.',409);
@@ -129,7 +132,8 @@ async function route(request, env, service) {
       if(checkout.protocol!=='https:' || !(checkout.hostname==='pancake.waffo.ai'||checkout.hostname.endsWith('.waffo.ai')))throw new Error('unexpected_checkout');
       await env.DB.prepare("UPDATE shop_orders SET session_id=?,checkout_url=?,status=CASE WHEN status='creating' THEN 'checkout' ELSE status END WHERE id=?").bind(session.sessionId,session.checkoutUrl,id).run();
       return reply({orderId:id,checkoutUrl:session.checkoutUrl,status:'checkout'});
-    } catch {
+    } catch (error) {
+      console.error(JSON.stringify({event:'waffo_checkout_failed',name:error?.name||'Error',message:String(error?.message||'').slice(0,300),status:error?.status}));
       // A lost response can still mean a remote session exists. Do not create another order blindly.
       await env.DB.prepare("UPDATE shop_orders SET status='unknown' WHERE id=? AND status='creating'").bind(id).run();
       return reply({error:'We could not confirm checkout creation. This order is saved. Check its status before trying another payment.',orderId:id},503);

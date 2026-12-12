@@ -15,6 +15,14 @@
 - 步骤 0 实测：`GET https://adventwithfriends.giving/api/shop/status` 返回 `{"salesOpen":true,"environment":"prod","availableSkus":["snowflakes_20","snowflakes_45","snowflakes_100","wrap_gold","wrap_frosted","wrap_aurora","wrap_deluxe","calendar_gold"],"supportedSkus":[...]}`，8 个 SKU 全部可购买。`/pricing` 的静态 HTML 仍保留旧版兜底文案，但前端 `pricing.js` 会按 status 重新渲染并挂载购买按钮。
 - 本轮**未**执行真实付款或退款，证据 B 的付款/退款记录仍为空。
 
+## 2026-12-12 用户购买失败复盘与修复
+
+- 现象：Clarity 录像中用户从 `/pricing` 点击 “Buy 1 wrap”，随后反复点 “Check payment status”，没有进入 Waffo 收银台。
+- 直接原因：线上 `/api/shop/checkout` 返回 503 并带 `orderId`；日志显示 Waffo SDK 报错 `Product not found or not active for this environment` (404)。
+- 根因：Cloudflare Pages 生产环境的 `WAFFO_MERCHANT_ID` / `WAFFO_PRIVATE_KEY` 与本地已验证的生产密钥不一致。线上凭据只能看到 1 个无关商品 “Golden Calendar — Velvet & Gold”，而正确生产密钥能看到 8 个已批准商品。已用已验证生产密钥更新 Pages secrets；线上复查回到 8 个商品，并成功创建 $2.99 Gold foil 的 Waffo 收银台会话（未付款）。
+- 交互死路：旧逻辑用同一 `clientKey` 命中 `unknown` 订单后只留“Check payment status”，用户无法重试。已改为：非日历商品只按 `clientKey` 找已有订单；状态弹窗提供“Reopen secure checkout”或“Start a new checkout”（明确二次确认）、订单号复制和邮件帮助链接；状态检查按钮在请求中禁用，避免重复点击。
+- 回归：`node tests/commerce.mjs` 覆盖“stale unknown 钱包订单不阻塞新 clientKey 下单”；Functions 构建与 release-guard 通过。
+
 ## 接线清单
 
 - 环境：`wrangler.toml` 以 `WAFFO_ENVIRONMENT='live'`、`WAFFO_SALES_ENABLED='true'` 发布。`shopReady` 接受 `live`/`prod` 两种生产写法；生产强制 HTTPS 公网 Origin；Cloudflare 凭据环境须同为生产（`live` 或 `prod`），测试环境仍要求严格一致。

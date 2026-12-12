@@ -73,5 +73,9 @@ body.pricing-page { background-color: #123a2d; }
 .wallet-orders .text-button { text-align: left; overflow-wrap: anywhere; }
 .wallet-packs .button { flex: 1 1 130px; white-space: normal; }
 .wallet-packs .button:disabled, .wrapping-buy-tools .button:disabled { opacity: .65; }
+.purchase-actions { display: grid; gap: 8px; margin: 12px 0; }
+.purchase-actions:empty { display: none; }
+.purchase-help { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; }
+.purchase-help .text-button { font-size: 14px; }
 @media (max-width: 520px) { .premium-stage { height: 260px; } .wrapping-buy-tools { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .premium-stage * { animation: none !important; } }
