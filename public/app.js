@@ -46,31 +46,21 @@ async function api(path, options = {}) {
   return data;
 }
 
-// Site measurement: fire-and-forget reports to /api/_site/events, per the
-// event plan in docs/owner-accounts.md ("Events"). Reporting failures are
-// swallowed so measurement can never disturb the calendar for visitors.
+// Site measurement: every page_view and key event is reported through the
+// shared helper in site-events.js — window.siteEvents.track(name, props) —
+// at the moment it happens, once per occurrence, never on page load, and
+// never with anything the visitor typed or uploaded. The helper reads the
+// analyticsTags the Worker injected, mirrors each event to the analytics
+// platforms the page loaded, and posts it to /api/_site/events, and it
+// already swallows its own failures so measurement can never disturb the
+// calendar for visitors.
 function reportSiteEvent(name, props = {}) {
   // Automated browsers (Playwright/WebDriver) are not visitors: their page views must not
   // create data requests — browsing /pricing, Help and the style preview has to stay
   // write-free (tests/pricing.cjs counts any non-GET /api call as a regression) — and bot
   // traffic would pollute the Clarity funnel recordings. Real visitors are unaffected.
   if (navigator.webdriver) return;
-  try {
-    // Mirror every recorded event into Microsoft Clarity so its recordings
-    // open filtered on one funnel step (docs/owner-accounts.md, "Events").
-    // The tag id itself is kept once in lib/site-config.json (analyticsTags);
-    // optional chaining keeps previews, where Clarity is not loaded, quiet.
-    window.clarity?.("event", name);
-    window.clarity?.("set", "funnel_step", name);
-  } catch { /* Measurement must stay invisible to visitors. */ }
-  try {
-    fetch("/api/_site/events", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, path: `${location.pathname}${location.search}`, props }),
-      keepalive: true,
-    }).catch(() => {});
-  } catch { /* Measurement must stay invisible to visitors. */ }
+  window.siteEvents?.track?.(name, props);
 }
 
 function reportPageView() {
