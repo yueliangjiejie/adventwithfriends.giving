@@ -1,0 +1,19 @@
+/* Companion styles for /advent-calendar-note-ideas.html; layered on top of seo-pages.css, which owns the shared topbar, document, callout, steps and related-link layout. */
+
+.idea-group {
+  margin: 18px 0 22px;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, .58);
+  border: 1px solid #dfcea7;
+  border-radius: 13px;
+}
+
+.idea-group h3 { margin: 0 0 8px; }
+.idea-group ul { margin: 0; padding-left: 22px; }
+.idea-group li { margin: 0 0 7px; }
+.idea-group li:last-child { margin-bottom: 0; }
+.idea-group p:last-child { margin-bottom: 0; }
+
+@media (max-width: 600px) {
+  .idea-group { padding: 13px 14px; }
+}
