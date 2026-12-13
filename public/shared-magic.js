@@ -1,6 +1,10 @@
 const christmasWishes = [
  ['A little courage','Let someone know they made your year brighter.'],['The gift of time','A quiet moment together can become a treasured memory.'],['Small wonders','Notice one lovely thing you would usually walk past.'],['A warm hello','Send a friendly message to someone you miss.'],['Make room for joy','Put on a favorite song and enjoy it together.'],['A little kindness','Make today easier for someone, in a small way.'],['A memory to keep','Tell a friend about a moment you still smile about.'],['Cozy company','Plan a cocoa break with your favorite person.'],['A bright beginning','Try one little thing you have been looking forward to.'],['A golden thank-you','Thank someone for something specific they did.'],['The joy of giving','A thoughtful note can be a beautiful gift.'],['A playful pause','Share a joke or a funny memory.'],['Something homemade','Make something small with your own hands.'],['Let it sparkle','Find a little light in an ordinary day.'],['A peaceful moment','Take a breath. There is no need to rush this moment.'],['A tiny adventure','Explore a familiar place with fresh eyes.'],['You belong','You are welcome in this little Christmas village.'],['Winter wonder','Look for a beautiful detail outdoors or by your window.'],['A promise to keep','Choose a small shared plan you both feel good about.'],['A little celebration','Celebrate something you finished, however small.'],['Good company','Ask someone about their favorite holiday tradition.'],['The next chapter','Think of one thing you would like to do together next year.'],['A gentle reminder','Rest is part of a lovely holiday too.'],['Christmas, together','The best treasures are the moments you share.']
 ];
+function calendarDateSpan() {
+  const days = Number(calendar.length || calendar.days || calendar.doors?.length) || 24;
+  return days === 12 ? 'December 1–12' : 'December 1–24';
+}
 function magicHeaders() {
   const headers = { 'x-writer-token': writerToken() };
   if (calendar.owner) headers.authorization = `Bearer ${ownerToken(calendar.id)}`;
@@ -114,7 +118,8 @@ async function shareChristmasWish(wish, door) {
     if (line) lines.push(line);
     lines.forEach((text, index) => ctx.fillText(text, 540, 745 + index * 56));
     ctx.fillStyle = '#dfc58c'; ctx.font = '30px Arial'; ctx.fillText('A little kindness, passed on.', 540, 1010);
-    ctx.font = '28px Arial'; ctx.fillText(invite ? 'Leave a note behind a gift on my calendar.' : 'Make a Christmas calendar with your friends.', 540, 1080);
+    const span = calendarDateSpan();
+    ctx.font = '28px Arial'; ctx.fillText(invite ? (span === 'December 1–12' ? 'Leave a note behind a gift on my calendar — doors open December 1–12.' : 'Leave a note behind a gift on my calendar.') : (span === 'December 1–12' ? 'Make a 12-day Christmas calendar with your friends.' : 'Make a Christmas calendar with your friends.'), 540, 1080);
     ctx.font = 'bold 34px Georgia'; ctx.fillText(code || location.host, 540, 1150, 820);
     ctx.font = '25px Arial'; ctx.fillText(invite ? `${location.host} · Enter calendar code` : 'Advent With Friends', 540, 1210, 850);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
