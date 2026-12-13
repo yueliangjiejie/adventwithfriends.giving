@@ -56,21 +56,15 @@ export async function recordEvent(env, event, { paymentEvent = false } = {}) {
   const prune = () => env.DB.prepare("DELETE FROM shipsite_events WHERE occurred_at < ?")
     .bind(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString()).run();
   try {
+    // Migration 0011 gives every database the contract table, so every row
+    // is written whole: the six contract columns, sid empty outside a
+    // consented 'session'-mode visit.
     await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(id, event.name, event.path, propsText, occurredAt, event.sid || "").run();
     await prune().catch(() => {});
     return { recorded: true, id, occurredAt };
-  } catch {
-    // Databases that applied the earlier revision of migration 0006 own the
-    // table without the sid column; keep recording, just without it.
-    try {
-      await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, occurred_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(id, event.name, event.path, propsText, occurredAt).run();
-      await prune().catch(() => {});
-      return { recorded: true, id, occurredAt };
-    } catch (error) {
-      console.error("Site event recording failed", error);
-      return { recorded: false };
-    }
+  } catch (error) {
+    console.error("Site event recording failed", error);
+    return { recorded: false };
   }
 }
