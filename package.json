@@ -11,6 +11,7 @@
     "test:release": "node tests/release-guard.mjs",
     "test:password": "node tests/password-runtime.mjs",
     "test:api": "node tests/api-integration.mjs",
+    "test:length": "node tests/calendar-length.mjs",
     "test:browser": "node tests/browser-acceptance.cjs",
     "build": "wrangler pages functions build functions --outdir .wrangler/release --compatibility-date 2026-12-02 --compatibility-flags nodejs_compat",
     "test:magic": "node tests/shared-magic.mjs",
