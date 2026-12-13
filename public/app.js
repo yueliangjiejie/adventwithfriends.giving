@@ -79,6 +79,15 @@ function calendarYear() {
   return today.month === 12 && today.day >= 25 ? today.year + 1 : today.year;
 }
 
+// Calendars come in 24 days (December 1–24, the default) or a cozy 12 days
+// (December 1–12). Calendars made before lengths existed save no length and
+// keep rendering as 24 days, so nothing changes for them.
+function calendarLength() {
+  const saved = Number(calendar?.length);
+  if (saved === 12 || saved === 24) return saved;
+  return calendar?.doors?.length === 12 ? 12 : 24;
+}
+
 function showToast(message) {
   let toast = document.querySelector(".toast");
   if (!toast) { toast = document.createElement("div"); toast.className = "toast"; toast.setAttribute("role", "status"); document.body.append(toast); }
@@ -104,7 +113,7 @@ function home() {
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><div class="home-intro-actions"><p>24 gifts. One link for friends. A new note each day.</p><a class="home-play-entry" href="/play">${uiIcon('star')}<span>Try voice gifts &amp; Christmas games</span><span aria-hidden="true">→</span></a></div></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><div class="home-intro-actions"><p>24 gifts — or a cozy 12. One link for friends. A new note each day.</p><a class="home-play-entry" href="/play">${uiIcon('star')}<span>Try voice gifts &amp; Christmas games</span><span aria-hidden="true">→</span></a></div></div>
         <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
         <div class="board-foot"><p class="board-caption">Tap a gift to peek at a sample.</p><a class="board-how-link" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
         <a class="mobile-create-link button button-primary" href="#make-calendar">Make my calendar <span>↓</span></a>
@@ -118,6 +127,11 @@ function home() {
             <input class="text-input" id="owner-name" name="ownerName" maxlength="40" placeholder="e.g. Charlie" required autocomplete="nickname">
             <label class="field-label theme-label">Choose a Christmas theme</label>
             <div class="theme-options compact-themes">${Object.entries(themes).map(([key,theme])=>`<label class="theme-choice ${theme.className} ${key==='gingerbread'?'selected':''}"><input type="radio" name="theme" value="${key}" ${key==='gingerbread'?'checked':''}><span class="theme-emblem"><img src="/art/themes/${theme.artwork}.webp?v=festive-20261204" width="52" height="52" alt="" decoding="async"></span><strong>${key==='gingerbread'?'Gingerbread':key==='snowy'?'Snowy':'Candy cane'}</strong><span class="theme-check">✓</span></label>`).join('')}</div>
+            <label class="field-label length-label">Calendar length <span>one door opens each day</span></label>
+            <div class="length-options">
+              <label class="radio-line"><input type="radio" name="length" value="24" checked><span><strong>24 days</strong> · December 1–24</span></label>
+              <label class="radio-line"><input type="radio" name="length" value="12"><span><strong>12 days</strong> · December 1–12</span></label>
+            </div>
             <details class="recovery-details"><summary>${uiIcon("key")} Choose a recovery password (optional)</summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Leave this blank and we'll make a recovery code for you. Keep it private so you can open your calendar on another device.</small></details>
             <button class="button button-primary button-wide create-cta" type="submit">Create my calendar <span>→</span></button>
             <p class="create-reassurance">✓ Free &nbsp; ✓ No app &nbsp; ✓ No sign-up</p>
@@ -142,6 +156,14 @@ function home() {
     document.querySelectorAll(".theme-choice").forEach((card) => card.classList.toggle("selected", card.contains(input)));
     document.querySelector("#preview-board").className = `gift-board ${themes[input.value].className}`;
   }));
+  document.querySelectorAll(".length-options input").forEach((input) => input.addEventListener("change", () => {
+    const count = input.value === "12" ? 12 : 24;
+    const grid = document.querySelector("#preview-board .preview-door-grid");
+    if (!grid) return;
+    grid.innerHTML = Array.from({ length: count }, (_, i) => renderGift(i + 1, { preview: true })).join("");
+    grid.setAttribute("aria-label", `Preview your ${count} Christmas gifts`);
+    grid.querySelectorAll("[data-preview-door]").forEach((button) => button.addEventListener("click", () => previewGift(Number(button.dataset.previewDoor))));
+  }));
   const anchor = ['#how-it-works', '#make-calendar', '#why-play'].includes(location.hash) ? document.querySelector(location.hash) : null;
   if (anchor) requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start', behavior: 'instant' }));
   else window.scrollTo({ top: 0, behavior: 'instant' });
@@ -155,6 +177,7 @@ async function createCalendar(event) {
   const button = event.currentTarget.querySelector("button[type=submit]");
   const ownerName = String(form.get("ownerName") || "").trim();
   const theme = String(form.get("theme") || "gingerbread");
+  const length = form.get("length") === "12" ? 12 : 24;
   const chosenPassword = String(form.get("ownerPassword") || "");
   if (chosenPassword && chosenPassword.length < 8) return showToast("Use at least 8 characters for your recovery password.");
   const recoveryCode = chosenPassword ? "" : randomToken().slice(0, 16);
@@ -165,8 +188,8 @@ async function createCalendar(event) {
   const ownerSecret = randomToken();
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   try {
-    const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
-    reportSiteEvent("calendar_created", { theme });
+    const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, length, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
+    reportSiteEvent("calendar_created", { theme, length });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
     history.pushState({}, "", `/calendar/${result.id}`);
@@ -214,7 +237,8 @@ function pluralNotes(count) {
 // read instantly, so it never becomes the little daily surprise the calendar is for.
 function nextEmptyDoor() {
   if (!calendar) return null;
-  return calendar.doors.find((door) => !door.filled && !door.unlocked) || calendar.doors.find((door) => !door.filled) || null;
+  const doors = calendar.doors.filter((door) => door.number <= calendarLength());
+  return doors.find((door) => !door.filled && !door.unlocked) || doors.find((door) => !door.filled) || null;
 }
 
 function renderCalendar() {
@@ -224,14 +248,16 @@ function renderCalendar() {
   const theme = themes[calendar.theme] || themes.gingerbread;
   document.body.className = `calendar-page ${theme.className}`;
   const owner = calendar.owner;
-  const emptyCount = 24 - calendar.filledCount;
-  const openToday = owner && calendar.doors.find((door) => door.unlocked && door.filled && !door.mine && !calendar.opened.includes(door.number));
-  const progress = Math.round((calendar.filledCount / 24) * 100);
+  const doorCount = calendarLength();
+  const doors = calendar.doors.filter((door) => door.number <= doorCount);
+  const emptyCount = doorCount - calendar.filledCount;
+  const openToday = owner && doors.find((door) => door.unlocked && door.filled && !door.mine && !calendar.opened.includes(door.number));
+  const progress = Math.round((calendar.filledCount / doorCount) * 100);
   app.innerHTML = `
     <div class="festive-workspace active-workspace">
       <section class="calendar-main">
         <div class="board-heading">${helpButton()}<p class="eyebrow">${calendar.year} · A COUNTDOWN MADE TOGETHER</p><h1 data-clarity-mask="true">${escapeHTML(calendar.ownerName)}’s Christmas</h1><p ${owner?'':'data-clarity-mask="true"'}>${owner ? 'Little gifts from the people who know you best.' : `Leave a note in ${escapeHTML(calendar.ownerName)}’s Christmas.`}</p></div>
-        <section class="doors-panel gift-board">${owner?'':'<p class="board-instruction">Tap an empty gift to leave a note.</p>'}<div class="door-grid" aria-label="24 advent calendar doors">${calendar.doors.map(renderDoor).join('')}</div></section>
+        <section class="doors-panel gift-board">${owner?'':'<p class="board-instruction">Tap an empty gift to leave a note.</p>'}<div class="door-grid" aria-label="${doors.length} advent calendar doors">${doors.map(renderDoor).join('')}</div></section>
         <div class="board-key"><span><i class="status-dot"></i> Waiting for a note</span><span><i class="status-dot filled-dot"></i> A surprise inside</span><span><i class="status-dot opened-dot"></i> Unwrapped</span></div>
       </section>
       <aside class="operation-sidebar" aria-label="Calendar actions">
@@ -424,7 +450,7 @@ function openSentNote(doorNumber) {
   // actually fills a calendar: 24 doors / 3 notes per friend = 8 friends, and one note per
   // visitor never gets there.
   const mineCount = calendar.doors.filter((door) => door.mine).length;
-  const nextEmpty = calendar.doors.find((door) => !door.filled);
+  const nextEmpty = nextEmptyDoor();
   const canAddAnother = mineCount < 3 && Boolean(nextEmpty) && !calendar.review;
   const primary = canAddAnother
     ? `<button class="button button-primary button-wide" id="modal-add-another">Leave another note (${mineCount + 1}/3) <span>→</span></button>`
@@ -493,7 +519,7 @@ function downloadReminder() {
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Advent With Friends//Daily Reminder//EN', 'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT', `UID:advent-${calendar.id}-${year}@adventwithfriends.giving`, `DTSTAMP:${stamp}`,
-    `DTSTART:${year}1201T090000`, `DTEND:${year}1201T091000`, 'RRULE:FREQ=DAILY;COUNT=24',
+    `DTSTART:${year}1201T090000`, `DTEND:${year}1201T091000`, `RRULE:FREQ=DAILY;COUNT=${calendarLength()}`,
     calendar.mode === 'story' ? 'SUMMARY:Read The Star We Made' : 'SUMMARY:Open an Advent With Friends gift', calendar.mode === 'story' ? 'DESCRIPTION:Read a Christmas chapter and choose the next little turn.' : 'DESCRIPTION:Open one gift each morning.', `URL:${url}`,
     'END:VEVENT', 'END:VCALENDAR', ''
   ].join('\r\n');
@@ -566,18 +592,20 @@ modal.addEventListener('close', () => { if (!modal.open) { surpriseCleanup(); su
 
 const dailyPrompts = ['Send someone a little thank-you.', 'Make yourself a cozy drink.', 'Share a favorite winter memory.', 'Leave a kind note for a friend.', 'Play your favorite holiday song.', 'Take a peaceful winter walk.', 'Tell someone what makes them special.', 'Make a tiny paper snowflake.', 'Read a story under a blanket.', 'Share a funny memory.', 'Offer someone a helping hand.', 'Take a photo of something festive.', 'Make time for a friend.', 'Try a cozy holiday recipe.', 'Give someone a sincere compliment.', 'Enjoy five quiet minutes.', 'Send a song to someone you miss.', 'Make a small handmade gift.', 'Notice three things you appreciate.', 'Ask a friend about their favorite tradition.', 'Share a smile or a kind message.', 'Plan something lovely for the new year.', 'Thank someone who helped you.', 'Celebrate the little moments you shared.'];
 function renderGrowth() {
+  const doorCount = calendarLength();
+  const doors = calendar.doors.filter((door) => door.number <= doorCount);
   const count = (calendar.opened || []).length;
   const section = document.createElement('section');
-  section.className = `town ${count === 24 ? 'golden-town' : ''}`;
-  section.innerHTML = `<div class="town-heading"><p class="eyebrow">BUILT WITH LITTLE ACTS OF LOVE</p><h2>Your little Christmas village</h2></div>${winterScene(calendar.doors, calendar.opened || [], calendar.theme)}<div class="town-progress"><span><strong>${calendar.filledCount}/24</strong> village lights glowing</span><span><strong>${count}/24</strong> tree treasures</span></div>${count === 24 ? '<p class="town-snow">Your golden Christmas is here.</p>' : '<p>Every note lights a window. Every opened door decorates the tree.</p>'}`;
+  section.className = `town ${count === doorCount ? 'golden-town' : ''}`;
+  section.innerHTML = `<div class="town-heading"><p class="eyebrow">BUILT WITH LITTLE ACTS OF LOVE</p><h2>Your little Christmas village</h2></div>${winterScene(doors, calendar.opened || [], calendar.theme)}<div class="town-progress"><span><strong>${calendar.filledCount}/${doorCount}</strong> village lights glowing</span><span><strong>${count}/${doorCount}</strong> tree treasures</span></div>${count === doorCount ? '<p class="town-snow">Your golden Christmas is here.</p>' : '<p>Every note lights a window. Every opened door decorates the tree.</p>'}`;
   document.querySelector('.calendar-extras').append(section);
   renderSnowman();
   const now = dateInTimezone(calendar.timezone);
-  if(now.year === calendar.year && now.month === 12 && now.day <= 24) {
+  if(now.year === calendar.year && now.month === 12 && now.day <= doorCount) {
     const prompt = document.createElement('p'); prompt.className='daily-prompt'; prompt.textContent=`December ${now.day} · ${dailyPrompts[now.day-1]}`; section.append(prompt);
   }
   if(calendar.owner && calendar.review) {
-    const button=document.createElement('button'); button.className='button button-light';button.textContent='Save our 24 days poster';button.onclick=makePoster;section.append(button);
+    const button=document.createElement('button'); button.className='button button-light';button.textContent=`Save our ${doorCount} days poster`;button.onclick=makePoster;section.append(button);
   }
 }
 function unwrapDoor(door) {
@@ -685,7 +713,8 @@ async function makePoster() {
     ctx.fillStyle = 'rgba(2, 31, 23, .62)'; ctx.fillRect(0, 0, 1080, 1440);
     ctx.textAlign = 'center'; ctx.fillStyle = '#f6dfaa';
     ctx.font = '24px Georgia'; ctx.fillText('ADVENT WITH FRIENDS', 540, 150);
-    ctx.font = 'bold 78px Georgia'; ctx.fillText('Our 24 days', 540, 290);
+    const doorCount = calendarLength();
+    ctx.font = 'bold 78px Georgia'; ctx.fillText(`Our ${doorCount} days`, 540, 290);
     ctx.font = '42px Georgia'; ctx.fillText(calendar.ownerName, 540, 380, 920);
     let scene = winterScene(calendar.doors, calendar.opened || [], calendar.theme);
     const sprite = await fetch('/vendor/tabler/sprite.svg').then(response => response.text());
@@ -709,9 +738,9 @@ async function makePoster() {
     if (calendar.collection?.gold) { ctx.font = '24px Georgia'; ctx.fillText('✦ TOGETHERNESS GOLD BADGE ✦', 540, 1380); }
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Your poster could not be saved. Please try again.');
-    const file = new File([blob], `our-24-days-${calendar.year}.png`, { type: 'image/png' });
+    const file = new File([blob], `our-${doorCount}-days-${calendar.year}.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Our 24 days' }); return; }
+      try { await navigator.share({ files: [file], title: `Our ${doorCount} days` }); return; }
       catch (error) { if (error.name === 'AbortError') return; }
     }
     const url = URL.createObjectURL(blob), link = document.createElement('a');
@@ -722,22 +751,23 @@ async function makePoster() {
 async function makeStoryPicture() {
   if (!calendar?.owner) return;
   try {
-    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
+    const doorCount = calendarLength(), boardHeight = (doorCount / 6) * 209 + 48, boardBottom = 383 + boardHeight;
+    const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = boardBottom + 653;
     const ctx = canvas.getContext('2d');
     const backdrop = new Image(); backdrop.src = '/art/emerald-christmas-background.webp';
     const gifts = await Promise.all(giftColors.map(async color => {
       const image = new Image(); image.src = `/art/gifts/${color}.webp`; await image.decode(); return image;
     }));
     await backdrop.decode();
-    ctx.drawImage(backdrop, 0, 0, 1080, 1920);
-    ctx.fillStyle = 'rgba(2, 29, 22, .78)'; ctx.fillRect(0, 0, 1080, 1920);
+    ctx.drawImage(backdrop, 0, 0, 1080, canvas.height);
+    ctx.fillStyle = 'rgba(2, 29, 22, .78)'; ctx.fillRect(0, 0, 1080, canvas.height);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f2d48d'; ctx.font = 'bold 31px Arial'; ctx.fillText('ADVENT WITH FRIENDS', 540, 118);
     ctx.fillStyle = '#fff0c5'; ctx.font = 'bold 72px Georgia'; ctx.fillText(`${calendar.ownerName}’s Christmas`, 540, 232, 970);
     ctx.font = '34px Georgia'; ctx.fillText('Pick a gift. Leave a little note for me.', 540, 306, 950);
-    ctx.fillStyle = '#502b2b'; ctx.fillRect(42, 383, 996, 884);
-    ctx.strokeStyle = '#e6b969'; ctx.lineWidth = 11; ctx.strokeRect(42, 383, 996, 884);
-    for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = '#502b2b'; ctx.fillRect(42, 383, 996, boardHeight);
+    ctx.strokeStyle = '#e6b969'; ctx.lineWidth = 11; ctx.strokeRect(42, 383, 996, boardHeight);
+    for (let i = 0; i < doorCount; i++) {
       const number = i + 1, col = i % 6, row = Math.floor(i / 6);
       const x = 66 + col * 158, y = 407 + row * 209;
       ctx.drawImage(gifts[giftColors.indexOf(giftVariant(number))], x, y, 146, 146);
@@ -745,12 +775,12 @@ async function makeStoryPicture() {
       ctx.fillStyle = '#8f2434'; ctx.font = 'bold 28px Georgia'; ctx.fillText(String(number), x + 73, y + 161);
     }
     ctx.fillStyle = '#f5dfaa'; ctx.font = 'bold 39px Georgia';
-    ctx.fillText(`${calendar.filledCount} ${calendar.filledCount === 1 ? 'gift' : 'gifts'} filled · ${24 - calendar.filledCount} waiting for a friend`, 540, 1363, 930);
-    ctx.font = '30px Arial'; ctx.fillText('Find my calendar with this code:', 540, 1464);
-    ctx.fillStyle = '#fff4d7'; ctx.fillRect(115, 1510, 850, 112);
-    ctx.fillStyle = '#8b2635'; ctx.font = 'bold 55px Georgia'; ctx.fillText(calendarCode(), 540, 1586, 805);
-    ctx.fillStyle = '#f6dfa9'; ctx.font = '32px Arial'; ctx.fillText('adventwithfriends.giving', 540, 1700);
-    ctx.font = '27px Georgia'; ctx.fillText('One link. 24 little surprises. No app needed.', 540, 1760);
+    ctx.fillText(`${calendar.filledCount} ${calendar.filledCount === 1 ? 'gift' : 'gifts'} filled · ${doorCount - calendar.filledCount} waiting for a friend`, 540, boardBottom + 96, 930);
+    ctx.font = '30px Arial'; ctx.fillText('Find my calendar with this code:', 540, boardBottom + 197);
+    ctx.fillStyle = '#fff4d7'; ctx.fillRect(115, boardBottom + 243, 850, 112);
+    ctx.fillStyle = '#8b2635'; ctx.font = 'bold 55px Georgia'; ctx.fillText(calendarCode(), 540, boardBottom + 319, 805);
+    ctx.fillStyle = '#f6dfa9'; ctx.font = '32px Arial'; ctx.fillText('adventwithfriends.giving', 540, boardBottom + 433);
+    ctx.font = '27px Georgia'; ctx.fillText(`One link. ${doorCount} little surprises. No app needed.`, 540, boardBottom + 493);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('The story picture could not be saved. Please try again.');
     const file = new File([blob], `advent-friends-story-${calendar.year}.png`, {type:'image/png'});

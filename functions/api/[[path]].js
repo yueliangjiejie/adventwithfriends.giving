@@ -39,7 +39,14 @@ function currentDate(timezone) {
   return { year: Number(values.year), month: Number(values.month), day: Number(values.day) };
 }
 
+// A calendar spans 12 or 24 December days. Anything else stored — including
+// rows read before migration 0012 lands — behaves as a full 24-door calendar.
+function calendarLength(calendar) {
+  return calendar.length === 12 ? 12 : 24;
+}
+
 function isUnlocked(calendar, door) {
+  if (door > calendarLength(calendar)) return false;
   const now = currentDate(calendar.timezone);
   if (now.year > calendar.calendar_year) return true;
   return now.year === calendar.calendar_year && now.month === 12 && now.day >= door;
@@ -47,7 +54,8 @@ function isUnlocked(calendar, door) {
 
 function seasonEnded(calendar) {
   const now = currentDate(calendar.timezone);
-  return now.year > calendar.calendar_year || (now.year === calendar.calendar_year && now.month === 12 && now.day >= 25);
+  const lastDay = calendarLength(calendar);
+  return now.year > calendar.calendar_year || (now.year === calendar.calendar_year && now.month === 12 && now.day >= lastDay + 1);
 }
 
 async function getCalendar(db, id) {
@@ -81,7 +89,7 @@ function playlistLink(value) {
 
 function publicCalendar(calendar, notes, owner, writerHash = "") {
   const counts = notes.results;
-  const doors = Array.from({ length: 24 }, (_, index) => {
+  const doors = Array.from({ length: calendarLength(calendar) }, (_, index) => {
     const number = index + 1;
     const note = counts.find((item) => item.door_number === number);
     const unlocked = isUnlocked(calendar, number);
@@ -151,6 +159,8 @@ async function handle(request, env) {
     if (!data || typeof data.ownerName !== "string" || !data.ownerName.trim() || data.ownerName.trim().length > 40) return fail("Please enter a name up to 40 characters.");
     if (!themes.has(data.theme)) return fail("Choose one of the available Christmas themes.");
     if (data.mode && !['friends', 'story'].includes(data.mode)) return fail('Choose a friends or story calendar.');
+    const length = data.length === undefined || data.length === null ? 24 : data.length;
+    if (length !== 12 && length !== 24) return fail('Choose a 12-day or 24-day calendar.');
     if (typeof data.timezone !== "string" || data.timezone.length > 80) return fail("Your time zone could not be read.");
     try { currentDate(data.timezone); } catch { return fail("Please use a valid time zone."); }
     const year = Number(data.year);
@@ -166,8 +176,8 @@ async function handle(request, env) {
       passHash = await hashRecoveryPassword(data.ownerPassword, salt);
     }
     const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-    await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString(), data.mode || 'friends').run();
+    await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at, mode, length) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString(), data.mode || 'friends', length).run();
     return json({ id, ownerToken: data.ownerToken });
   }
 
@@ -194,7 +204,7 @@ async function handle(request, env) {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
       const data = await request.json().catch(() => null);
       if (!data) return fail("Please send valid form data.");
-      if (!Number.isInteger(data.door) || data.door < 1 || data.door > 24 || !isUnlocked(calendar, data.door)) return fail("This door is still locked.", 409);
+      if (!Number.isInteger(data.door) || data.door < 1 || data.door > calendarLength(calendar) || !isUnlocked(calendar, data.door)) return fail("This door is still locked.", 409);
       await db.prepare("INSERT OR IGNORE INTO opened_doors(calendar_id, door) VALUES (?, ?)").bind(id, data.door).run();
       return json({ opened: true });
     }
@@ -251,7 +261,7 @@ async function handle(request, env) {
     if (path[2] === "fortune" && path.length === 3 && request.method === "POST") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the maker can draw this calendar's Christmas wishes.", 403);
       const data = await request.json().catch(() => null);
-      if (!data || !Number.isInteger(data.door) || !isUnlocked(calendar, data.door) || data.door < 1 || data.door > 24) return fail("This Christmas wish is still waiting for its day.", 409);
+      if (!data || !Number.isInteger(data.door) || !isUnlocked(calendar, data.door) || data.door < 1 || data.door > calendarLength(calendar)) return fail("This Christmas wish is still waiting for its day.", 409);
       const opened = await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id = ? AND door = ?").bind(id, data.door).first();
       if (!opened) return fail("Open this door before drawing its Christmas wish.", 409);
       const index = crypto.getRandomValues(new Uint32Array(1))[0] % 24;
@@ -267,7 +277,7 @@ async function handle(request, env) {
       // token, so this has to be enforced here, not only in the UI.
       if (await isOwner(db, calendar, ownerCredential(request))) return fail("This is your own calendar. Notes come from friends — share your link so they can fill the doors.", 403);
       const data = await request.json().catch(() => null);
-      if (!data || !Number.isInteger(Number(data.door)) || Number(data.door) < 1 || Number(data.door) > 24) return fail("Choose a valid door.");
+      if (!data || !Number.isInteger(Number(data.door)) || Number(data.door) < 1 || Number(data.door) > calendarLength(calendar)) return fail("Choose a valid door.");
       const door = Number(data.door);
       if (typeof data.body !== "string" || !data.body.trim() || [...data.body.trim()].length > 200) return fail("Your note must be 1–200 characters.");
       if (!stickers.has(data.sticker)) return fail("Choose a sticker for your note.");
@@ -325,7 +335,7 @@ async function handle(request, env) {
 
     if (path[2] === "review" && path.length === 3 && request.method === "GET") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can open the review.", 403);
-      if (!seasonEnded(calendar)) return fail("Full review opens after December 24.", 409);
+      if (!seasonEnded(calendar)) return fail(`Full review opens after December ${calendarLength(calendar)}.`, 409);
       const notes = await db.prepare(`SELECT n.id, n.door_number AS door, n.sticker, n.body, n.author_name, n.anonymous, n.promise, n.playlist_url, n.owner_reply, n.kindness_id, n.kindness_done, a.ready AS voice, a.seconds AS voiceSeconds,w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
       return json({ notes: notes.results.map(({ playlist_url, owner_reply, kindness_id, kindness_done, wrap_sku, wrap_scene, ...note }) => ({ ...note, wrapping:noteWrapping({wrap_sku,wrap_scene}), voice: Boolean(note.voice), kindnessId: kindness_id, kindnessDone: Boolean(kindness_done), playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
     }
