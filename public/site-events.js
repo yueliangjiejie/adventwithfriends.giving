@@ -12,13 +12,16 @@
 (function () {
   "use strict";
 
-  // The Worker injects the production measurement tags it reads from
-  // analyticsTags (lib/site-config.json) into <head> as data attributes on
-  // the analytics boot script and the vendor tags. Reading those back gives
-  // this helper its analyticsTags object, so which platforms see an event
-  // stays decided by config alone; with no injected tags (previews, local
-  // dev) no third-party call is made at all.
+  // The tags come from the site's own settings: window.analyticsTags, written
+  // by public/analytics-config.js from lib/site-config.json (key
+  // analyticsTags) — the one place the ids live. Only when that settings
+  // mirror has not loaded, or carries no ids, does this helper fall back to
+  // the data attributes the middleware-injected boot tag used, so which
+  // platforms see an event stays decided by lib/site-config.json alone; with
+  // no tags at all (previews, local dev) no third-party call is made.
   function readAnalyticsTags() {
+    const configured = window.analyticsTags;
+    if (configured && typeof configured === "object" && Object.keys(configured).length > 0) return configured;
     const tags = {};
     for (const el of Array.from(document.getElementsByTagName("script"))) {
       const ga4 = el.getAttribute("data-ga4");
