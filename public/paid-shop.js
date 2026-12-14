@@ -26,7 +26,7 @@ function premiumStage(wrapping) {
 function playPremiumReveal(door, finish) {
   if (!premiumStyles[door.wrapping?.sku]) return false;
   const wrapping = door.wrapping, scene = premiumScenes[wrapping.scene], style = premiumStyles[wrapping.sku];
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">DECEMBER ${door.number} · ${escapeHTML(scene?.name || style.name)}</p>${premiumStage(wrapping)}<h2>A little world, just for you.</h2><button class="button button-primary button-wide" id="premium-open">${scene?.action || style.action}</button><button class="text-button centered" id="premium-skip">Read my note now</button>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">DECEMBER ${decemberDay(door.number)} · ${escapeHTML(scene?.name || style.name)}</p>${premiumStage(wrapping)}<h2>A little world, just for you.</h2><button class="button button-primary button-wide" id="premium-open">${scene?.action || style.action}</button><button class="text-button centered" id="premium-skip">Read my note now</button>`);
   let timer, done = false;
   const cleanup = surpriseCleanup;
   surpriseCleanup = () => { cleanup(); clearTimeout(timer); done = true; };

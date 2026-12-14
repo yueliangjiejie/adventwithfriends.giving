@@ -1110,3 +1110,60 @@ body:not(.home-page) :is(.demo-entry-strip,.home-deep) { display: none; }
 @media(max-width: 360px) {
   .topbar .brand-name { font-size: 17px; }
 }
+
+/* Date selection and gift progress stay beside the wall on small screens. */
+.wall-tools, .note-writing-tools {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+.wall-tools { margin:10px 0 14px; color:#ffedcb; font-size:14px; line-height:1.45; }
+.wall-tools strong { color:#ffda84; font-size:18px; }
+.wall-tools button {
+  border:0; border-radius:24px; background:transparent; color:#fff3dc; cursor:pointer;
+  font:inherit; font-weight:700; padding:8px 15px; min-height:40px;
+}
+.wall-switch { border:1px solid #bca167; padding:3px; background:#082e25; border-radius:26px; }
+.wall-switch [aria-pressed=true], .wall-progress button {
+  background:linear-gradient(#ffedb9,#edc16a); color:#173c30; box-shadow:0 2px 4px #001a1750;
+}
+.wall-tools button:focus-visible { outline:3px solid white; outline-offset:3px; }
+.note-writing-tools .character-count { margin:0; }
+.note-writing-tools .text-button { color:#96312f; padding:8px 0; font-size:14px; }
+#note-idea { padding:10px 14px; color:#244636; background:#f8e7be; border-radius:10px; }
+@media (max-width:550px) {
+  .wall-tools { font-size:13px; }
+  .wall-tools #wall-dates { flex:1; text-align:right; }
+  .wall-tools button { padding:7px 11px; }
+}
+
+.christmas-guides {
+  width:min(1180px,calc(100% - 36px)); margin:30px auto; padding:clamp(22px,4vw,44px);
+  background:linear-gradient(135deg,#fffaf0,#f7ebd3); color:#274635; border-radius:20px;
+}
+.christmas-guides h2 { color:#20402e; font:700 clamp(26px,4vw,38px)/1.15 var(--serif); margin:10px 0; }
+.christmas-guides p { max-width:650px; line-height:1.6; }
+.christmas-guides .eyebrow { color:#9a3037; }
+.christmas-guides nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:0 20px; margin-top:15px; }
+.christmas-guides a { display:flex; align-items:center; min-height:48px; font-weight:700; color:#912537; border-bottom:1px solid #d7bb87; }
+
+.village-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.village-picker button {
+  color:#17392c; font:700 14px/1.4 var(--sans, sans-serif); background:#fff9ed; padding:0 0 8px;
+  border:2px solid #ccb48a; border-radius:14px; overflow:hidden; cursor:pointer;
+}
+.village-picker button[aria-pressed=true] { border-color:#af2039; background:#ffe0ce; color:#8d2130; }
+.village-picker .winter-scene { display:block; width:100%; height:auto; margin:0 0 8px; border-radius:0; }
+.town .town-heading + button { margin:0 auto 14px; }
+@media(min-width:960px) {
+  .door-grid.short-countdown .gift-tag { min-width:34px; height:34px; font-size:20px; }
+}
+
+@media (max-width:700px) {
+  .home-page .home-intro-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .home-page .home-intro-actions p { grid-column:1/-1; }
+  .home-page .home-intro-actions a {
+    position:static; width:auto; min-height:44px; margin:0; padding:6px;
+    justify-content:center; border-radius:12px; font-size:13px; text-align:center;
+  }
+  .home-page .home-play-entry :is(svg,[aria-hidden]) { display:none; }
+  .home-page .home-play-entry { color:#fff1c5; border-color:#d7b979; background:#154535; }
+}

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const base = process.env.TEST_URL || 'http://localhost:8788';
 assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local test database.');
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined});
   const owner = await browser.newPage({ viewport: { width: 932, height: 862 }, reducedMotion: 'reduce' });
   const author = await browser.newPage({ viewport: { width: 932, height: 862 } });
   const errors = []; let id, key;
@@ -13,13 +13,24 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     await owner.goto(base); await owner.locator('#owner-name').fill('Note options test'); await owner.locator('.create-cta').click();
     await owner.locator('#delete-calendar').waitFor(); id = new URL(owner.url()).pathname.split('/').pop();
     key = await owner.evaluate(id => localStorage.getItem(`hf-owner-${id}`), id);
-    await author.goto(`${base}/calendar/${id}`); await author.locator('[data-door="1"]').click();
+    await author.goto(`${base}/calendar/${id}?door=24`);
+    await author.locator('#suggest-note').click();
+    assert(await author.locator('#note-idea').isVisible());
+    await author.locator('#note-body').fill('I will rewrite this.');
+    await author.locator('#anonymous').check();
+    await author.locator('#note-form button[type="submit"]').click();
+    await author.locator('#reread-my-note').click();
+    await author.locator('.note-more summary').click();
+    await author.locator('#remove-note').click();
+    await author.locator('#confirm-remove').click();
+    await author.locator('[data-door="24"]:not(.has-note)').waitFor();
+    await author.locator('[data-door="1"]').click();
     await author.locator('#note-body').fill('还是'); await author.locator('#anonymous').check();
     await author.locator('#note-form button[type="submit"]').click(); await author.locator('#reread-my-note').click();
     assert.equal(await author.locator('.letter-paper > p').innerText(), '还是');
-    assert.equal(await author.locator('#report-note, .note-more').count(), 0, 'author must not see self-report options');
+    assert.equal(await author.locator('#report-note').count(), 0, 'author must not see self-report options');
     await author.reload(); await author.locator('[data-door="1"]').click(); await author.locator('.letter-paper').waitFor();
-    assert.equal(await author.locator('#report-note, .note-more').count(), 0);
+    assert.equal(await author.locator('#report-note').count(), 0);
     await owner.reload(); await owner.locator('[data-door="1"]').click(); await owner.locator('.letter-paper').waitFor();
     assert.equal(await owner.locator('.letter-paper > p').innerText(), '还是', 'preserve the original submitted message');
     assert.equal(await owner.locator('#modal-content > #report-note').count(), 0, 'no standalone report CTA');
@@ -37,6 +48,10 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     assert.match(await owner.locator('.toast.visible').innerText(), /keep it kind/);
     await owner.locator('[data-door="1"]').click(); assert.equal(await owner.locator('.letter-paper > p').innerText(), '还是');
     assert(!(await owner.locator('#report-note').isVisible()), 'the menu resets when reopening a note');
+    await owner.locator('.note-more summary').click();
+    await owner.locator('#remove-note').click();
+    await owner.locator('#confirm-remove').click();
+    await owner.locator('[data-door="1"]:not(.has-note)').waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS: author rereads have no report control; owner report hidden under keyboard-accessible More; menu fits mobile; report submission still works; original Chinese user content is preserved.');
   } finally {

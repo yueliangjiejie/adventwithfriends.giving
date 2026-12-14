@@ -194,10 +194,20 @@ async function handle(request, env) {
       const writerHash = writerToken ? await hash(writerToken) : "";
       const notes = await db.prepare(`SELECT n.*, a.ready AS voice, a.seconds AS voice_seconds, w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
-      const appearance = await db.prepare("SELECT 1 FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
-      return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance)}, opened: opened.results.map(row => row.door),
+      const appearance = await db.prepare("SELECT village_scene FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
+      return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance), scene:appearance?.village_scene || 'classic'}, opened: opened.results.map(row => row.door),
         collection: await collection(db, id, owner ? 'owner' : writerHash),
         fortunes: owner ? (await db.prepare("SELECT door, fortune_index AS fortuneIndex FROM fortune_draws WHERE calendar_id = ?").bind(id).all()).results : [] });
+    }
+
+    if (path[2] === "scene" && path.length === 3 && request.method === "POST") {
+      if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
+      const data = await request.json().catch(() => null);
+      if (!["classic","snow","aurora","rose","lantern","midnight"].includes(data?.scene)) return fail("Choose a village scene.");
+      const result = await db.prepare("UPDATE calendar_entitlements SET village_scene=? WHERE calendar_id=? AND environment=? AND sku='calendar_gold' AND active=1")
+        .bind(data.scene, id, shopEnvironment(env)).run();
+      if (!result.meta.changes) return fail("This calendar does not have Velvet & Gold.", 403);
+      return json({ scene: data.scene });
     }
 
     if (path[2] === "open" && path.length === 3 && request.method === "POST") {
@@ -269,6 +279,31 @@ async function handle(request, env) {
       return json(await db.prepare("SELECT door, fortune_index AS fortuneIndex FROM fortune_draws WHERE calendar_id = ? AND door = ?").bind(id, data.door).first());
     }
 
+    if (path[2] === "notes" && path.length === 4 && request.method === "DELETE") {
+      const note = await db.prepare("SELECT writer_token_hash, door_number FROM notes WHERE id=? AND calendar_id=?").bind(path[3], id).first();
+      if (!note) return fail("This note is no longer here.", 404);
+      const owner = await isOwner(db, calendar, ownerCredential(request));
+      const writer = request.headers.get("x-writer-token");
+      if (owner) {
+        if (!isUnlocked(calendar, note.door_number)) return fail("Open this gift first.", 403);
+      } else {
+        if (!writer || await hash(writer) !== note.writer_token_hash) return fail("Only the writer or maker can remove this note.", 403);
+        if (seasonEnded(calendar)) return fail("The season has ended.", 409);
+      }
+      // Check the opening state in the same transaction as removal. A replacement
+      // gift gets a different ID, so an old confirmation cannot remove it.
+      const [audio, removed] = await db.batch([
+        db.prepare("SELECT object_key FROM note_audio WHERE note_id=?").bind(path[3]),
+        db.prepare(`DELETE FROM notes WHERE id=? AND calendar_id=?
+          AND (EXISTS(SELECT 1 FROM opened_doors WHERE calendar_id=? AND door=?))=?
+          AND NOT EXISTS(SELECT 1 FROM note_audio WHERE note_id=? AND ready=0)`)
+          .bind(path[3], id, id, note.door_number, owner ? 1 : 0, path[3])
+      ]);
+      if (!removed.meta.changes) return fail("The gift has changed. Refresh your calendar and try again.", 409);
+      if (audio.results.length) await env.VOICE.delete(audio.results[0].object_key);
+      return json({ removed: true });
+    }
+
     if (path[2] === "notes" && path.length === 3 && request.method === "POST") {
       if (calendar.mode === 'story') return fail('Friends choose the story’s path here. Leave personal notes in a separate friends calendar.', 409);
       if (seasonEnded(calendar)) return fail("This calendar is now in review mode and no longer accepts notes.", 409);
@@ -301,7 +336,8 @@ async function handle(request, env) {
         const insert=db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, writer_token_hash, created_at, kindness_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
           .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, playlistUrl, writerHash, new Date().toISOString(), kindnessId);
         const wrapping=await wrapStatements(db,noteId,writerHash,shopEnvironment(env),data.wrapping);
-        await db.batch([insert,...wrapping]);
+        // A wish drawn on an empty date must not count as opening a later gift.
+        await db.batch([insert, ...wrapping, db.prepare("DELETE FROM opened_doors WHERE calendar_id=? AND door=?").bind(id, door)]);
       } catch (error) {
         if(String(error).includes('insufficient_wrapping_credit'))return fail('Not enough snowflakes or wrapping credits. Your gift has not been sent or charged.',409);
         if(String(error).includes('invalid_wrapping_selection'))return fail('Choose an available wrapping style and payment option.');

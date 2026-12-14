@@ -53,6 +53,13 @@ try {
   const bought = {};
   for (const item of items) bought[item.id] = await buy(item.id, item.scope === 'one_calendar' ? id : id2);
   assert.equal(remoteCalls, 8);
+  await api(`calendars/${id}/scene`, 'POST', {scene:'aurora'}, bob, 403);
+  await api(`calendars/${id2}/scene`, 'POST', {scene:'aurora'}, writer, 403, true);
+  await api(`calendars/${id}/scene`, 'POST', {scene:'unknown'}, writer, 400, true);
+  for (const scene of ['snow', 'aurora', 'rose', 'lantern', 'midnight', 'classic']) {
+    await api(`calendars/${id}/scene`, 'POST', {scene}, writer, 200, true);
+    assert.equal((await api(`calendars/${id}`)).appearance.scene, scene);
+  }
   assert.equal((await shop('wallet')).snowflakes, 165);
   assert(Object.values((await shop('wallet')).wraps).every(amount => amount === 1));
   assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 0);

@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://adventwithfriends.giving/</loc><lastmod>2026-12-04</lastmod><priority>1.0</priority></url>
-  <url><loc>https://adventwithfriends.giving/how-it-works/</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
-  <url><loc>https://adventwithfriends.giving/why-play/</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
-  <url><loc>https://adventwithfriends.giving/advent-calendar-note-ideas.html</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
-  <url><loc>https://adventwithfriends.giving/advent-with-friends</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
-  <url><loc>https://adventwithfriends.giving/faq/</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://adventwithfriends.giving/about/</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
-  <url><loc>https://adventwithfriends.giving/pricing</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
+  <url><loc>https://adventwithfriends.giving/</loc><lastmod>2026-12-15</lastmod><priority>1.0</priority></url>
+  <url><loc>https://adventwithfriends.giving/how-it-works/</loc><lastmod>2026-12-15</lastmod><priority>0.8</priority></url>
+  <url><loc>https://adventwithfriends.giving/why-play</loc><lastmod>2026-12-15</lastmod><priority>0.7</priority></url>
+  <url><loc>https://adventwithfriends.giving/advent-calendar-note-ideas</loc><lastmod>2026-12-15</lastmod><priority>0.7</priority></url>
+  <url><loc>https://adventwithfriends.giving/advent-with-friends</loc><lastmod>2026-12-15</lastmod><priority>0.7</priority></url>
+  <url><loc>https://adventwithfriends.giving/faq/</loc><lastmod>2026-12-15</lastmod><priority>0.7</priority></url>
+  <url><loc>https://adventwithfriends.giving/about/</loc><lastmod>2026-12-15</lastmod><priority>0.6</priority></url>
+  <url><loc>https://adventwithfriends.giving/pricing</loc><lastmod>2026-12-15</lastmod><priority>0.8</priority></url>
   <url><loc>https://adventwithfriends.giving/terms</loc><lastmod>2026-12-05</lastmod><priority>0.3</priority></url>
-  <url><loc>https://adventwithfriends.giving/privacy</loc><lastmod>2026-12-04</lastmod><priority>0.3</priority></url>
-  <url><loc>https://adventwithfriends.giving/help/</loc><lastmod>2026-12-12</lastmod><priority>0.6</priority></url>
-  <url><loc>https://adventwithfriends.giving/adventwithfriends/</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
+  <url><loc>https://adventwithfriends.giving/privacy</loc><lastmod>2026-12-15</lastmod><priority>0.3</priority></url>
+  <url><loc>https://adventwithfriends.giving/help</loc><lastmod>2026-12-15</lastmod><priority>0.6</priority></url>
+  <url><loc>https://adventwithfriends.giving/adventwithfriends/</loc><lastmod>2026-12-15</lastmod><priority>0.7</priority></url>
+  <url><loc>https://adventwithfriends.giving/12-day-advent-calendar</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://adventwithfriends.giving/long-distance-advent-calendar</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://adventwithfriends.giving/family-advent-calendar</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://adventwithfriends.giving/best-friend-advent-calendar</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://adventwithfriends.giving/advent-calendar-for-couples</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://adventwithfriends.giving/coworker-advent-calendar</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://adventwithfriends.giving/group-advent-calendar</loc><lastmod>2026-12-15</lastmod></url>
 </urlset>

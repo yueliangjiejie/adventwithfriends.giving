@@ -54,6 +54,13 @@ try {
   await request(`${c}/open`,'POST',{door:12},owner12,null,409);
  }
  await request(`${c}/review`,'GET',null,owner12,null,409);
+ const gift = await request(`${c24}/notes`,'POST',note(24,stranger));
+ const remove = `${c24}/notes/${gift.id}`;
+ await request(remove,'DELETE',null,null,author,403);
+ await request(remove,'DELETE',null,owner24,null,403);
+ await request(`${c}/notes/${gift.id}`,'DELETE',null,owner12,null,404);
+ await request(remove,'DELETE',null,null,stranger);
+ assert.equal((await request(c24)).filledCount,0);
  await request(`${c24}/notes`,'POST',note(24,stranger));
  assert.equal((await request(c24)).filledCount,1,'24-day filling and progress are unchanged');
 
@@ -69,6 +76,10 @@ try {
   await request(`${c}/review`,'GET',null,null,null,403);
   const review=(await request(`${c}/review`,'GET',null,owner12)).notes;
   assert.equal(review.length,3);assert.equal(review[0].door,2);
+  const openedNote = `${c}/notes/${review.find(n=>n.door===12).id}`;
+  await request(openedNote,'DELETE',null,null,author,409);
+  await request(openedNote,'DELETE',null,owner12);
+  assert.equal((await request(c)).filledCount,2);
   const finalView=await request(c);
   assert.equal(finalView.review,true);assert.equal(finalView.doors.length,12);
  }

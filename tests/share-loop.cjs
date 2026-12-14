@@ -16,7 +16,15 @@ const path = require('node:path');
   const guest = await guestContext.newPage();
   let id, ownerKey;
   try {
-    await owner.goto(base);
+    await owner.goto(count === 12 ? `${base}/12-day-advent-calendar` : base);
+    if (count === 12) {
+      await owner.locator('a[href="/?days=12#make-calendar"]').click();
+      await owner.locator('[data-days="12"][aria-pressed="true"]').waitFor();
+      await owner.locator('[data-days="24"]').click();
+      assert.equal(await owner.locator('[data-preview-door]').count(),24);
+      await owner.locator('[data-days="12"]').click();
+      assert(await owner.locator('input[name=length][value="12"]').isChecked());
+    }
     await owner.locator('#owner-name').fill('Story test');
     if (count === 12) await owner.locator('input[name="length"][value="12"]').check();
     assert.equal(await owner.locator('#preview-board [data-preview-door]').count(), count);
@@ -29,7 +37,7 @@ const path = require('node:path');
     if (!await owner.evaluate(() => calendar.doors.at(-1).unlocked)) {
       await owner.locator(last).click();
       assert.match(await owner.locator('#modal-content h2').textContent(), new RegExp(`Door ${count} needs a friend`));
-      assert.equal(await owner.locator('#invite-link').inputValue(), `${base}/calendar/${id}`);
+      assert.equal(await owner.locator('#invite-link').inputValue(), `${base}/calendar/${id}?door=${count}`);
       await owner.locator('.modal-close').click();
     }
     await owner.locator('#share-calendar').click();

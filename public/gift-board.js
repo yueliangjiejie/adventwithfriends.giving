@@ -16,20 +16,49 @@ function renderGift(number, {preview=false, door=null, short=false}={}) {
   return `<button class="door-button festive-gift gift-${variant} ${paidArt?'has-premium-wrap':''} ${filled?'has-note':''} ${opened?'is-opened':''} ${mine?'is-mine':''}" style="--gc:${(number-1)%6};--gr:${Math.floor((number-1)/6)}" ${preview?`data-preview-door="${number}"`:`data-door="${number}"`} aria-label="${escapeHTML(description)}${short ? ', December ' + (12 + number) : ''}" title="${escapeHTML(hint)}${short ? ' · Dec ' + (12 + number) : ''}"><img class="gift-art" src="${paidArt||`/art/gifts/${variant}.webp`}" alt="" width="256" height="256" decoding="async"><span class="gift-veil" aria-hidden="true"></span><span class="gift-tag"><small>${short ? 'DAY' : 'DEC'}</small>${number}</span>${filled?`<span class="gift-note-seal" aria-label="${mine?'Your note':'Note inside'}">${opened?uiIcon('check'):renderSticker(door.sticker)}</span>`:''}</button>`;
 }
 function boutiqueCard() {
-  return `<section class="boutique-card" aria-label="Gift boutique"><div class="boutique-art" aria-hidden="true"><span>✦</span></div><div class="boutique-copy"><p class="eyebrow">THE GIFT BOUTIQUE</p><h3>A little extra sparkle.</h3><p>Velvet wrapping. Gilded details.<br>A style made for someone special.</p><button class="boutique-button" data-boutique>Preview the collection <span>↗</span></button><small>$7.99 / calendar · planned · preview only</small><a class="boutique-pricing-link" href="/pricing" data-pricing-link>Pricing &amp; what’s included →</a></div></section>`;
+  return `<section class="boutique-card" aria-label="Gift boutique"><div class="boutique-art" aria-hidden="true"><span>✦</span></div><div class="boutique-copy"><p class="eyebrow">THE GIFT BOUTIQUE</p><h3>A little extra sparkle.</h3><p>Velvet wrapping. Gilded details.<br>A style made for someone special.</p><button class="boutique-button" data-boutique>${calendar?.owner && calendar.appearance?.goldCalendar ? 'Change village scene' : 'Explore Velvet &amp; Gold'} <span>↗</span></button><small>$7.99 once · one calendar</small><a class="boutique-pricing-link" href="/pricing" data-pricing-link>Pricing &amp; what’s included →</a></div></section>`;
 }
 function bindBoutique() {
   if (calendar?.appearance?.goldCalendar) { document.querySelector('.gift-board')?.classList.add('owned-gold'); boardPreviewStyle='classic'; }
   if (boardPreviewStyle === 'velvet') { document.querySelector('.gift-board')?.classList.add('preview-velvet'); showStylePreviewNotice(); }
   document.querySelectorAll('[data-boutique]').forEach(button=>button.addEventListener('click',showBoutique));
 }
+function chooseVillageScene() {
+  const current = calendar;
+  if (!current?.owner || !current.appearance?.goldCalendar) return;
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">VELVET &amp; GOLD</p>
+    <h2>Choose your village</h2><p class="modal-subtitle">Friends see your scene on the calendar and on new Story posters.</p>
+    <div class="village-picker">${Object.entries(villageScenes).map(([key,name]) =>
+      `<button data-village="${key}" aria-pressed="${current.appearance.scene===key}">${winterScene(current.doors,current.opened,current.theme,key).replaceAll('id="','id="'+key+'-').replaceAll('url(#','url(#'+key+'-')}<span>${name}</span></button>`).join('')}</div><p role="alert"></p>`);
+  modalContent.querySelector('.modal-close').onclick = () => modal.close();
+  const picker = modalContent.querySelector('.village-picker');
+  picker.onclick = async event => {
+    const choice = event.target.closest('[data-village]');
+    if (!choice || picker.inert) return;
+    picker.inert = true;
+    try {
+      const result = await api(`calendars/${current.id}/scene`, {method:'POST', headers:{authorization:`Bearer ${ownerToken(current.id)}`}, body:JSON.stringify({scene:choice.dataset.village})});
+      if (calendar !== current) return;
+      current.appearance.scene = result.scene;
+      if (picker.isConnected) modal.close();
+      renderCalendar();
+      document.querySelector('.town')?.scrollIntoView({block:'center'});
+      showToast('Village scene saved.');
+    } catch (error) {
+      picker.inert = false;
+      if (picker.isConnected) picker.nextElementSibling.textContent = error.message;
+    }
+  };
+}
+
 function showBoutique() {
   if (document.body.classList.contains('pricing-page')) return startPricingPreview();
   if (calendar?.appearance?.goldCalendar) {
+    if (calendar.owner) return chooseVillageScene();
     openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">YOUR GIFT BOUTIQUE</p><h2>Your calendar owns this look.</h2><p class="modal-subtitle">The gold decoration is saved with this calendar. Your friends can see it too.</p><button class="button button-primary button-wide" id="owned-gold-done">Back to my calendar</button>`);
     modalContent.querySelector('.modal-close').onclick=()=>modal.close();modalContent.querySelector('#owned-gold-done').onclick=()=>modal.close();return;
   }
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">THE GIFT BOUTIQUE · STYLE PREVIEW</p><h2>Wrapped in a little wonder.</h2><p class="modal-subtitle">A first look at our Velvet & Gold collection. Your free calendar, notes and shared adventures stay free.</p><div class="boutique-preview-art"><span>✦</span></div><div class="boutique-benefits"><span>✦ Embossed emerald wrapping</span><span>✦ Gold ribbon & keepsake details</span><span>✦ A coordinated calendar look</span></div><p class="boutique-disclosure">This collection is coming soon. You can preview the style; purchases are not open yet.</p><button class="button button-primary button-wide" id="try-velvet">Preview this look on my gifts</button><button class="text-button centered" id="restore-classic">Keep the colorful gift collection</button><button class="button button-light button-wide" id="buy-gold-calendar" disabled>Online purchase not open · $7.99</button>${calendar?.owner?'<small class="purchase-note">One calendar · one-time USD payment</small>':'<small class="purchase-note">Create or open your calendar as its maker to upgrade.</small>'}<small class="purchase-note"><a href="/terms">Terms and refund policy</a></small>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">THE GIFT BOUTIQUE · STYLE PREVIEW</p><h2>Wrapped in a little wonder.</h2><p class="modal-subtitle">A first look at our Velvet & Gold collection. Your free calendar, notes and shared adventures stay free.</p><div class="boutique-preview-art"><span>✦</span></div><div class="boutique-benefits"><span>✦ Embossed emerald wrapping</span><span>✦ Gold ribbon & keepsake details</span><span>✦ Five extra village scenes for your posters and calendar</span></div><p class="boutique-disclosure">Preview for free. The maker can choose this $7.99 decoration for one calendar. Special note wraps keep their own look.</p><button class="button button-primary button-wide" id="try-velvet">Preview this look on my gifts</button><button class="text-button centered" id="restore-classic">Keep the colorful gift collection</button><button class="button button-light button-wide" id="buy-gold-calendar" disabled>Checking availability…</button>${calendar?.owner?'<small class="purchase-note">One calendar · one-time USD payment</small>':'<small class="purchase-note">Create or open your calendar as its maker to upgrade.</small>'}<small class="purchase-note"><a href="/terms">Terms and refund policy</a></small>`);
   modalContent.querySelector('.modal-close').onclick=()=>modal.close();
   bindBoutiqueCheckout();
   modalContent.querySelector('#try-velvet').onclick=()=>{boardPreviewStyle='velvet';document.querySelector('.gift-board')?.classList.add('preview-velvet');modal.close();showStylePreviewNotice();};

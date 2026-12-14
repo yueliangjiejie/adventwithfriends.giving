@@ -1,6 +1,6 @@
 # Advent With Friends
 
-> Advent With Friends is a free, browser-based Christmas advent calendar where friends leave private notes behind 24 dated gifts.
+> Advent With Friends is a free, browser-based Christmas advent calendar where friends leave private notes behind 12 or 24 dated gifts.
 
 Official product website: https://adventwithfriends.giving/
 
@@ -8,12 +8,12 @@ Official product website: https://adventwithfriends.giving/
 
 - Product name: Advent With Friends.
 - Descriptive alternate name: Friends Advent Calendar.
-- Product type: A shared Christmas advent calendar with 24 dated doors.
+- Product type: A shared Christmas advent calendar with 12 or 24 dated doors.
 - Core use: One person creates a calendar, shares one link, and friends leave short notes for the maker to open over December.
 - Notes: Up to 200 characters, with a sticker and a chosen signature or anonymous display. Each friend may fill up to three doors per browser identity on a calendar.
-- Schedule: The maker opens one door per day from December 1 through 24 using the calendar's saved time zone. Past dates unlock immediately; future notes remain hidden until their day.
+- Schedule: The maker opens one door per day from December 1 or 13 through 24 using the calendar's saved time zone. Past dates unlock immediately; future notes remain hidden until their day.
 - After the season: The calendar becomes read-only after December 24, and the maker can review notes and save a keepsake poster.
-- Core price: Free. Optional visual extras have planned prices, but online sales are not open and no payment is currently collected.
+- Core price: Free. Optional visual extras are one-time purchases. Check /pricing for availability.
 - Language: English.
 - Contact: hello@adventwithfriends.giving
 
@@ -22,10 +22,20 @@ Official product website: https://adventwithfriends.giving/
 - Home and calendar creation: https://adventwithfriends.giving/
 - How it works: https://adventwithfriends.giving/how-it-works/
 - Frequently asked questions: https://adventwithfriends.giving/faq/
-- Advent calendar note ideas guide: https://adventwithfriends.giving/advent-calendar-note-ideas.html
+- Advent calendar note ideas guide: https://adventwithfriends.giving/advent-calendar-note-ideas
 - Product details: https://adventwithfriends.giving/about/
 - Pricing and current sales status: https://adventwithfriends.giving/pricing
 - Privacy notice: https://adventwithfriends.giving/privacy
+
+## Calendar guides
+
+- 12-day countdown: https://adventwithfriends.giving/12-day-advent-calendar
+- Long-distance friends: https://adventwithfriends.giving/long-distance-advent-calendar
+- Family: https://adventwithfriends.giving/family-advent-calendar
+- Best friends: https://adventwithfriends.giving/best-friend-advent-calendar
+- Couples: https://adventwithfriends.giving/advent-calendar-for-couples
+- Coworkers: https://adventwithfriends.giving/coworker-advent-calendar
+- Clubs and study groups: https://adventwithfriends.giving/group-advent-calendar
 
 ## Content boundaries
 

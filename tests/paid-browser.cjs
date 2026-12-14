@@ -6,7 +6,7 @@ const fs = require('node:fs');
   const { getPlatformProxy } = await import('wrangler');
   const proxy = await getPlatformProxy({ configPath: 'wrangler.toml', persist: true, remoteBindings: false });
   const db = proxy.env.DB, base = 'http://localhost:8788', orders = [], ids = [];
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined});
   const owner = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const guest = await guestContext.newPage(), errors = [];
@@ -39,6 +39,25 @@ const fs = require('node:fs');
     for (const width of [697, 390, 320]) { await owner.setViewportSize({ width, height: 862 }); assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pricing overflow ${width}`); }
     const id = await create(); await guest.goto(`${base}/calendar/${id}`); await guest.locator('#fill-next').waitFor(); writer = await guest.evaluate(() => localStorage.getItem('hf-writer'));
     await guest.locator('[data-door="24"]').click();await guest.locator('#note-body').fill('A draft worth keeping.');await guest.locator('.modal-close').click();await guest.reload();await guest.locator('[data-door="24"]').click();assert.equal(await guest.locator('#note-body').inputValue(),'A draft worth keeping.');await guest.locator('#discard-note-draft').click();assert.equal(await guest.locator('#note-body').inputValue(),'');await guest.locator('.modal-close').click();
+    const upgrade = randomUUID();
+    orders.push(upgrade);
+    await db.batch([
+      db.prepare("INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at) VALUES(?,?,'calendar_gold','test',799,'paid',?)").bind(upgrade,id,new Date().toISOString()),
+      db.prepare("INSERT INTO calendar_entitlements(calendar_id,sku,environment,order_id) VALUES(?,'calendar_gold','test',?)").bind(id,upgrade)
+    ]);
+    await owner.reload();
+    await owner.locator('.town .town-heading + button').click();
+    assert.equal(await owner.locator('[data-village]').count(),6);
+    await owner.locator('.village-picker').screenshot({path:'test-results/paid-shop/village-choices.png'});
+    await owner.locator('[data-village="aurora"]').click();
+    await owner.locator('.town [data-scene="aurora"]').waitFor();
+    await guest.reload();
+    await guest.locator('.town [data-scene="aurora"]').waitFor();
+    assert.equal(await guest.locator('.town .town-heading + button').count(),0);
+    await owner.evaluate(() => Object.defineProperty(navigator, 'canShare', {value:undefined, configurable:true}));
+    const download = owner.waitForEvent('download',{timeout:7000});
+    await owner.locator('#story-picture').click();
+    await (await download).saveAs('test-results/paid-shop/village-story.png');
     await grant('snowflakes_20', 20, 499);
     const deluxeOrders = []; for (let i = 0; i < 6; i++) deluxeOrders.push(await grant('wrap_deluxe', 1, 1999));
     await send(id, 24, 'wrap_gold', 'snowflakes');
@@ -67,7 +86,7 @@ const fs = require('node:fs');
     await recovery.goto(`${base}/wallet`); await recovery.locator('[data-wallet]').first().click(); await recovery.locator('.wallet-recovery').evaluate(el => el.open = true); await recovery.locator('#restore-wallet-key').fill(writer); await recovery.locator('#restore-wallet button').click(); await recovery.waitForFunction(() => document.querySelector('.wallet-balance strong')?.textContent === '7');
     assert.equal(await recovery.evaluate(() => localStorage.getItem('hf-writer')), writer); await recovery.close();
     await db.prepare('UPDATE shop_grants SET active=0 WHERE order_id=?').bind(deluxeOrders[0]).run();
-    await guest.goto(`${base}/calendar/${id}`); await guest.locator('#fill-next').waitFor(); assert.equal(await guest.locator('[data-door="2"].has-premium-wrap').count(), 0, 'refund must revoke only paid appearance'); await guest.locator('[data-door="2"]').click(); await guest.locator('.letter-paper').waitFor(); assert((await guest.locator('.letter-paper').textContent()).includes('private snow_globe')); await guest.locator('.modal-close').click();
+    await guest.goto(`${base}/calendar/${id}`); await guest.locator('[data-door="2"]').waitFor(); assert.equal(await guest.locator('[data-door="2"].has-premium-wrap').count(), 0, 'refund must revoke only paid appearance'); await guest.locator('[data-door="2"]').click(); await guest.locator('.letter-paper').waitFor(); assert((await guest.locator('.letter-paper').textContent()).includes('private snow_globe')); await guest.locator('.modal-close').click();
     assert.deepEqual(errors, []);
     console.log('PASS: text-only pricing preserves reveal suspense; 320/390/697 layout; real note submission consumes 5/8 snowflakes or one credit; sealed premium doors; all six Deluxe reveals and replay; separate-browser wallet recovery; refund appearance removal preserves private messages. All paid grants are local fixtures, not payment transactions.');
   } finally {

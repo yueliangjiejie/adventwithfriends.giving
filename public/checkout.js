@@ -1,6 +1,11 @@
 async function bindBoutiqueCheckout() {
   const button = modalContent.querySelector('#buy-gold-calendar');
   if (!button) return;
+  if (!calendar?.owner) {
+    button.remove();
+    return;
+  }
+  button.textContent = 'Checkout unavailable · $7.99';
   try {
     const status = await api('shop/status');
     if (!button.isConnected) return;
