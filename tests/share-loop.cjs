@@ -7,6 +7,8 @@ const path = require('node:path');
 (async () => {
   const browser = await chromium.launch({headless:true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined});
   const base = process.env.TEST_URL || 'http://localhost:8788';
+  const count = Number(process.env.TEST_LENGTH || 24);
+  const last = `[data-door="${count}"]`;
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'advent-share-loop-'));
   const ownerContext = await browser.newContext({acceptDownloads:true, timezoneId:'America/New_York', viewport:{width:390,height:844}, isMobile:true});
   const guestContext = await browser.newContext();
@@ -16,15 +18,20 @@ const path = require('node:path');
   try {
     await owner.goto(base);
     await owner.locator('#owner-name').fill('Story test');
+    if (count === 12) await owner.locator('input[name="length"][value="12"]').check();
+    assert.equal(await owner.locator('#preview-board [data-preview-door]').count(), count);
     await owner.locator('.create-cta').click();
     await owner.waitForURL('**/calendar/*');
     await owner.locator('#story-picture').waitFor();
     id = new URL(owner.url()).pathname.split('/').pop();
     ownerKey = await owner.evaluate(id => localStorage.getItem(`hf-owner-${id}`), id);
-    await owner.locator('[data-door="24"]').click();
-    assert.match(await owner.locator('#modal-content h2').textContent(), /Door 24 needs a friend/);
-    assert.equal(await owner.locator('#invite-link').inputValue(), `${base}/calendar/${id}`);
-    await owner.locator('.modal-close').click();
+    assert.equal(await owner.locator('.village-window').count(),count);
+    if (!await owner.evaluate(() => calendar.doors.at(-1).unlocked)) {
+      await owner.locator(last).click();
+      assert.match(await owner.locator('#modal-content h2').textContent(), new RegExp(`Door ${count} needs a friend`));
+      assert.equal(await owner.locator('#invite-link').inputValue(), `${base}/calendar/${id}`);
+      await owner.locator('.modal-close').click();
+    }
     await owner.locator('#share-calendar').click();
     assert.match(await owner.locator('#modal-content h2').textContent(), /Invite your friends/);
     await owner.locator('#invite-copy').click();
@@ -48,7 +55,7 @@ const path = require('node:path');
     await guest.locator('#calendar-code-form button').click();
     await guest.waitForURL(`**/calendar/${id}`);
     await guest.locator('#fill-next').waitFor();
-    await guest.locator('[data-door="24"]').click();
+    await guest.locator(last).click();
     await guest.locator('#note-body').fill('A secret gift for the last night.');
     await guest.locator('input[name="playlistUrl"]').evaluate(el=>el.closest('details').open=true);
     await guest.locator('input[name="playlistUrl"]').fill('https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV');
@@ -59,19 +66,34 @@ const path = require('node:path');
     await guest.locator('#owner-name').waitFor();
     await owner.reload();
     await owner.locator('#story-picture').waitFor();
-    assert.match(await owner.locator('.sidebar-intro').textContent(), /23 gifts are waiting/);
+    assert.match(await owner.locator('.sidebar-intro').textContent(), new RegExp(`${count - 1} gifts are waiting`));
     const state = await owner.evaluate(async id => {
       const key = localStorage.getItem(`hf-owner-${id}`);
       return fetch(`/api/calendars/${id}`, {headers:{authorization:`Bearer ${key}`}}).then(r=>r.json());
     }, id);
-    assert.equal(state.doors[23].filled, true);
-    assert.equal(state.doors[23].note, null, 'future note must stay private');
+    assert.equal(state.doors.length, count);
+    assert.equal(state.doors[count - 1].filled, true);
+    if (!state.doors[count - 1].unlocked) assert.equal(state.doors[count - 1].note, null, 'future note must stay private');
     await guest.goto(`${base}/calendar/${id}`);
-    await guest.locator('[data-door="24"]').waitFor();
+    await guest.locator(last).waitFor();
     assert.equal(await guest.locator('.playlist-link').count(),0,'opening the calendar must not reveal a note');
-    await guest.locator('[data-door="24"]').click();
+    await guest.locator(last).click();
     assert.equal(await guest.locator('.playlist-link').getAttribute('href'),'https://open.spotify.com/playlist/37i9dQZF1DX0Yxoavh5qJV','author can reread the attached playlist');
     await guest.locator('.modal-close').click();
+
+    if (state.doors[0].unlocked) {
+      await guest.locator('[data-door="1"]').click();
+      await guest.locator('#note-body').fill('A winter hello!');
+      await guest.locator('#author-name').fill('Another friend');
+      await guest.locator('#note-form button[type=submit]').click();
+      await guest.locator('#modal-make-calendar').waitFor();
+      await owner.reload();
+      await owner.locator('[data-door="1"]').click();
+      await owner.locator("#unwrap-now").click();
+      await owner.locator('.letter-paper').waitFor({timeout:8000});
+      assert.match(await owner.locator('.letter-paper').textContent(), /A winter hello!/);
+      await owner.locator('.modal-close').click();
+    }
 
     const reminderDownload = owner.waitForEvent('download');
     await owner.locator('#daily-reminder').click();
@@ -79,9 +101,9 @@ const path = require('node:path');
     const reminderPath = path.join(temp, reminder.suggestedFilename());
     await reminder.saveAs(reminderPath);
     const ics = fs.readFileSync(reminderPath, 'utf8');
-    assert.match(ics, /RRULE:FREQ=DAILY;COUNT=24/);
+    assert.match(ics, new RegExp(`RRULE:FREQ=DAILY;COUNT=${count}`));
     assert(ics.includes(`/calendar/${id}`));
-    assert.match(ics, /DTSTART:\d{4}1201T090000/);
+    assert.match(ics, new RegExp(`DTSTART:[0-9]{4}12${count === 12 ? '13' : '01'}T090000`));
 
     // The export uses the native share sheet when available; force its download fallback
     // so this browser test can verify the generated image file.

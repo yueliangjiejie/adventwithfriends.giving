@@ -3,7 +3,7 @@ const christmasWishes = [
 ];
 function calendarDateSpan() {
   const days = Number(calendar.length || calendar.days || calendar.doors?.length) || 24;
-  return days === 12 ? 'December 1–12' : 'December 1–24';
+  return days === 12 ? 'December 13–24' : 'December 1–24';
 }
 function magicHeaders() {
   const headers = { 'x-writer-token': writerToken() };
@@ -119,7 +119,7 @@ async function shareChristmasWish(wish, door) {
     lines.forEach((text, index) => ctx.fillText(text, 540, 745 + index * 56));
     ctx.fillStyle = '#dfc58c'; ctx.font = '30px Arial'; ctx.fillText('A little kindness, passed on.', 540, 1010);
     const span = calendarDateSpan();
-    ctx.font = '28px Arial'; ctx.fillText(invite ? (span === 'December 1–12' ? 'Leave a note behind a gift on my calendar — doors open December 1–12.' : 'Leave a note behind a gift on my calendar.') : (span === 'December 1–12' ? 'Make a 12-day Christmas calendar with your friends.' : 'Make a Christmas calendar with your friends.'), 540, 1080);
+    ctx.font = '28px Arial'; ctx.fillText(invite ? (span === 'December 13–24' ? 'Leave a note for me · December 13–24' : 'Leave a note behind a gift on my calendar.') : (span === 'December 13–24' ? 'Make a 12-day Christmas calendar with your friends.' : 'Make a Christmas calendar with your friends.'), 540, 1080);
     ctx.font = 'bold 34px Georgia'; ctx.fillText(code || location.host, 540, 1150, 820);
     ctx.font = '25px Arial'; ctx.fillText(invite ? `${location.host} · Enter calendar code` : 'Advent With Friends', 540, 1210, 850);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));

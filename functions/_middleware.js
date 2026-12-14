@@ -86,7 +86,10 @@ export async function onRequest(context) {
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
   const match = url.pathname.match(/^\/(?:calendar|c)\/([a-zA-Z0-9-]+)\/?$/);
   const playground = /^\/(play|wallet)\/?$/.test(url.pathname);
-  const analytics = isProductionDeployment(context.env, url) ? analyticsScript(ANALYTICS_TAGS) : '';
+  // The app shell already loads analytics.js asynchronously. Injecting a second
+  // set puts external deferred scripts ahead of the calendar's startup code.
+  const hasLoader = url.pathname === '/' || APP_ROUTE.test(url.pathname);
+  const analytics = !hasLoader && isProductionDeployment(context.env, url) ? analyticsScript(ANALYTICS_TAGS) : '';
   if (!match && !playground) {
     if (!analytics) return response;
     return new HTMLRewriter()

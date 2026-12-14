@@ -2,7 +2,7 @@
 const giftColors = ['gold', 'blue', 'green', 'plum', 'cranberry'];
 let boardPreviewStyle = 'classic';
 function giftVariant(number) { return giftColors[(number - 1 + Math.floor((number - 1) / 6)) % giftColors.length]; }
-function renderGift(number, {preview=false, door=null}={}) {
+function renderGift(number, {preview=false, door=null, short=false}={}) {
   const opened = !preview && calendar?.owner && calendar.opened.includes(number);
   const filled = Boolean(door?.filled);
   const mine = Boolean(door?.mine);
@@ -13,7 +13,7 @@ function renderGift(number, {preview=false, door=null}={}) {
   const hint = preview ? 'Tap to peek inside a sample gift' : filled ? (mine ? `Door ${number} — your note` : `Door ${number} — a note from ${authorName}`) : calendar?.owner ? `Door ${number} — empty, tap to invite a friend` : `Door ${number} — empty, tap to leave a note`;
   const variant = giftVariant(number);
   const paidArt=premiumShellArt(door?.wrapping);
-  return `<button class="door-button festive-gift gift-${variant} ${paidArt?'has-premium-wrap':''} ${filled?'has-note':''} ${opened?'is-opened':''} ${mine?'is-mine':''}" style="--gc:${(number-1)%6};--gr:${Math.floor((number-1)/6)}" ${preview?`data-preview-door="${number}"`:`data-door="${number}"`} aria-label="${escapeHTML(description)}" title="${escapeHTML(hint)}"><img class="gift-art" src="${paidArt||`/art/gifts/${variant}.webp`}" alt="" width="256" height="256" decoding="async"><span class="gift-veil" aria-hidden="true"></span><span class="gift-tag"><small>DEC</small>${number}</span>${filled?`<span class="gift-note-seal" aria-label="${mine?'Your note':'Note inside'}">${opened?uiIcon('check'):renderSticker(door.sticker)}</span>`:''}</button>`;
+  return `<button class="door-button festive-gift gift-${variant} ${paidArt?'has-premium-wrap':''} ${filled?'has-note':''} ${opened?'is-opened':''} ${mine?'is-mine':''}" style="--gc:${(number-1)%6};--gr:${Math.floor((number-1)/6)}" ${preview?`data-preview-door="${number}"`:`data-door="${number}"`} aria-label="${escapeHTML(description)}${short ? ', December ' + (12 + number) : ''}" title="${escapeHTML(hint)}${short ? ' · Dec ' + (12 + number) : ''}"><img class="gift-art" src="${paidArt||`/art/gifts/${variant}.webp`}" alt="" width="256" height="256" decoding="async"><span class="gift-veil" aria-hidden="true"></span><span class="gift-tag"><small>${short ? 'DAY' : 'DEC'}</small>${number}</span>${filled?`<span class="gift-note-seal" aria-label="${mine?'Your note':'Note inside'}">${opened?uiIcon('check'):renderSticker(door.sticker)}</span>`:''}</button>`;
 }
 function boutiqueCard() {
   return `<section class="boutique-card" aria-label="Gift boutique"><div class="boutique-art" aria-hidden="true"><span>✦</span></div><div class="boutique-copy"><p class="eyebrow">THE GIFT BOUTIQUE</p><h3>A little extra sparkle.</h3><p>Velvet wrapping. Gilded details.<br>A style made for someone special.</p><button class="boutique-button" data-boutique>Preview the collection <span>↗</span></button><small>$7.99 / calendar · planned · preview only</small><a class="boutique-pricing-link" href="/pricing" data-pricing-link>Pricing &amp; what’s included →</a></div></section>`;

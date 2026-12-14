@@ -111,7 +111,7 @@ export async function surprises(request, env, path, h) {
     if (request.method === 'POST' && !poll) {
       if (!owner) return fail('Only the maker can start the sweater party.', 403);
       const data = await request.json().catch(() => null);
-      if (!Number.isInteger(data?.revealDoor) || data.revealDoor < 1 || data.revealDoor > 24 || isUnlocked(calendar, data.revealDoor)) return fail('Choose a future December date for the reveal.');
+      if (!Number.isInteger(data?.revealDoor) || data.revealDoor < 1 || data.revealDoor > calendar.length || isUnlocked(calendar, data.revealDoor)) return fail('Choose a future December date for the reveal.');
       await db.prepare('INSERT OR IGNORE INTO sweater_polls(calendar_id,reveal_door) VALUES (?,?)').bind(calendar.id, data.revealDoor).run();
       return json({ enabled: true });
     }

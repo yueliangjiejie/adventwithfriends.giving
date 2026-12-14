@@ -5,7 +5,9 @@ const base = process.env.TEST_URL || 'http://localhost:8788';
 const local = ['localhost','127.0.0.1'].includes(new URL(base).hostname);
 const secret = () => randomBytes(32).toString('hex');
 const owner12 = secret(), owner24 = secret(), author = secret(), stranger = secret();
-const year = Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'America/New_York'}).format(new Date()));
+const [month,day,thisYear] = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York'}).format(new Date()).split('/').map(Number);
+const year = month === 12 && day >= 25 ? thisYear + 1 : thisYear;
+const unlocked = month === 12 && day < 25 ? Math.max(0, day - 12) : 0;
 const ids12=[], ids24=[];
 async function request(path, method='GET', data, token, writer, status=200) {
  const headers={'content-type':'application/json'};
@@ -42,12 +44,21 @@ try {
  assert.equal(progress.filledCount,3,'progress counts only doors inside the calendar');
  assert.equal(progress.friendCount,2);
  const ownerView=await request(c,'GET',null,owner12);
- assert(ownerView.owner);assert(ownerView.doors[1].note);assert.equal(ownerView.doors[11].note.door,12);
+ assert(ownerView.owner);
+ assert.equal(ownerView.review,false);
+ assert.equal(ownerView.doors.filter(d=>d.unlocked).length,unlocked);
+ assert.equal(ownerView.doors[1].note?.door, unlocked >= 2 ? 2 : undefined);
+ assert.equal(ownerView.doors[11].note?.door, unlocked === 12 ? 12 : undefined);
+ if (unlocked < 12) {
+  assert.equal(ownerView.doors[11].note,null);
+  await request(`${c}/open`,'POST',{door:12},owner12,null,409);
+ }
+ await request(`${c}/review`,'GET',null,owner12,null,409);
  await request(`${c24}/notes`,'POST',note(24,stranger));
  assert.equal((await request(c24)).filledCount,1,'24-day filling and progress are unchanged');
 
  if(local && process.env.WRANGLER_BIN) {
-  execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${year-1} WHERE id='${twelve.id}'`],{stdio:'pipe'});
+  execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${thisYear-1} WHERE id='${twelve.id}'`],{stdio:'pipe'});
   await request(`${c}/open`,'POST',{door:1},owner12);
   await request(`${c}/open`,'POST',{door:12},owner12);
   await request(`${c}/open`,'POST',{door:12},owner12);
@@ -67,7 +78,7 @@ try {
  await request(c,'GET',null,null,null,404);
  await request(c24,'DELETE',null,owner24);ids24.pop();
  await request(ce,'DELETE',null,owner24);ids24.pop();
- console.log('PASS: length=12 creation renders 12 doors, door 13 stays locked before and after the season, progress counts by length, the December 12 wrap-up is read-only with owner review, and 24-day calendars keep their existing behavior.');
+ console.log('PASS: length=12 creation renders 12 doors, door 13 stays locked before and after the season, progress counts by length, unlock dates follow December 13–24, and 24-day calendars keep their existing behavior.');
 } finally {
  for(const id of ids12) await request(`calendars/${id}`,'DELETE',null,owner12);
  for(const id of ids24) await request(`calendars/${id}`,'DELETE',null,owner24);

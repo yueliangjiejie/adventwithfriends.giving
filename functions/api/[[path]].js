@@ -45,17 +45,14 @@ function calendarLength(calendar) {
   return calendar.length === 12 ? 12 : 24;
 }
 
-function isUnlocked(calendar, door) {
-  if (door > calendarLength(calendar)) return false;
-  const now = currentDate(calendar.timezone);
+function isUnlocked(calendar, door, now = currentDate(calendar.timezone)) {
+  if (door < 1 || door > calendarLength(calendar)) return false;
   if (now.year > calendar.calendar_year) return true;
-  return now.year === calendar.calendar_year && now.month === 12 && now.day >= door;
+  return now.year === calendar.calendar_year && now.month === 12 && now.day >= 24 - calendarLength(calendar) + door;
 }
 
-function seasonEnded(calendar) {
-  const now = currentDate(calendar.timezone);
-  const lastDay = calendarLength(calendar);
-  return now.year > calendar.calendar_year || (now.year === calendar.calendar_year && now.month === 12 && now.day >= lastDay + 1);
+function seasonEnded(calendar, now = currentDate(calendar.timezone)) {
+  return now.year > calendar.calendar_year || (now.year === calendar.calendar_year && now.month === 12 && now.day >= 25);
 }
 
 async function getCalendar(db, id) {
@@ -89,10 +86,11 @@ function playlistLink(value) {
 
 function publicCalendar(calendar, notes, owner, writerHash = "") {
   const counts = notes.results;
+  const now = currentDate(calendar.timezone);
   const doors = Array.from({ length: calendarLength(calendar) }, (_, index) => {
     const number = index + 1;
     const note = counts.find((item) => item.door_number === number);
-    const unlocked = isUnlocked(calendar, number);
+    const unlocked = isUnlocked(calendar, number, now);
     const mine = Boolean(note && writerHash && note.writer_token_hash === writerHash);
     return {
       number,
@@ -116,7 +114,8 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
     timezone: calendar.timezone,
     owner,
     recoveryAvailable: owner && Boolean(calendar.password_hash),
-    review: seasonEnded(calendar),
+    length: calendarLength(calendar),
+    review: seasonEnded(calendar, now),
     doors,
     filledCount: counts.length,
     // Distinct people, not doors. "3 of 8 friends joined" style denominators are banned on
@@ -161,6 +160,7 @@ async function handle(request, env) {
     if (data.mode && !['friends', 'story'].includes(data.mode)) return fail('Choose a friends or story calendar.');
     const length = data.length === undefined || data.length === null ? 24 : data.length;
     if (length !== 12 && length !== 24) return fail('Choose a 12-day or 24-day calendar.');
+    if (data.mode === 'story' && length !== 24) return fail('The story calendar has 24 chapters.');
     if (typeof data.timezone !== "string" || data.timezone.length > 80) return fail("Your time zone could not be read.");
     try { currentDate(data.timezone); } catch { return fail("Please use a valid time zone."); }
     const year = Number(data.year);
@@ -335,7 +335,7 @@ async function handle(request, env) {
 
     if (path[2] === "review" && path.length === 3 && request.method === "GET") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Only the calendar owner can open the review.", 403);
-      if (!seasonEnded(calendar)) return fail(`Full review opens after December ${calendarLength(calendar)}.`, 409);
+      if (!seasonEnded(calendar)) return fail("Full review opens on December 25.", 409);
       const notes = await db.prepare(`SELECT n.id, n.door_number AS door, n.sticker, n.body, n.author_name, n.anonymous, n.promise, n.playlist_url, n.owner_reply, n.kindness_id, n.kindness_done, a.ready AS voice, a.seconds AS voiceSeconds,w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
       return json({ notes: notes.results.map(({ playlist_url, owner_reply, kindness_id, kindness_done, wrap_sku, wrap_scene, ...note }) => ({ ...note, wrapping:noteWrapping({wrap_sku,wrap_scene}), voice: Boolean(note.voice), kindnessId: kindness_id, kindnessDone: Boolean(kindness_done), playlistUrl: playlist_url, ownerReply: owner_reply, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous) })) });
     }

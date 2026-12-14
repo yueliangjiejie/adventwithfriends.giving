@@ -2,13 +2,13 @@
 function winterScene(doors, opened, theme) {
   const filled = new Set(doors.filter(door => door.filled).map(door => door.number));
   const ornaments = new Set(opened);
-  const gold = ornaments.size === 24;
-  const lights = Array.from({ length: 24 }, (_, i) => {
-    const x = 12 + i * 26.7, y = 333 + 11 * Math.abs(Math.sin(x * Math.PI / 160));
+  const gold = ornaments.size === doors.length;
+  const lights = Array.from({ length: doors.length }, (_, i) => {
+    const x = 12 + i * 614 / (doors.length - 1), y = 333 + 11 * Math.abs(Math.sin(x * Math.PI / 160));
     const lit = filled.has(i + 1);
     return `<g><title>Gift ${i + 1}: ${lit ? 'village light glowing' : 'waiting for a note'}</title><path d="M${x} ${y-3}v5" stroke="#6e6548" stroke-width="2"/><ellipse class="village-window ${lit ? 'is-lit' : ''}" cx="${x}" cy="${y+6}" rx="3" ry="4.2" fill="${lit ? '#ffe1a0' : '#8e9790'}" stroke="#b29e6c" stroke-width=".5"/>${lit ? `<circle cx="${x}" cy="${y+6}" r="12" fill="url(#lamp-glow)"/>` : ''}</g>`;
   }).join('');
-  const rows = [{count:3,y:102,width:30},{count:4,y:140,width:65},{count:5,y:181,width:104},{count:6,y:223,width:152},{count:6,y:269,width:202}];
+  const rows = doors.length === 12 ? [{count:2,y:110,width:23},{count:3,y:163,width:85},{count:3,y:213,width:133},{count:4,y:265,width:185}] : [{count:3,y:102,width:30},{count:4,y:140,width:65},{count:5,y:181,width:104},{count:6,y:223,width:152},{count:6,y:269,width:202}];
   let number = 0;
   const baubles = rows.map((row, rowIndex) => Array.from({length:row.count},(_,column)=>{
     number++;
