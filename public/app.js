@@ -95,6 +95,7 @@ function decemberDay(door) {
 function showToast(message) {
   let toast = document.querySelector(".toast");
   if (!toast) { toast = document.createElement("div"); toast.className = "toast"; toast.setAttribute("role", "status"); document.body.append(toast); }
+  (modal.open ? modal : document.body).append(toast);
   toast.textContent = message;
   toast.classList.add("visible");
   clearTimeout(showToast.timer);
@@ -105,7 +106,9 @@ function openModal(markup) {
   surpriseCleanup();
   surpriseCleanup = () => {};
   modal.removeAttribute("aria-labelledby");
+  modal.querySelector('.toast')?.remove();
   modalContent.innerHTML = markup;
+  modal.scrollTop = 0;
   if (!modal.open) modal.showModal();
 }
 
@@ -215,6 +218,7 @@ function home() {
 }
 
 async function createCalendar(event) {
+  const party = event.currentTarget.id === "create-party";
   event.preventDefault();
   if (busy) return;
   const form = new FormData(event.currentTarget);
@@ -236,20 +240,21 @@ async function createCalendar(event) {
     reportSiteEvent("calendar_created", { theme, length });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
-    history.pushState({}, "", `/calendar/${result.id}`);
+    if (party) modal.close();
+    history.pushState({}, "", `/calendar/${result.id}${party ? '?party=sweaters' : ''}`);
     await loadCalendar(result.id);
     if (pricingGoldIntent) { pricingGoldIntent = false; showBoutique(); }
     window.scrollTo({ top: 0, behavior: "instant" });
   } catch (error) {
     showToast(error.message);
     button.disabled = false;
-    button.innerHTML = "Create my calendar <span aria-hidden=\"true\">→</span>";
+    button.innerHTML = party ? "Create a party calendar →" : "Create my calendar <span aria-hidden=\"true\">→</span>";
   } finally { busy = false; }
 }
 
 function calendarLink(id = calendar?.id) { return `${location.origin}/calendar/${encodeURIComponent(id)}`; }
 function calendarCode(id = calendar?.id) { return String(id || "").toUpperCase().match(/.{1,4}/g)?.join("-") || ""; }
-function playlistMarkup(url) { return url ? `<a class="playlist-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${url.startsWith('https://aibeatmaker.org/?beat=') ? 'Listen to their beat on BeatMaker' : 'Listen to the playlist'} ↗</a>` : ""; }
+function playlistMarkup(url) { return url ? `<a class="playlist-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${url.startsWith('https://voicetosong.org/music-gift/#open=') ? 'Open your song on VoiceToSong' : url.startsWith('https://aibeatmaker.org/?beat=') ? 'Listen to their beat on BeatMaker' : 'Listen to the playlist'} ↗</a>` : ""; }
 
 async function loadCalendar(id) {
   document.body.className = "calendar-page";
@@ -258,7 +263,12 @@ async function loadCalendar(id) {
   if (ownerToken(id)) headers.authorization = `Bearer ${ownerToken(id)}`;
   try {
     calendar = await api(`calendars/${encodeURIComponent(id)}`, { headers });
-    renderCalendar();
+    if (calendar.owner) localSet(calendar.mode === 'story' ? 'hf-last-story' : 'hf-last-friends', calendar.id);
+    await renderCalendar();
+    if (calendar.mode !== 'story' && new URLSearchParams(location.search).get('party') === 'sweaters') {
+      history.replaceState({}, '', location.pathname);
+      await showSweaterParty();
+    }
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && !modal.open) showPurchaseStatus(purchase);
     const target = Number(new URLSearchParams(location.search).get("door"));
@@ -383,7 +393,7 @@ async function onDoor(number) {
   showNoteForm(number);
 }
 
-function showNoteForm(number) {
+function showNoteForm(number, gift = null) {
   openModal(`
     <button class="modal-close" aria-label="Close">×</button><p class="eyebrow">DECEMBER ${decemberDay(number)} · DOOR ${number}</p><h2>Fill door ${number}</h2><p class="modal-subtitle">Pick a sticker and add your words. ${escapeHTML(calendar.ownerName)} can read this starting December ${decemberDay(number)}.</p>
     <form id="note-form" class="note-form">
@@ -392,7 +402,7 @@ function showNoteForm(number) {
       <details class="promise-details" id="voice-details"><summary>Add a 30-second voice gift <span>Optional · your own voice</span></summary><div class="voice-recorder-mount"><p>Checking voice recording…</p></div></details>
       <label class="field-label" for="author-name">Who’s it from?</label><input class="text-input" id="author-name" name="authorName" maxlength="40" autocomplete="nickname" placeholder="Your name" aria-describedby="signature-hint" value="${escapeHTML(localGet("hf-signature") || "")}"><label class="check-label"><input type="checkbox" name="anonymous" id="anonymous"><span>Keep me anonymous</span></label><p class="signature-hint" id="signature-hint" role="status"></p>
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
-      <details class="promise-details"><summary>Add music for your friend <span>Optional · playlist or a beat you made</span></summary><p>Share a Spotify or Apple Music playlist, or make a short beat for your friend. The link stays secret until this door opens.</p><a class="button button-light music-maker-link" href="https://aibeatmaker.org/#studio" target="_blank" rel="noopener noreferrer">Create a beat on BeatMaker ↗</a><p>On BeatMaker, choose “Copy share link”, then paste it below. It opens in a new tab, so your note stays here.</p><label class="field-label" for="music-link">Music link</label><input class="text-input" type="url" id="music-link" name="playlistUrl" maxlength="4096" placeholder="https://aibeatmaker.org/?beat=…" /></details>
+      <details class="promise-details"><summary>Add music for your friend <span>Optional · song, playlist or beat</span></summary><p>Paste a VoiceToSong gift link, a Spotify or Apple Music playlist, or a BeatMaker share link. Choose a link that lasts until the door opens.</p><a class="button button-light" href="https://voicetosong.org/music-gift/" target="_blank" rel="noopener noreferrer">Create a song on VoiceToSong ↗</a> <a class="button button-light music-maker-link" href="https://aibeatmaker.org/#studio" target="_blank" rel="noopener noreferrer">Create a beat on BeatMaker ↗</a><p>Copy the finished gift’s share link and paste it here. Never paste an order or checkout link.</p><label class="field-label" for="music-link">Music link</label><input class="text-input" type="url" id="music-link" name="playlistUrl" maxlength="4096" placeholder="https://aibeatmaker.org/?beat=…" /></details>
       <details class="promise-details"><summary>Add a kindness invitation <span>Optional · a little good together</span></summary><p>An invitation, never an obligation. It stays secret until the gift opens.</p><label class="field-label" for="kindness-id">Choose an invitation</label><select class="text-input" name="kindnessId" id="kindness-id"><option value="">No kindness invitation</option><option value="thank-you">Send a thoughtful thank-you</option><option value="help-neighbor">Make someone’s day easier</option><option value="feeding-america">Explore giving with Feeding America</option></select><p class="external-note">Charitable giving is optional and happens on the charity’s official site. We do not collect or verify donations.</p></details>
       <details class="promise-details"><summary>Choose gift wrapping <span>Classic free · Premium styles are paid</span></summary><div class="wrapping-picker"><p>Loading extra wrapping…</p></div></details>
       <p class="note-draft-status" role="status">Your text can be saved on this device while you finish.</p><button class="text-button" id="discard-note-draft" type="button">Clear this text draft</button>
@@ -420,7 +430,7 @@ function showNoteForm(number) {
   const voiceMount = modalContent.querySelector('.voice-recorder-mount');
   getSurpriseFeatures().then(features => {
     if (!voiceMount.isConnected) return;
-    if (features.voice) { voiceEditor = mountVoiceRecorder(voiceMount); modalContent.querySelector('#note-form').hfVoice=voiceEditor; }
+    if (features.voice) { voiceEditor = mountVoiceRecorder(voiceMount, gift?.recording); modalContent.querySelector('#note-form').hfVoice=voiceEditor; }
     else voiceMount.textContent = 'Voice gifts are temporarily unavailable. You can still send a text note.';
   }).catch(() => { if (voiceMount.isConnected) voiceMount.textContent = 'Voice recording could not load. Please try again or use text.'; });
   textarea.addEventListener("input", () => { modalContent.querySelector("#note-count").textContent = [...textarea.value].length; });
@@ -434,7 +444,17 @@ function showNoteForm(number) {
   };
   anonymous.addEventListener("change", updateSignature);
   updateSignature();
-  rememberNoteDraft(modalContent.querySelector('#note-form'),number);
+  const noteForm = modalContent.querySelector('#note-form');
+  rememberNoteDraft(noteForm,number,!gift);
+  if (gift) {
+    textarea.value = gift.message;
+    if (gift.playlistUrl) noteForm.elements.playlistUrl.value = gift.playlistUrl;
+    if (gift.kindnessId) noteForm.elements.kindnessId.value = gift.kindnessId;
+    const section = gift.recording ? voiceMount : gift.playlistUrl ? noteForm.elements.playlistUrl : noteForm.elements.kindnessId;
+    if (gift.recording || gift.playlistUrl || gift.kindnessId) section.closest('details').open = true;
+    textarea.dispatchEvent(new Event('input',{bubbles:true}));
+    modalContent.querySelector('h2').textContent = `For ${calendar.ownerName} · December ${24-calendar.length+number}`;
+  }
   modalContent.querySelector("#note-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy) return;
@@ -442,6 +462,7 @@ function showNoteForm(number) {
     const button = event.currentTarget.querySelector("button[type=submit]");
     const signature = form.get("anonymous") ? "" : String(form.get("authorName") || "").trim();
     if (!form.get("anonymous") && !signature) return showToast("Add your name or choose anonymous.");
+    if (gift?.recording && !voiceEditor) return showToast('Wait for the recording to load before sending.');
     if (voiceEditor?.busy) return showToast('Stop recording and wait for the preview before sending.');
     const recording = voiceEditor?.blob;
     const body = String(form.get("body") || "").trim() || (recording ? 'A Christmas message, in my own voice.' : '');
@@ -585,19 +606,19 @@ function openSentNote(doorNumber) {
 
 function shareCalendar() { openInviteDialog(); }
 
-function openInviteDialog(doorNumber = null) {
-  const url = calendarLink() + (doorNumber ? `?door=${doorNumber}` : '');
+function openInviteDialog(doorNumber = null, party = false) {
+  const url = calendarLink() + (party ? '?party=sweaters' : doorNumber ? `?door=${doorNumber}` : '');
   const remaining = calendarLength() - calendar.filledCount;
   const invitation = doorNumber ? `Will you leave me a Christmas note for December ${decemberDay(doorNumber)}?` :
     `I have ${remaining} ${remaining === 1 ? 'gift' : 'gifts'} left to fill. Pick a day on my Christmas calendar and leave me a surprise!`;
   // Owner shares the invitation written for the friend receiving it; a guest sharing someone
   // else's calendar must not claim authorship of it.
-  const shareText = calendar.mode === 'story' ? 'Read The Star We Made with me: one Christmas chapter a day. Choose together what happens next.' : calendar.owner ? invitation
+  const shareText = party ? 'Which Christmas sweater would you wear? Pick your favorite in our sweater party!' : calendar.mode === 'story' ? 'Read The Star We Made with me: one Christmas chapter a day. Choose together what happens next.' : calendar.owner ? invitation
     : `Leave a note behind a door on ${calendar.ownerName}’s advent calendar — they’ll open it on that day.`;
   const shareData = { title: `${calendar.ownerName}’s Advent Calendar`, text: calendar.mode === 'story' ? shareText : `${calendarDateSpan()} · ${shareText}`, url };
   const canShare = navigator.share && (!navigator.canShare || navigator.canShare(shareData));
-  const title = calendar.mode === 'story' ? 'Invite friends into the story.' : doorNumber ? `Door ${doorNumber} needs a friend.` : 'Invite your friends.';
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">ONE LINK · A LITTLE CHRISTMAS TOGETHER</p><h2>${title}</h2><p class="modal-subtitle">${calendar.mode === 'story' ? 'Send this link so friends can read and choose with you.' : escapeHTML(shareText)}</p><label class="field-label" for="invite-link">Invitation link</label><input class="text-input invite-link" id="invite-link" value="${escapeHTML(url)}" readonly><div class="invite-actions"><button type="button" class="button button-primary button-wide" id="invite-copy">Copy invitation link →</button>${canShare ? '<button type="button" class="button button-light button-wide" id="invite-system">Share with another app ↗</button>' : ''}<button type="button" class="text-button centered" id="invite-message">Copy invitation with message</button></div>${calendar.owner && calendar.mode !== 'story' ? '<button type="button" class="text-button centered" id="invite-poster">Share a Story poster →</button>' : ''}<p class="invite-status" id="invite-status" role="status">Anyone with this link can open the calendar. Keep your recovery code private.</p>`);
+  const title = party ? 'Invite friends to vote.' : calendar.mode === 'story' ? 'Invite friends into the story.' : doorNumber ? `Door ${doorNumber} needs a friend.` : 'Invite your friends.';
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">ONE LINK · A LITTLE CHRISTMAS TOGETHER</p><h2>${title}</h2><p class="modal-subtitle">${calendar.mode === 'story' ? 'Send this link so friends can read and choose with you.' : escapeHTML(shareText)}</p><label class="field-label" for="invite-link">Invitation link</label><input class="text-input invite-link" id="invite-link" value="${escapeHTML(url)}" readonly><div class="invite-actions"><button type="button" class="button button-primary button-wide" id="invite-copy">Copy invitation link →</button>${canShare ? '<button type="button" class="button button-light button-wide" id="invite-system">Share with another app ↗</button>' : ''}<button type="button" class="text-button centered" id="invite-message">Copy invitation with message</button></div>${!party && calendar.owner && calendar.mode !== 'story' ? '<button type="button" class="text-button centered" id="invite-poster">Share a Story poster →</button>' : ''}<p class="invite-status" id="invite-status" role="status">Anyone with this link can open the calendar. Keep your recovery code private.</p>`);
   modalContent.querySelector('.modal-close').onclick = () => modal.close();
   modalContent.querySelector('#invite-poster')?.addEventListener('click', makeStoryPicture);
   const status = modalContent.querySelector('#invite-status');
@@ -713,7 +734,7 @@ function route() {
   else home();
 }
 
-window.addEventListener("popstate", route);
+window.addEventListener("popstate", () => { if (modal.open) modal.close(); route(); });
 modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
 modal.addEventListener('close', () => { if (!modal.open) { surpriseCleanup(); surpriseCleanup = () => {}; } });
 

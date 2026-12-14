@@ -19,7 +19,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
       assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at ${size.width}`);
     }
     await owner.locator('.home-play-entry').click(); await owner.locator('[data-demo="voice"]').waitFor();
-    assert.equal(await owner.locator('[data-demo]').count(), 5);
+    assert.equal(await owner.locator('.play-card').count(), 6);
     await owner.goto(base); await owner.setViewportSize({ width: 1280, height: 900 });
     await owner.locator('#owner-name').fill('Signature regression'); await owner.locator('.create-cta').click();
     await owner.locator('#delete-calendar').waitFor(); id = new URL(owner.url()).pathname.split('/').pop();
@@ -50,7 +50,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     fs.mkdirSync('test-results/play-entry-signature', { recursive: true });
     await guest.screenshot({ path: 'test-results/play-entry-signature/sent.png' });
     assert.deepEqual(errors, []);
-    console.log('PASS: first-screen playground and calendar at 320–1440px; playground link opens five demos; anonymous name stays editable and survives draft reload; clearing resets required state; anonymous payload omits typed name; signed note preserves name.');
+    console.log('PASS: first-screen playground and calendar at 320–1440px; playground link opens six activities; anonymous name stays editable and survives draft reload; clearing resets required state; anonymous payload omits typed name; signed note preserves name.');
   } finally {
     if (id) assert((await fetch(`${base}/api/calendars/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${key}` } })).ok);
     await browser.close();

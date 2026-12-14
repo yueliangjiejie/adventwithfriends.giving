@@ -8,7 +8,7 @@
     "/seo-pages.css", "/paper.css", "/surprises.css", "/paid-shop.css",
     "/analytics-config.js", "/analytics.js", "/winter-scene.js", "/ui-icons.js",
     "/help.js", "/shared-magic.js", "/gift-board.js", "/how-it-works.js",
-    "/why-play.js", "/checkout.js", "/pricing.js", "/surprises.js",
+    "/why-play.js", "/checkout.js", "/pricing.js", "/surprises.js", "/playlist-link.js",
     "/paid-shop.js", "/site-events.js", "/app.js"
   ]
 }

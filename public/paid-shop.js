@@ -42,7 +42,7 @@ function playPremiumReveal(door, finish) {
   return true;
 }
 function draftKey(id) { return `hf-paid-draft-${id}`; }
-function rememberNoteDraft(form, door) {
+function rememberNoteDraft(form, door, restore = true) {
   const id=calendar.id;
   const save=()=>{
     if(!form.isConnected)return;
@@ -57,6 +57,7 @@ function rememberNoteDraft(form, door) {
     form.querySelector('#note-count').textContent='0';form.hfWrapping?.set({sku:'free'});
     form.querySelector('#remove-draft-voice:not([hidden])')?.click();form.querySelector('.note-draft-status').textContent='Text draft cleared.';
   };
+  if (!restore) return;
   try {
     const draft=JSON.parse(localGet(draftKey(id))||'null');
     if(!draft||draft.door!==door)return;

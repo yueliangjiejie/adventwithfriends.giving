@@ -4,7 +4,7 @@ const base = process.env.TEST_URL || 'http://localhost:8788';
 assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local test database.');
 const beatUrl = fs.readFileSync('tests/fixtures/beatmaker-share-url.txt', 'utf8').trim();
 (async () => {
-  const browser = await chromium.launch(); let id, ownerKey;
+  const browser = await chromium.launch({ executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }); let id, ownerKey;
   try {
     const owner = await browser.newPage({ reducedMotion: 'reduce' }), guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = []; for (const p of [owner, guest]) p.on('pageerror', error => errors.push(error.message));
