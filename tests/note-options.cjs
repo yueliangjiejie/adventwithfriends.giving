@@ -47,6 +47,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     await owner.locator('#report-form button').click(); await owner.waitForFunction(() => !document.querySelector('#modal').open);
     assert.match(await owner.locator('.toast.visible').innerText(), /keep it kind/);
     await owner.locator('[data-door="1"]').click(); assert.equal(await owner.locator('.letter-paper > p').innerText(), '还是');
+    assert.match(await owner.locator('.report-receipt').textContent(), /Pending review/);
     assert(!(await owner.locator('#report-note').isVisible()), 'the menu resets when reopening a note');
     await owner.locator('.note-more summary').click();
     await owner.locator('#remove-note').click();

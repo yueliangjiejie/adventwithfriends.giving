@@ -101,7 +101,8 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
       mine,
       wrapping: note ? ((owner&&unlocked)||mine?noteWrapping(note):note.wrap_sku?{sku:note.wrap_sku,scene:null}:null) : null,
       note: note && ((owner && unlocked) || mine)
-        ? { id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voice_seconds, wrapping: noteWrapping(note), door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
+        ? { ...(owner && note.report_id ? { report: { id:note.report_id, status:note.reviewed_at ? 'reviewed' : 'pending' } } : {}),
+            id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voice_seconds, wrapping: noteWrapping(note), door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
         : null,
     };
   });
@@ -192,7 +193,7 @@ async function handle(request, env) {
       const owner = await isOwner(db, calendar, supplied);
       const writerToken = request.headers.get("x-writer-token") || "";
       const writerHash = writerToken ? await hash(writerToken) : "";
-      const notes = await db.prepare(`SELECT n.*, a.ready AS voice, a.seconds AS voice_seconds, w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
+      const notes = await db.prepare(`SELECT n.*, r.id AS report_id, r.reviewed_at, a.ready AS voice, a.seconds AS voice_seconds, w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} LEFT JOIN reports r ON r.note_id=n.id AND r.reporter_hash='owner' WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
       const appearance = await db.prepare("SELECT village_scene FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
       return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance), scene:appearance?.village_scene || 'classic'}, opened: opened.results.map(row => row.door),
@@ -203,7 +204,7 @@ async function handle(request, env) {
     if (path[2] === "scene" && path.length === 3 && request.method === "POST") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
       const data = await request.json().catch(() => null);
-      if (!["classic","snow","aurora","rose","lantern","midnight"].includes(data?.scene)) return fail("Choose a village scene.");
+      if (!["classic","snow","aurora","rose","lantern","candy","midnight"].includes(data?.scene)) return fail("Choose a village scene.");
       const result = await db.prepare("UPDATE calendar_entitlements SET village_scene=? WHERE calendar_id=? AND environment=? AND sku='calendar_gold' AND active=1")
         .bind(data.scene, id, shopEnvironment(env)).run();
       if (!result.meta.changes) return fail("This calendar does not have Velvet & Gold.", 403);
@@ -215,7 +216,14 @@ async function handle(request, env) {
       const data = await request.json().catch(() => null);
       if (!data) return fail("Please send valid form data.");
       if (!Number.isInteger(data.door) || data.door < 1 || data.door > calendarLength(calendar) || !isUnlocked(calendar, data.door)) return fail("This door is still locked.", 409);
-      await db.prepare("INSERT OR IGNORE INTO opened_doors(calendar_id, door) VALUES (?, ?)").bind(id, data.door).run();
+      if (data.noteId != null && typeof data.noteId !== 'string') return fail("Invalid gift reference.");
+      const result = await db.prepare(`INSERT OR IGNORE INTO opened_doors(calendar_id, door)
+        SELECT ?, ? WHERE ? = 0 OR (SELECT id FROM notes WHERE calendar_id=? AND door_number=?) IS ?`)
+        .bind(id, data.door, Number('noteId' in data), id, data.door, data.noteId ?? null).run();
+      if (!result.meta.changes) {
+        const opened = await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id=? AND door=?").bind(id,data.door).first();
+        if (!opened) return fail("This gift changed. Refresh your calendar and try again.", 409);
+      }
       return json({ opened: true });
     }
     if (path[2] === "reaction" && path.length === 3 && request.method === "POST") {
@@ -396,17 +404,19 @@ async function handle(request, env) {
 
   if (path.length === 2 && path[0] === "notes" && path[1] === "report" && request.method === "POST") {
     const data = await request.json().catch(() => null);
-    if (!data || typeof data.noteId !== "string" || typeof data.reporterToken !== "string" || !["unkind", "spam", "other"].includes(data.reason)) return fail("Choose a reason for your report.");
-    const exists = await db.prepare("SELECT id FROM notes WHERE id = ?").bind(data.noteId).first();
-    if (!exists) return fail("This note could not be found.", 404);
+    if (!data || typeof data.noteId !== "string" || !["unkind", "spam", "other"].includes(data.reason)) return fail("Choose a reason for your report.");
+    const target = await db.prepare(`SELECT c.* FROM calendars c JOIN notes n ON c.id=n.calendar_id
+      JOIN opened_doors d ON d.calendar_id=c.id AND d.door=n.door_number WHERE n.id=?`).bind(data.noteId).first();
+    if (!target || !(await isOwner(db,target,ownerCredential(request)))) return fail("Only the maker can report an opened note.",403);
+    const reportId = crypto.randomUUID();
     try {
-      await db.prepare("INSERT INTO reports (id, note_id, reporter_hash, reason, created_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(crypto.randomUUID(), data.noteId, await hash(data.reporterToken), data.reason, new Date().toISOString()).run();
+      await db.prepare("INSERT INTO reports (id, note_id, reporter_hash, reason, created_at) VALUES (?, ?, 'owner', ?, ?)")
+        .bind(reportId, data.noteId, data.reason, new Date().toISOString()).run();
     } catch (error) {
       if (String(error).includes("UNIQUE")) return fail("You have already reported this note.", 409);
       throw error;
     }
-    return json({ reported: true });
+    return json({ reported: true, id:reportId, status:'pending' });
   }
 
   return fail("Not found.", 404);

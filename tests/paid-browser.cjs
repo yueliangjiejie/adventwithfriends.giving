@@ -39,6 +39,12 @@ const fs = require('node:fs');
     for (const width of [697, 390, 320]) { await owner.setViewportSize({ width, height: 862 }); assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pricing overflow ${width}`); }
     const id = await create(); await guest.goto(`${base}/calendar/${id}`); await guest.locator('#fill-next').waitFor(); writer = await guest.evaluate(() => localStorage.getItem('hf-writer'));
     await guest.locator('[data-door="24"]').click();await guest.locator('#note-body').fill('A draft worth keeping.');await guest.locator('.modal-close').click();await guest.reload();await guest.locator('[data-door="24"]').click();assert.equal(await guest.locator('#note-body').inputValue(),'A draft worth keeping.');await guest.locator('#discard-note-draft').click();assert.equal(await guest.locator('#note-body').inputValue(),'');await guest.locator('.modal-close').click();
+    await owner.locator('[data-boutique]').first().click();
+    const choices = owner.locator('.village-picker img');
+    assert.equal(await choices.count(),6);
+    await choices.evaluateAll(images => Promise.all(images.map(img=>img.decode())));
+    assert.equal(await owner.locator('[data-village]').count(),0);
+    await owner.locator('.modal-close').click();
     const upgrade = randomUUID();
     orders.push(upgrade);
     await db.batch([
@@ -90,7 +96,7 @@ const fs = require('node:fs');
     assert.deepEqual(errors, []);
     console.log('PASS: text-only pricing preserves reveal suspense; 320/390/697 layout; real note submission consumes 5/8 snowflakes or one credit; sealed premium doors; all six Deluxe reveals and replay; separate-browser wallet recovery; refund appearance removal preserves private messages. All paid grants are local fixtures, not payment transactions.');
   } finally {
-    for (const { id, key } of ids) await fetch(`${base}/api/calendars/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${key}` } });
+    for (const { id } of ids) await db.prepare('DELETE FROM calendars WHERE id=?').bind(id).run();
     for (const id of orders) { await db.prepare('DELETE FROM shop_spends WHERE order_id=?').bind(id).run(); await db.prepare('DELETE FROM shop_grants WHERE order_id=?').bind(id).run(); await db.prepare('DELETE FROM shop_events WHERE order_id=?').bind(id).run(); await db.prepare('DELETE FROM shop_orders WHERE id=?').bind(id).run(); }
     await browser.close(); await proxy.dispose();
   }

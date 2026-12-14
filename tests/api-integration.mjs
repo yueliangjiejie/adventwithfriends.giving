@@ -37,6 +37,8 @@ try {
  const reread=await request(`notes/${n1.id}`,'GET',null,null,author);assert.equal(reread.author,'Author <b>safe</b>');assert.equal(reread.playlistUrl,playlist);assert(!('writer_token_hash' in reread));assert(!('calendar_id' in reread));
  await request(`notes/${n1.id}`,'GET',null,null,stranger,403);
  await request(`${c}/open`,'POST',{door:1},null,null,403);
+ await request(`${c}/open`,'POST',{door:1,noteId:null},owner,null,409);
+ await request('notes/report','POST',{noteId:n1.id,reason:'spam'},owner,null,403);
  await request(`${c}/open`,'POST',{door:24},owner,null,409);
  await request(`${c}/reply`,'POST',{noteId:n1.id,reply:'Thanks for writing!'},owner,null,403);
  await request(`${c}/open`,'POST',{door:1},owner);await request(`${c}/open`,'POST',{door:1},owner);
@@ -60,10 +62,18 @@ try {
  assert((await request(`${c}/owner-session`,'POST',{password:'new-recovery-code'})).ownerToken);
  await request(`${c}/notes`,'POST',note(10,stranger),session.ownerToken,null,403);
  assert.equal((await request(c)).filledCount,3,'recovered owners must also be unable to submit');
- await request('notes/report','POST',{noteId:n1.id,reason:'unkind',reporterToken:author});
- await request('notes/report','POST',{noteId:n1.id,reason:'unkind',reporterToken:author},null,null,409);
+ await request('notes/report','POST',{noteId:n1.id,reason:'unkind',reporterToken:author},null,null,403);
+ const ticket=await request('notes/report','POST',{noteId:n1.id,reason:'unkind'},owner);
+ assert.equal(ticket.status,'pending');
+ assert.equal((await request(c,'GET',null,owner)).doors[0].note.report.id,ticket.id);
+ assert.equal((await request(c,'GET',null,null,author)).doors[0].note.report,undefined);
+ await request('notes/report','POST',{noteId:n1.id,reason:'unkind'},session.ownerToken,null,409);
  await request(`${c}/review`,'GET',null,owner,null,409);
  if(local && process.env.WRANGLER_BIN) {
+  const moderate = action => JSON.parse(execFileSync(process.execPath,['scripts/review-reports.mjs',action,ticket.id],{encoding:'utf8'}));
+  assert.equal(moderate('show')[0].id,ticket.id);
+  assert.equal(moderate('reviewed')[0].id,ticket.id);
+  assert.equal((await request(c,'GET',null,owner)).doors[0].note.report.status,'reviewed');
   execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${year-1} WHERE id='${created.id}'`],{stdio:'pipe'});
   const review=(await request(`${c}/review`,'GET',null,owner)).notes;
   assert.equal(review.length,3);assert.equal(review[0].playlistUrl,playlist);assert.equal(review[0].ownerReply,'Thanks for making me smile <b>friend</b>!');

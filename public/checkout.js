@@ -23,7 +23,7 @@ async function bindBoutiqueCheckout() {
         preview.before(button);
         modalContent.querySelector('.eyebrow').textContent = 'THE GIFT BOUTIQUE · ONE-TIME GIFT';
         modalContent.querySelector('h2').textContent = 'Dress your calendar in gold.';
-        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold adds an emerald and gold look to every gift on this calendar. Your notes and shared adventures remain free.';
+        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold adds emerald wrapping and five extra scenes to this calendar and its Story posters. Individual gift wraps are sold separately.';
         modalContent.querySelector('.boutique-disclosure').textContent = 'One-time $7.99 purchase through Waffo. The gold look appears after payment is confirmed.';
       }
     }

@@ -23,13 +23,20 @@ function bindBoutique() {
   if (boardPreviewStyle === 'velvet') { document.querySelector('.gift-board')?.classList.add('preview-velvet'); showStylePreviewNotice(); }
   document.querySelectorAll('[data-boutique]').forEach(button=>button.addEventListener('click',showBoutique));
 }
+function villageChoices(selected) {
+  return `<div class="village-picker">${Object.entries(villageScenes).map(([key,name]) => {
+    const tile = `<img src="${sceneImage(key,true)}" width="320" height="180" alt=""><span>${name}</span>`;
+    return selected ? `<button data-village="${key}" aria-pressed="${(selected === 'midnight' ? 'aurora' : selected) === key}">${tile}</button>`
+      : `<div>${tile}${key === 'classic' ? ' · Free' : ''}</div>`;
+  }).join('')}</div>`;
+}
+
 function chooseVillageScene() {
   const current = calendar;
   if (!current?.owner || !current.appearance?.goldCalendar) return;
   openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">VELVET &amp; GOLD</p>
     <h2>Choose your village</h2><p class="modal-subtitle">Friends see your scene on the calendar and on new Story posters.</p>
-    <div class="village-picker">${Object.entries(villageScenes).map(([key,name]) =>
-      `<button data-village="${key}" aria-pressed="${current.appearance.scene===key}">${winterScene(current.doors,current.opened,current.theme,key).replaceAll('id="','id="'+key+'-').replaceAll('url(#','url(#'+key+'-')}<span>${name}</span></button>`).join('')}</div><p role="alert"></p>`);
+    ${villageChoices(current.appearance.scene)}<p role="alert"></p>`);
   modalContent.querySelector('.modal-close').onclick = () => modal.close();
   const picker = modalContent.querySelector('.village-picker');
   picker.onclick = async event => {
@@ -58,7 +65,7 @@ function showBoutique() {
     openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">YOUR GIFT BOUTIQUE</p><h2>Your calendar owns this look.</h2><p class="modal-subtitle">The gold decoration is saved with this calendar. Your friends can see it too.</p><button class="button button-primary button-wide" id="owned-gold-done">Back to my calendar</button>`);
     modalContent.querySelector('.modal-close').onclick=()=>modal.close();modalContent.querySelector('#owned-gold-done').onclick=()=>modal.close();return;
   }
-  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">THE GIFT BOUTIQUE · STYLE PREVIEW</p><h2>Wrapped in a little wonder.</h2><p class="modal-subtitle">A first look at our Velvet & Gold collection. Your free calendar, notes and shared adventures stay free.</p><div class="boutique-preview-art"><span>✦</span></div><div class="boutique-benefits"><span>✦ Embossed emerald wrapping</span><span>✦ Gold ribbon & keepsake details</span><span>✦ Five extra village scenes for your posters and calendar</span></div><p class="boutique-disclosure">Preview for free. The maker can choose this $7.99 decoration for one calendar. Special note wraps keep their own look.</p><button class="button button-primary button-wide" id="try-velvet">Preview this look on my gifts</button><button class="text-button centered" id="restore-classic">Keep the colorful gift collection</button><button class="button button-light button-wide" id="buy-gold-calendar" disabled>Checking availability…</button>${calendar?.owner?'<small class="purchase-note">One calendar · one-time USD payment</small>':'<small class="purchase-note">Create or open your calendar as its maker to upgrade.</small>'}<small class="purchase-note"><a href="/terms">Terms and refund policy</a></small>`);
+  openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">THE GIFT BOUTIQUE · STYLE PREVIEW</p><h2>Wrapped in a little wonder.</h2><p class="modal-subtitle">Velvet &amp; Gold adds emerald wrapping and five extra scenes to one calendar and its Story posters.</p>${villageChoices()}<p class="boutique-disclosure">$7.99 once for the whole calendar. Special wraps for individual notes are sold separately and keep their own look.</p><button class="button button-primary button-wide" id="try-velvet">Preview this look on my gifts</button><button class="text-button centered" id="restore-classic">Keep the colorful gift collection</button><button class="button button-light button-wide" id="buy-gold-calendar" disabled>Checking availability…</button>${calendar?.owner?'<small class="purchase-note">One calendar · one-time USD payment</small>':'<small class="purchase-note">Create or open your calendar as its maker to upgrade.</small>'}<small class="purchase-note"><a href="/terms">Terms and refund policy</a></small>`);
   modalContent.querySelector('.modal-close').onclick=()=>modal.close();
   bindBoutiqueCheckout();
   modalContent.querySelector('#try-velvet').onclick=()=>{boardPreviewStyle='velvet';document.querySelector('.gift-board')?.classList.add('preview-velvet');modal.close();showStylePreviewNotice();};

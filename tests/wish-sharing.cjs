@@ -3,7 +3,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs');
 const base = process.env.TEST_URL || 'http://localhost:8788';
 assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local test database.');
 (async () => {
-  const browser = await chromium.launch(); let id, key;
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}); let id, key;
   try {
     const page = await browser.newPage({ viewport: { width: 932, height: 862 }, reducedMotion: 'reduce' });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -21,8 +21,10 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     await page.locator('#delete-calendar').waitFor(); id = new URL(page.url()).pathname.split('/').pop();
     key = await page.evaluate(id => localStorage.getItem(`hf-owner-${id}`), id);
     await page.locator('[data-door="1"]').click(); await page.locator('#empty-invite').waitFor();
-    await page.locator('#empty-invite').click(); await page.waitForFunction(() => window.shared.length === 1);
-    const invite = await page.evaluate(() => window.shared[0]); assert.equal(invite.url, `${base}/calendar/${id}`); assert(!JSON.stringify(invite).includes(key));
+    await page.locator('#empty-invite').click(); await page.locator('#invite-system').click(); await page.waitForFunction(() => window.shared.length === 1);
+    const invite = await page.evaluate(() => window.shared[0]); assert.equal(invite.url, `${base}/calendar/${id}?door=1`); assert(!JSON.stringify(invite).includes(key));
+    await page.locator('.modal-close').click();
+    await page.locator('[data-door="1"]').click();
     await page.locator('#empty-share-card').click(); await page.waitForFunction(() => window.shared.length === 2);
     const story = Buffer.from(await page.evaluate(() => window.shared[1].files[0].bytes)); assert.equal(story.readUInt32BE(16), 1080); assert.equal(story.readUInt32BE(20), 1920);
     await page.locator('#draw-wish').click(); await page.locator('#share-wish-card').waitFor();
@@ -30,7 +32,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     await page.locator('#share-wish-card').click(); await page.waitForFunction(() => window.shared.length === 3);
     const card = await page.evaluate(() => window.shared[2]); const png = Buffer.from(card.files[0].bytes);
     assert.equal(png.toString('ascii', 1, 4), 'PNG'); assert.equal(png.readUInt32BE(16), 1080); assert.equal(png.readUInt32BE(20), 1350);
-    assert.equal(card.title, title); assert.equal(card.url, invite.url); assert(!JSON.stringify(card).includes(key));
+    assert.equal(card.title, title); assert.equal(card.url, `${base}/calendar/${id}`); assert(!JSON.stringify(card).includes(key));
     fs.mkdirSync('test-results/wish-sharing', { recursive: true }); fs.writeFileSync('test-results/wish-sharing/wish-card.png', png);
     await page.evaluate(() => { window.shareMode = 'cancel'; window.unexpectedDownloads = 0; });
     page.on('download', () => page.evaluate(() => window.unexpectedDownloads++).catch(() => {}));
@@ -40,7 +42,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
     const download = page.waitForEvent('download'); await page.locator('#share-wish-card').click();
     assert.match((await download).suggestedFilename(), /christmas-wish-.*-door-1\.png/);
     await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }));
-    await page.locator('#empty-invite').click(); assert.equal(await page.evaluate(() => window.copied.at(-1)), invite.url);
+    await page.locator('#empty-invite').click(); await page.locator('#invite-copy').click(); assert.equal(await page.evaluate(() => window.copied.at(-1)), invite.url);
     await page.reload(); await page.locator('[data-door="1"]').click(); await page.locator('#draw-wish').click();
     assert.equal(await page.locator('.wish-result > strong').innerText(), title, 'sharing never rerolls the saved wish');
     await page.setViewportSize({ width: 390, height: 844 }); assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

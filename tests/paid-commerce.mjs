@@ -56,7 +56,7 @@ try {
   await api(`calendars/${id}/scene`, 'POST', {scene:'aurora'}, bob, 403);
   await api(`calendars/${id2}/scene`, 'POST', {scene:'aurora'}, writer, 403, true);
   await api(`calendars/${id}/scene`, 'POST', {scene:'unknown'}, writer, 400, true);
-  for (const scene of ['snow', 'aurora', 'rose', 'lantern', 'midnight', 'classic']) {
+  for (const scene of ['snow', 'aurora', 'rose', 'lantern', 'candy', 'midnight', 'classic']) {
     await api(`calendars/${id}/scene`, 'POST', {scene}, writer, 200, true);
     assert.equal((await api(`calendars/${id}`)).appearance.scene, scene);
   }

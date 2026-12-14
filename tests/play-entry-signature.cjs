@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const base = process.env.TEST_URL || 'http://localhost:8788';
 assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local test database.');
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
   const owner = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const guest = await browser.newPage({ viewport: { width: 932, height: 862 } });
   const errors = []; let id, key;
@@ -12,7 +12,7 @@ assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname), 'Use a local
   try {
     await owner.goto(base); await owner.locator('.home-play-entry').waitFor();
     for (const size of [{ width: 320, height: 844 }, { width: 390, height: 844 }, { width: 932, height: 862 }, { width: 1366, height: 768 }, { width: 1440, height: 862 }]) {
-      await owner.setViewportSize(size); await owner.evaluate(() => scrollTo(0, 0));
+      await owner.setViewportSize(size); await owner.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))); await owner.evaluate(() => scrollTo(0, 0));
       const entry = await owner.locator('.home-play-entry').boundingBox(), board = await owner.locator('#preview-board').boundingBox();
       assert(entry.y >= 0 && entry.y + entry.height < size.height, `Play entry outside first viewport at ${size.width}`);
       assert(board.y + board.height < size.height, `Gift board outside first viewport at ${size.width}`);

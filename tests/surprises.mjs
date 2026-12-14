@@ -48,7 +48,7 @@ try {
   assert.equal((await call(`notes/${first.id}`, { writer: author })).voice, true);
   await call(`${c}/kindness`, { method: 'POST', token: owner, data: { noteId: first.id } });
   assert((await call(c, { writer: author })).doors[0].note.kindnessDone);
-  await call('notes/report', { method: 'POST', data: { noteId: first.id, reporterToken: stranger, reason: 'unkind' } });
+  await call('notes/report', { method: 'POST', token: owner, data: { noteId: first.id, reporterToken: stranger, reason: 'unkind' } });
   await call(`notes/${first.id}/voice`, { method: 'DELETE', writer: stranger, status: 403 });
   await call(`notes/${first.id}/voice`, { method: 'DELETE', token: owner });
   assert.equal((await fetch(new URL(access.url, base))).status, 403, 'deletion must revoke old tickets');
