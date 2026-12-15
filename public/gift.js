@@ -4,10 +4,11 @@ const $ = selector => document.querySelector(selector);
 const form = $('#compose'), fields = form.elements;
 const notice = $('#notice'), parcel = $('#parcel'), controls = $('#controls');
 const draftKey = 'hf-direct-draft';
-const order = new URLSearchParams(location.search).get('purchase');
+const query = new URLSearchParams(location.search);
+const order = query.get('purchase');
 const recipient = location.hash.length > 1;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-let recorder, catalog, draft, checkoutKey, sku = 'wrap_gold', audioURL;
+let recorder, catalog, draft, checkoutKey, purchase, sku = 'wrap_gold', audioURL;
 // premiumStage uses this shared helper for its catalog labels.
 window.escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 function track(name, props = {}) {
@@ -110,7 +111,7 @@ function reveal(gift) {
 }
 function saveDraft(sending = false) {
   try {
-    sessionStorage.setItem(draftKey, JSON.stringify({draft,checkoutKey,sending,saved:Date.now()}));
+    sessionStorage.setItem(draftKey, JSON.stringify({draft,checkoutKey,purchase,sending,saved:Date.now()}));
     $('#clear').hidden = false;
   } catch { throw new Error('Keep this tab open and allow browser storage to save your gift before paying.'); }
 }
@@ -118,12 +119,17 @@ async function checkout() {
   saveDraft();
   track('cta_click',offer());
   let result;
+  controls.inert = true;
   try {
     result = await request('shop/checkout','POST',{sku, source:'gift', calendarId:'', clientKey:checkoutKey},walletHeaders());
   } catch (error) {
-    if (uuid.test(error.orderId)) return preview(error.orderId);
+    if (uuid.test(error.orderId)) {
+      purchase = error.orderId; saveDraft();
+      return preview();
+    }
     throw error;
-  }
+  } finally { controls.inert = false; }
+  purchase = result.orderId; saveDraft();
   localStorage.setItem('hf-wallet-last-order', result.orderId);
   const url = new URL(result.checkoutUrl);
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.waffo.ai')) throw new Error('Unable to verify this checkout address.');
@@ -171,7 +177,7 @@ function finish(id) {
   catch { notice.textContent = 'Keep a copy of this link. Your browser could not save it.'; }
   window.scrollTo(0,0);
 }
-async function preview(purchase) {
+async function preview() {
   notice.textContent = ''; controls.replaceChildren(); reveal(draft); window.scrollTo(0,0);
   const current = draft;
   button(controls,'Edit gift',edit,'quiet');
@@ -182,16 +188,19 @@ async function preview(purchase) {
     button(controls,'Create gift link →',send,'action');
     return;
   }
-  if (purchase) {
+  if (uuid.test(purchase)) {
     const result = await request('shop/orders/'+purchase,'GET',undefined,walletHeaders());
     if (current !== draft || $('#viewer').hidden) return;
     if (!result.canRetry) {
-      notice.textContent = result.status === 'paid' ? 'Payment received. Check your wallet for the matching credit.' :
+      const payment = document.createElement('p');
+      payment.setAttribute('role','status');
+      payment.textContent = result.status === 'paid' ? 'Payment received. Check your wallet for the matching credit.' :
         'Payment status · '+result.status+'. Check again before paying. Order reference '+purchase;
+      controls.prepend(payment);
+      button(controls,'Check payment status',preview,'action');
       if (result.status === 'checkout' && result.source === 'gift' && result.sku === sku) {
-        button(controls,'Reopen secure checkout',checkout,'action');
+        button(controls,'Reopen secure checkout',checkout,'quiet');
       }
-      button(controls,'Check payment status',()=>preview(purchase));
       controls.insertAdjacentHTML('beforeend','<a href="/wallet">Check your wallet or get help</a>');
       return;
     }
@@ -218,6 +227,8 @@ async function start() {
   }
   track('page_view',{entrance:!document.referrer || new URL(document.referrer).origin !== location.origin});
   catalog = (await getPaidCatalog()).noteStyles;
+  const style = query.get('style');
+  if (!uuid.test(order) && catalog.some(item => item.id === style)) sku = style;
   for (const [key,scene] of Object.entries(premiumScenes)) fields.scene.add(new Option(scene.name,key));
   for (const item of catalog) {
     const b = button($('#styles'),'',()=>{sku=item.id; paint();});
@@ -229,6 +240,7 @@ async function start() {
     const saved = JSON.parse(sessionStorage.getItem(draftKey));
     if (saved && Date.now()-saved.saved < 86400000) {
       draft = saved.draft; sku = draft.sku; checkoutKey = saved.checkoutKey; sending = saved.sending;
+      purchase = uuid.test(order) ? order : saved.purchase;
       for (const key of ['to','from','body','playlistUrl','scene']) if (draft[key]) fields[key].value = draft[key];
       $('#extras').open = Boolean(draft.voice || draft.playlistUrl);
     } else sessionStorage.removeItem(draftKey);
@@ -256,9 +268,14 @@ async function start() {
       if (music === false) throw new Error('Use a Spotify or Apple Music playlist, VoiceToSong gift or BeatMaker link.');
       const content = Object.fromEntries(['to','from','body'].map(k=>[k,fields[k].value.trim()]));
       if (Object.values(content).some(value=>!value)) throw new Error('Add both names and a note.');
-      if (draft?.sku !== sku) checkoutKey = crypto.randomUUID();
+      if (draft?.sku !== sku) {
+        checkoutKey = crypto.randomUUID();
+        purchase = null;
+        if (uuid.test(order)) history.replaceState(null,'','/gift');
+      }
       draft = {id:crypto.randomUUID(), ...content,sku,scene:sku==='wrap_deluxe'?fields.scene.value:null,playlistUrl:music};
       if (recorder.blob) draft.voice = await voiceData(recorder.blob);
+      if (!$('#clear').hidden) saveDraft();
       $('#voice audio').pause();
       track('task_complete',{operation:'direct_gift'});
       await preview();
@@ -273,7 +290,7 @@ async function start() {
       if (exists.ok) return finish(draft.id);
       if (exists.status !== 404) throw new Error('We could not check the last gift. Refresh before creating another link.');
     }
-    await preview(uuid.test(order) ? order : null);
+    await preview();
   }
   else if (uuid.test(order)) notice.innerHTML = 'Open your <a href="/wallet">wallet</a> to check payment. Your draft was in the original tab. Recreate it here to use your credit.';
 }

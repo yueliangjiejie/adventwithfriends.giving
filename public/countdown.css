@@ -1,0 +1,26 @@
+#editor { align-items:center; padding-block:40px }
+#editor .center { margin:0 auto; width:100% }
+#dates { display:grid; grid-template-columns:repeat(6,1fr); gap:8px 4px; margin-block:22px }
+#dates button { position:relative; padding:0; aspect-ratio:1; background:transparent; font-size:13px; border:1px solid transparent }
+#dates img { width:100%; display:block }
+#dates span { position:absolute; right:0; bottom:0; width:1.65em; line-height:1.65; background:var(--paper); border-radius:50% }
+#dates button[aria-pressed=true] { border-color:var(--gold); background:#ffffff24 }
+#dates button:disabled { opacity:.46; cursor:default }
+#timing,#date-label { font-size:14px; color:var(--gold) }
+#panel { min-width:0; overflow-wrap:anywhere }
+#read,#manage { text-align:center }
+#date-label,#signature { color:#91352b; font-weight:700 }
+#panel h2 { font-size:32px }
+#letter { font:italic 600 23px/1.5 var(--serif); white-space:pre-wrap }
+#actions,#manage { display:grid; gap:14px }
+#actions { border-top:1px solid #d5ba81; padding-top:20px }
+#manage p { margin:0 }
+#share-link { font-size:14px }
+@media(max-width:760px) {
+  #editor { padding-block:20px 0 }
+  #dates { margin:12px auto; max-width:385px }
+  #dates button { font-size:11px }
+  #subtitle,#timing { font-size:13px; margin:8px 0 14px }
+  #panel h2 { font-size:26px }
+  #letter { font-size:20px }
+}

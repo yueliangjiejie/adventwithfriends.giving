@@ -19,7 +19,8 @@
   var EVENT_URL = '/api/_site/events';
 
   function eventPath() {
-    return location.pathname + location.search;
+    if (/^\/(calendar|c)\//.test(location.pathname)) return '/calendar';
+    return location.pathname;
   }
 
   // The site's one event helper: anonymous counts only (the config's default

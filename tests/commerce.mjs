@@ -66,6 +66,8 @@ try{
  assert.equal((await notify(pendingExpiry)).status,200);
  assert.equal((await call(`orders/${orderId}`)).data.canRetry,false);
  assert.equal((await call('checkout','POST',{sku:'calendar_gold',calendarId})).status,409);
+ assert.equal((await notify(eventFor(orderId,{orderId:'different-provider-order'}))).status,409);
+ assert.equal((await notify({...eventFor(orderId,{refundedAmount:'7.99',originalPayment:{total:'7.99'},refundStatus:'succeeded'}),eventType:'refund.succeeded'})).status,409);
  const event=eventFor(orderId);
  assert.equal((await notify(event,{signature:'invalid'})).status,401);
  const signedRaw=JSON.stringify(event),time=String(Date.now()),validSig=`t=${time},v1=${createSign('RSA-SHA256').update(`${time}.${signedRaw}`).sign(privateKey,'base64')}`;
@@ -101,7 +103,7 @@ try{
  assert.equal((await notify({...event,eventId:'late-payment'})).status,200);assert.equal((await db.prepare('SELECT active FROM calendar_entitlements WHERE order_id=?').bind(orderId).first()).active,0);
  assert.equal((await notify({...refund,eventId:randomUUID()})).data.duplicate,true);
  const events=await analytics();
- assert.deepEqual(events.map(e=>e.name),['checkout_started','purchase','refund']);
+ assert.deepEqual(events.map(e=>e.name),['checkout_started','checkout_completed','purchase','refund']);
  for(const e of events){
   assert.match(e.id,/^evs_[0-9a-f]{16}$/);assert.equal(e.path,'/calendar');assert.equal(e.sid,'');
   assert.deepEqual(JSON.parse(e.props),{environment:'test',amount_usd:7.99,[e.name==='checkout_started'?'plan_id':'plan']:'calendar_gold'});
@@ -110,6 +112,11 @@ try{
  const uncertain=await call('checkout','POST',{sku:'calendar_gold',calendarId},{},broken);assert.equal(uncertain.status,503);assert(uncertain.data.orderId);const uncertainId=uncertain.data.orderId;
  assert.equal((await call('checkout','POST',{sku:'calendar_gold',calendarId})).status,409);
  assert.equal((await db.prepare('SELECT status FROM shop_orders WHERE id=?').bind(uncertainId).first()).status,'unknown');
+ assert.equal((await notify(eventFor(uncertainId))).status,200);
+ assert.equal((await call(`orders/${uncertainId}`)).data.status,'paid');
+ assert.equal((await db.prepare('SELECT active FROM calendar_entitlements WHERE order_id=?').bind(uncertainId).first()).active,1);
+ assert.equal((await notify(eventFor(uncertainId))).data.duplicate,true);
+ assert.deepEqual((await analytics()).slice(events.length).map(e=>e.name),['checkout_completed','purchase']);
  const other={sku:'calendar_gold',calendarId:otherCalendar,clientKey:randomUUID()};
  const initial=await call('checkout','POST',other,{'x-writer-token':secret});
  assert.equal(initial.status,200);
@@ -117,6 +124,7 @@ try{
  assert.equal((await notify(expired,{signature:'wrong'})).status,401);
  assert.equal((await notify({...expired,mode:'prod'})).status,403);
  assert.equal((await notify({...expired,data:{...expired.data,orderId:undefined}})).status,400);
+ assert.equal((await notify({...expired,data:{...expired.data,orderId:true}})).status,400);
  assert.equal((await call(`orders/${previous}`)).data.canRetry,false);
  assert((await Promise.all([notify(expired),notify(expired)])).every(r=>r.status===200));
  const approved=(await call(`orders/${previous}`)).data;
@@ -131,7 +139,9 @@ try{
  const replaced=(await call(`orders/${previous}`)).data;
  assert.equal(replaced.canRetry,false);assert.equal(replaced.replaced,true);
  // A contradictory payment on the closed session must never grant a second decoration.
+ const beforeLate=(await analytics()).length;
  assert.equal((await notify(eventFor(previous,{orderMetadata:other}))).status,200);
+ assert.deepEqual((await analytics()).slice(beforeLate).map(e=>e.name),['checkout_completed']);
  assert.equal((await call(`orders/${previous}`)).data.status,'review');
  assert.equal((await call('checkout','POST',other)).status,409);
  assert.equal(await db.prepare('SELECT 1 FROM calendar_entitlements WHERE calendar_id=?').bind(otherCalendar).first(),null);
@@ -152,6 +162,9 @@ try{
  assert.equal((await start({...gift,source:'https://untrusted.example'})).status,400);
  const pack=await start({sku:'snowflakes_20',clientKey:randomUUID()});
  assert.equal(paramsSeen.successUrl,`${origin}/wallet?purchase=${pack.data.orderId}`);
+ const prematureRefund={...eventFor(pack.data.orderId,{orderId:null,refundedAmount:'4.99',originalPayment:{total:'4.99'},refundStatus:'succeeded'}),eventType:'refund.succeeded'};
+ assert.equal((await notify(prematureRefund)).status,409);
+ assert.equal((await call(`orders/${pack.data.orderId}`,'GET',undefined,writer)).data.status,'checkout');
  for(const item of catalog.noteStyles){
   const body={...gift,sku:item.id,clientKey:item.id===gift.sku?gift.clientKey:randomUUID()};
   const created=await start(body);assert.equal(created.status,200);
@@ -161,7 +174,16 @@ try{
   assert.equal((await start({...body,source:''})).status,409);
   assert.equal((await call(`orders/${created.data.orderId}`,'GET',undefined,writer)).data.source,'gift');
  }
- const linked=(await call('wallet','GET',undefined,writer)).data.orders.find(o=>o.sku===gift.sku);
+ const giftOrders=(await call('wallet','GET',undefined,writer)).data.orders;
+ const frosted=giftOrders.find(o=>o.sku==='wrap_frosted');
+ const paidGift=eventFor(frosted.id,{chargedAmount:'4.99',listPrice:{total:'4.99'},orderMetadata:{sku:frosted.sku,calendarId:''}});
+ assert.equal((await notify({...paidGift,data:{...paidGift.data,orderId:true}})).status,409);
+ assert((await Promise.all([notify(paidGift),notify(paidGift)])).every(r=>r.status===200));
+ assert.equal((await call('wallet','GET',undefined,writer)).data.wraps.wrap_frosted,1);
+ const giftEvents=(await analytics()).filter(e=>e.path==='/gift'&&e.name!=='checkout_started');
+ assert.deepEqual(giftEvents.map(e=>e.name),['checkout_completed','purchase']);
+ for(const e of giftEvents)assert.deepEqual(JSON.parse(e.props),{environment:'test',amount_usd:4.99,plan:frosted.sku});
+ const linked=giftOrders.find(o=>o.sku===gift.sku);
  assert.equal(linked.source,'gift');
  await db.prepare('UPDATE shop_orders SET checkout_expires_at=? WHERE id=?').bind(new Date(Date.now()-1000).toISOString(),linked.id).run();
  const closed=await start(gift);

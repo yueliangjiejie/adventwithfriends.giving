@@ -35,7 +35,7 @@ details p,.hint { font-size:13px; color:#536051 }
 #price { font-weight:700; color:#7c2a22 }
 fieldset { margin:0; padding:0; min-width:0; border:none }
 #styles { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-top:7px }
-#styles button { display:grid; justify-items:center; align-content:start; gap:3px; border-radius:12px; padding:7px 2px; border:1px solid #d5c298; font-size:13px; background:#fffdf7 }
+#styles button { display:grid; grid-template-rows:auto 1fr auto; justify-items:center; gap:3px; border-radius:12px; padding:7px 2px; border:1px solid #d5c298; font-size:13px; background:#fffdf7 }
 #styles img { width:60px; height:55px; object-fit:contain }
 #styles button[aria-pressed=true] { background:#fce7b7; box-shadow:inset 0 0 0 2px #9d6727; border-color:#9d6727 }
 button,.action { font-weight:700; border:none; border-radius:12px; padding:11px 16px; margin:0; background:#ffdf99; color:var(--green) }
@@ -60,10 +60,11 @@ audio { width:100%; max-width:100%; margin:12px auto }
   .brand { font-size:17px; gap:5px }
   .brand img { width:27px; height:27px }
   #editor { display:block; padding-top:16px; max-width:510px; margin:auto }
-  .showcase { text-align:left; padding:7px 100px 10px 3px; min-height:110px; position:relative }
-  h1 { font-size:29px }
+  .showcase { text-align:left; padding:7px 3px 10px; position:relative }
+  h1 { font-size:29px; padding-right:97px }
   .kicker { font-size:10px; margin-bottom:5px }
-  .showcase .kicker::before,.showcase .kicker::after,.intro { display:none }
+  .showcase .kicker::before,.showcase .kicker::after { display:none }
+  .intro { font-size:13px; margin:7px 0 0; max-width:none }
   #sample .premium-stage { position:absolute; top:0; right:5px; margin:0; width:88px; height:88px; border-radius:50% }
   #sample .premium-world { inset:6px }
   form { gap:11px }

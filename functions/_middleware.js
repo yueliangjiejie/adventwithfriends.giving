@@ -82,7 +82,7 @@ async function appShell(context, url) {
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   // Gift links hold a private fragment. Keep third-party analytics off this page.
-  if (/^\/gift(?:\.html|\/)?$/.test(url.pathname)) return context.next();
+  if (/^\/(?:gift|countdown)(?:\.html|\/)?$/.test(url.pathname)) return context.next();
   const shell = APP_ROUTE.test(url.pathname) ? await appShell(context, url) : null;
   const response = shell || (await context.next());
   if (!response.headers.get('content-type')?.includes('text/html')) return response;

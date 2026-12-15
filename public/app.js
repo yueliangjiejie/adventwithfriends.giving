@@ -275,6 +275,11 @@ async function loadCalendar(id) {
     }
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && !modal.open) showPurchaseStatus(purchase);
+    if (!purchase && calendar.owner && location.hash === '#countdown-upgrade') {
+      history.replaceState({}, '', location.pathname);
+      if (calendar.appearance.goldCalendar) return location.replace('/countdown?calendar='+calendar.id);
+      showBoutique();
+    }
     const target = Number(new URLSearchParams(location.search).get("door"));
     if (target && !purchase && !calendar.owner && !calendar.review && calendar.mode !== "story") {
       const door = calendar.doors.find(d => d.number === target);
@@ -340,6 +345,7 @@ function renderCalendar() {
           ${accepting?`<button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>`:''}
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
           ${owner && !calendar.review?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button></div>`:''}
+          ${owner && (!calendar.review || calendar.hasCountdown) ? `<a class="text-button" href="/countdown?calendar=${calendar.id}">${calendar.hasCountdown ? 'Manage my private countdown' : calendar.appearance.goldCalendar ? 'Write a private countdown for one person' : 'Make a private countdown · $7.99'} →</a>` : ''}
           ${owner?`<p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">${calendar.filledCount?`Read all ${pluralNotes(calendar.filledCount)} →`:'Read all notes →'}</button>`:''}

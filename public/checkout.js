@@ -25,7 +25,7 @@ async function bindBoutiqueCheckout() {
         preview.before(button);
         modalContent.querySelector('.eyebrow').textContent = 'THE GIFT BOUTIQUE · ONE-TIME GIFT';
         modalContent.querySelector('h2').textContent = 'Dress your calendar in gold.';
-        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold adds emerald wrapping and five extra scenes to this calendar and its Story posters. Individual gift wraps are sold separately.';
+        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold includes a private countdown you can fill yourself, emerald wrapping and five extra village scenes. Individual gift wraps are sold separately.';
         modalContent.querySelector('.boutique-disclosure').textContent = 'One-time $7.99 purchase through Waffo. The gold look appears after payment is confirmed.';
       }
     }
@@ -62,9 +62,15 @@ async function showPurchaseStatus(orderId) {
       const message=modalContent.querySelector('#purchase-message');
       if(result.status==='paid') {
         history.replaceState(history.state,'',location.pathname);
-        localSet(`hf-checkout-${result.sku}`,'');
+        localSet(result.sku==='calendar_gold'?'hf-checkout-calendar-'+result.calendarId:`hf-checkout-${result.sku}`,'');
         modal.close();
-        if(result.sku==='calendar_gold') { await loadCalendar(result.calendarId); showToast(result.environment==='test'?'Test purchase confirmed. Your test calendar is decorated.':'Your calendar is dressed in gold!'); }
+        if(result.sku==='calendar_gold') {
+          try {
+            if (sessionStorage.getItem('hf-letters-'+result.calendarId)) return location.replace('/countdown?calendar='+result.calendarId);
+          } catch { /* A maker can still open the countdown from the calendar. */ }
+          await loadCalendar(result.calendarId);
+          showToast(result.environment==='test'?'Test purchase confirmed. Your test calendar is decorated.':'Your calendar is dressed in gold!');
+        }
         else {
           if(result.calendarId) { await loadCalendar(result.calendarId); if(await restorePaidDraft(result.calendarId))return; }
           await showSnowflakeWallet();
@@ -83,7 +89,7 @@ async function showPurchaseStatus(orderId) {
       message.textContent=messages[result.status]||'Your payment has not been confirmed yet. You can close this window and return to check later.';
       const actions=modalContent.querySelector('#purchase-actions');
       actions.innerHTML='';
-      if(result.status==='refunded'&&localGet('hf-wallet-last-order')===orderId)localSet(`hf-checkout-${result.sku}`,'');
+      if(result.status==='refunded'&&localGet('hf-wallet-last-order')===orderId)localSet(result.sku==='calendar_gold'?'hf-checkout-calendar-'+result.calendarId:`hf-checkout-${result.sku}`,'');
       if(result.status==='checkout'||(result.status==='expired'&&result.canRetry)){
         const reopen=document.createElement('button');reopen.className='button button-primary button-wide';
         reopen.textContent=result.source==='gift'?'Return to your gift':result.status==='expired'?'Start a new checkout':'Reopen secure checkout';

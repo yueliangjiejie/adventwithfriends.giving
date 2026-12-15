@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Make a Personal Advent Calendar for One Person | Advent With Friends</title>
+  <meta name="description" content="Write all 12 or 24 Christmas notes yourself. Preview every door for free and send one private countdown link with Velvet &amp; Gold for $7.99.">
+  <link rel="canonical" href="https://adventwithfriends.giving/countdown">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/gift.css">
+  <link rel="stylesheet" href="/countdown.css">
+  <script src="/site-events.js" defer></script>
+  <script src="/countdown.js" defer></script>
+</head>
+<body>
+  <header><a href="/" class="brand"><img width="36" height="36" src="/favicon-96.png" alt="">Advent With Friends</a><a href="/gift">Send one gift ↗</a></header>
+  <main>
+    <section id="editor" hidden>
+      <div class="center">
+        <p class="kicker" id="caption">A PRIVATE COUNTDOWN</p>
+        <h1>Christmas letters <em id="title">from you.</em></h1>
+        <p id="subtitle">Write every note yourself. No group chat needed.</p>
+        <div id="dates" aria-label="Choose a December date"></div>
+        <p id="timing"></p>
+      </div>
+      <div id="panel" class="paper">
+        <form id="compose">
+          <div class="names">
+            <label>To<input id="to" required maxlength="40" placeholder="Their name"></label>
+            <label>From<input id="from" required maxlength="40" placeholder="Your name"></label>
+          </div>
+          <label>Days to open<select id="days"><option value="12">12 days · Dec 13–24</option><option value="24">24 days · Dec 1–24</option></select></label>
+          <label><span id="day"></span><small id="count"></small><textarea id="message" rows="4" maxlength="200" required></textarea></label>
+          <p class="hint">Tap a gift to edit its starter note. Replace as many as you like.</p>
+          <button id="preview" class="action">Preview the countdown →</button>
+          <p class="hint" id="price">Free preview · $7.99 once with Velvet &amp; Gold</p>
+        </form>
+        <section id="read" hidden>
+          <p id="date-label"></p>
+          <h2 id="greeting"></h2>
+          <p id="letter"></p>
+          <p id="signature"></p>
+          <div id="actions" hidden>
+            <button id="continue" class="action"></button>
+            <button id="edit" class="quiet">Edit letters</button>
+            <p class="hint" id="explain"></p>
+          </div>
+        </section>
+        <section id="manage" hidden>
+          <h2>Your private link</h2>
+          <p>Anyone with the link can read the letters as they unlock. Send it privately.</p>
+          <input id="share-link" aria-label="Private link" readonly>
+          <button id="copy" class="action">Copy link</button>
+          <button id="withdraw" class="quiet">Withdraw countdown</button>
+        </section>
+      </div>
+    </section>
+    <p id="notice" role="status">Getting your letters ready…</p>
+    <noscript>Enable JavaScript to create or open a countdown.</noscript>
+  </main>
+  <footer><a id="back" href="/">Free calendar</a><a href="/pricing">Prices</a><a href="/privacy">Privacy</a><a href="/terms">Terms &amp; refunds</a></footer>
+</body>
+</html>

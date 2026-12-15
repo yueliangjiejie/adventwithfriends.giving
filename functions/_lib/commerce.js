@@ -192,7 +192,8 @@ async function receiveEvent(request,env,service) {
   const expiry=event.eventType==='checkout.expired';
   const reference=expiry?data?.sessionId:data?.orderMerchantExternalId;
   if(typeof reference!=='string'||!reference||!event.eventId)return failure('Payment order reference is missing.');
-  if(expiry&&(event.eventId!==reference||data.status!=='expired'||(data.orderId!==null&&!data.orderId)))return failure('Checkout expiry details are missing.');
+  const hasProviderOrder=typeof data.orderId==='string'&&data.orderId.trim().length>0;
+  if(expiry&&(event.eventId!==reference||data.status!=='expired'||(data.orderId!==null&&!hasProviderOrder)))return failure('Checkout expiry details are missing.');
   const order=await env.DB.prepare(expiry?'SELECT * FROM shop_orders WHERE session_id=? AND environment=?':'SELECT * FROM shop_orders WHERE id=? AND environment=?').bind(reference,shopEnvironment(env)).first();
   const item=order&&shopItems.find(item=>item.id===order.sku);
   if(!item)return failure('Payment order was not found.',404);
@@ -205,26 +206,29 @@ async function receiveEvent(request,env,service) {
     // orderId releases the unique indexes. Preserve the original order and URL.
     await env.DB.batch([
       record,
-      env.DB.prepare("UPDATE shop_orders SET checkout_expires_at=?,expired_without_order=? WHERE id=? AND changes()=1 AND status='checkout' AND provider_order_id IS NULL").bind(now,data.orderId===null?1:0,order.id)
+      env.DB.prepare("UPDATE shop_orders SET checkout_expires_at=?,expired_without_order=?,provider_order_id=? WHERE id=? AND changes()=1 AND status='checkout' AND provider_order_id IS NULL").bind(now,data.orderId===null?1:0,data.orderId,order.id)
     ]);
   } else if(event.eventType==='order.completed') {
     const paid=cents(data.chargedAmount);
     const expected=cents(data.listPrice?.total);
-    if(data.currency!=='USD'||paid!==order.amount_cents||expected!==order.amount_cents||data.orderStatus!=='completed'||data.paymentStatus!=='succeeded'||data.orderMetadata?.sku!==order.sku||data.orderMetadata?.calendarId!==order.calendar_id||!data.orderId)return failure('Payment details do not match this purchase.',409);
+    if(data.currency!=='USD'||paid!==order.amount_cents||expected!==order.amount_cents||data.orderStatus!=='completed'||data.paymentStatus!=='succeeded'||data.orderMetadata?.sku!==order.sku||data.orderMetadata?.calendarId!==order.calendar_id||!hasProviderOrder)return failure('Payment details do not match this purchase.',409);
     if(order.provider_order_id && order.provider_order_id!==data.orderId)return failure('Payment order does not match.',409);
     if(order.status==='refunded'||order.refunded_cents>0)return reply({received:true,ignored:true});
     if(order.status==='paid'||order.status==='review')return reply({received:true,duplicate:true});
     const [,payment,decoration,credit]=await env.DB.batch([
       record,
-      env.DB.prepare("UPDATE shop_orders SET status=CASE WHEN expired_without_order=1 THEN 'review' ELSE 'paid' END,provider_order_id=? WHERE id=? AND changes()=1 AND status IN ('creating','checkout','unknown') AND refunded_cents=0").bind(data.orderId,order.id),
+      env.DB.prepare("UPDATE shop_orders SET status=CASE WHEN expired_without_order=1 THEN 'review' ELSE 'paid' END,provider_order_id=? WHERE id=? AND changes()=1 AND status IN ('creating','checkout','unknown') AND refunded_cents=0 AND (provider_order_id IS NULL OR provider_order_id=?)").bind(data.orderId,order.id,data.orderId),
       env.DB.prepare("INSERT INTO calendar_entitlements(calendar_id,sku,environment,order_id,active) SELECT calendar_id,sku,environment,id,1 FROM shop_orders WHERE id=? AND sku='calendar_gold' AND status='paid' AND EXISTS(SELECT 1 FROM calendars WHERE calendars.id=shop_orders.calendar_id AND calendars.deleting=0) ON CONFLICT(calendar_id,sku,environment) DO UPDATE SET active=1,order_id=excluded.order_id").bind(order.id),
       env.DB.prepare("INSERT OR IGNORE INTO shop_grants(order_id,actor_hash,environment,sku,units) SELECT id,actor_hash,environment,sku,? FROM shop_orders WHERE id=? AND status='paid' AND actor_hash IS NOT NULL AND sku!='calendar_gold'").bind(item.quantity||1,order.id)
     ]);
-    if(payment.meta.changes&&(decoration.meta.changes||credit.meta.changes))await paymentEvent(env,'purchase',order.sku,paid,order.checkout_source,order.calendar_id);
+    if(payment.meta.changes) {
+      await paymentEvent(env,'checkout_completed',order.sku,paid,order.checkout_source,order.calendar_id);
+      if(decoration.meta.changes||credit.meta.changes)await paymentEvent(env,'purchase',order.sku,paid,order.checkout_source,order.calendar_id);
+    }
   } else {
     const refund=cents(data.refundedAmount);
     const original=cents(data.originalPayment?.total);
-    if(data.currency!=='USD'||data.orderId!==order.provider_order_id||data.refundStatus!=='succeeded'||original!==order.amount_cents||(data.originalChargedAmount!==undefined&&cents(data.originalChargedAmount)!==order.amount_cents)||!refund||refund>original)return failure('Refund does not match the recorded payment.',409);
+    if(!hasProviderOrder||!['paid','review','refunded'].includes(order.status)||data.currency!=='USD'||data.orderId!==order.provider_order_id||data.refundStatus!=='succeeded'||original!==order.amount_cents||(data.originalChargedAmount!==undefined&&cents(data.originalChargedAmount)!==order.amount_cents)||!refund||refund>original)return failure('Refund does not match the recorded payment.',409);
     if(order.status==='refunded')return reply({received:true,duplicate:true});
     if(order.refunded_cents+refund>original)return failure('Refund exceeds the remaining payment.',409);
     // An event-ledger aggregate makes replayed/parallel deliveries count each refund only once.

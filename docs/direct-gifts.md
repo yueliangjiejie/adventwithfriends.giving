@@ -35,3 +35,16 @@ GROUP BY sku, status;
 ```
 
 Shipsite 已回报本轮只读审查和价格页建议。现有生产 D1 能读到事件，Shipsite 的 site_pages_storage_shared 同步异常尚未验证解决。不能凭该提示删除数据库绑定。待合并后再核对平台实际使用的源码版本、同步时间与上述汇总。
+
+## 12 月 15 日补充 · 个人倒数礼物和付款核查
+
+- 三个价格页入口分别使用原有 wrap_gold、wrap_frosted 和 calendar_gold。两种单份礼物均可选语音和音乐，区别在揭晓效果。原有八种商品、价格和免费多人日历保持不变。
+- /countdown 可编辑预填的 12 或 24 封信。以制作者时区在 12 月 13 日或 1 日开始，到 24 日结束。预览仅在本机进行。继续购买时创建普通日历，支付完成回到同一标签页，再点击创建私密链接。已购整本装饰的主人可从日历进入。每本支持一条有效私密链接，与原有朋友留言分开。发出后可以撤回再重建。收礼端按服务端日期读取，未来的信件不下发。
+- 发布前须应用 0017_personal_countdowns.sql。读取日历和创建私人链接依赖新表，代码回滚应保留新表和原有支付记录。不要将实际链接、恢复码、数据库备份或录音提交 Git。
+- 正式 Waffo 店铺只读核对已包含 order.completed、refund.succeeded 和 checkout.expired。新版本收到确认过期且没有支付订单的通知后才允许重新创建付款。在途、未确认和旧订单继续待核查。真实支付与退款未执行。
+- 价格入口曝光与选中分别为 gift_shown 和 gift_selected。checkout_completed 表示签名校验通过且订单状态已更新，purchase 表示权益发放成功。独立链接成功创建分别为 first_paid_use 或 countdown_created。汇总售出的 calendar_gold 同时包含普通装饰，不能全算作个人倒数礼物。
+- Shipsite 若提示 site_pages_storage_shared，先核对生产绑定。确认 DB 指向本站后，使用下列只读命令获取过去七天匿名事件和订单汇总。结果包含未标记的人工验收。事件次数无法换算独立买家。商店到账仍须看 Waffo。
+
+```sh
+node_modules/.bin/wrangler d1 execute DB --remote --command "$(cat scripts/conversion-report.sql)"
+```

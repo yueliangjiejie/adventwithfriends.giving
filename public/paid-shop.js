@@ -296,7 +296,9 @@ async function beginPaidCheckout(sku, calendarId = calendar?.id || '') {
     if (localStorage.getItem('hf-writer') !== token) return showToast('Enable browser storage before checkout so your purchase can return to this wallet.');
     const status = await api('shop/status');
     if (!status.availableSkus.includes(sku)) return showToast('Purchases are not open for this item yet.');
-    const pendingKey = `hf-checkout-${sku}`, clientKey = localGet(pendingKey) || crypto.randomUUID(); localSet(pendingKey, clientKey);
+    const pendingKey = sku === 'calendar_gold' ? 'hf-checkout-calendar-'+calendarId : `hf-checkout-${sku}`;
+    const clientKey = localGet(pendingKey) || crypto.randomUUID();
+    localSet(pendingKey, clientKey);
     const response = await fetch('/api/shop/checkout', { method: 'POST', headers: { 'content-type': 'application/json', ...paymentHeaders() }, body: JSON.stringify({ sku, calendarId, clientKey }) });
     const data = await response.json();
     if (data.orderId) { localSet(`hf-purchase-${calendarId || 'wallet'}`, data.orderId); localSet('hf-wallet-last-order', data.orderId); }
