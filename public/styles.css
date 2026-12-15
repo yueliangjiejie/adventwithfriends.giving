@@ -30,3 +30,6 @@
 .seo-fallback .hero-paid-note a{color:#914339;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* Small screens: keep the create entry reachable without scrolling. Sticky stays in flow, so it never intercepts .create-cta taps. */
 @media(max-width:760px){.home-page .mobile-create-link{position:sticky;bottom:12px;z-index:5;width:min(100% - 34px,340px);margin:10px auto 14px;box-shadow:0 12px 26px rgba(20,42,31,.28)}}
+/* Home expansion: direct-answer and example-note sections reuse .home-deep and .review-note. */
+.home-deep .review-note{max-width:620px;margin:18px auto}
+.home-deep .review-note p{margin:8px 0 0}
