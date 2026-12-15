@@ -22,9 +22,10 @@ function orderState(order) {
   return {status:expired?'expired':order.status,canRetry:Boolean(expired&&order.expired_without_order&&!order.replaced),source:order.checkout_source,...(order.replaced?{replaced:true}:{})};
 }
 
-function paymentEvent(env,name,sku,amountCents,source,calendarId) {
+function paymentEvent(env,name,sku,amountCents,source,calendarId,orderId) {
   const path=source==='gift'?'/gift':calendarId?'/calendar':'/wallet';
-  const props={environment:shopEnvironment(env),amount_usd:amountCents/100,...(name==='checkout_started'?{plan_id:sku}:{plan:sku})};
+  const props={environment:shopEnvironment(env),amount_usd:amountCents/100,provider:'waffo',order_id:orderId,offer_id:sku,
+    ...(name==='checkout_started'?{plan_id:sku}:{plan:sku})};
   return recordEvent(env,{name,path,props},{paymentEvent:true}).catch(()=>{});
 }
 
@@ -161,7 +162,7 @@ async function route(request, env, service) {
       const checkout = new URL(session.checkoutUrl);
       if(checkout.protocol!=='https:' || !(checkout.hostname==='pancake.waffo.ai'||checkout.hostname.endsWith('.waffo.ai')))throw new Error('unexpected_checkout');
       const current=await env.DB.prepare("UPDATE shop_orders SET session_id=?,checkout_url=?,checkout_expires_at=?,status=CASE WHEN status='creating' THEN 'checkout' ELSE status END WHERE id=? RETURNING *").bind(session.sessionId,session.checkoutUrl,session.expiresAt||null,id).first();
-      await paymentEvent(env,'checkout_started',item.id,item.amountCents,source,calendarId);
+      await paymentEvent(env,'checkout_started',item.id,item.amountCents,source,calendarId,id);
       const state=orderState(current);
       if(state.status!=='checkout')return reply({orderId:id,...state,error:'Check the status of this purchase before paying again.'},409);
       return reply({orderId:id,checkoutUrl:session.checkoutUrl,status:'checkout'});
@@ -222,8 +223,8 @@ async function receiveEvent(request,env,service) {
       env.DB.prepare("INSERT OR IGNORE INTO shop_grants(order_id,actor_hash,environment,sku,units) SELECT id,actor_hash,environment,sku,? FROM shop_orders WHERE id=? AND status='paid' AND actor_hash IS NOT NULL AND sku!='calendar_gold'").bind(item.quantity||1,order.id)
     ]);
     if(payment.meta.changes) {
-      await paymentEvent(env,'checkout_completed',order.sku,paid,order.checkout_source,order.calendar_id);
-      if(decoration.meta.changes||credit.meta.changes)await paymentEvent(env,'purchase',order.sku,paid,order.checkout_source,order.calendar_id);
+      await paymentEvent(env,'checkout_completed',order.sku,paid,order.checkout_source,order.calendar_id,order.id);
+      if(decoration.meta.changes||credit.meta.changes)await paymentEvent(env,'purchase',order.sku,paid,order.checkout_source,order.calendar_id,order.id);
     }
   } else {
     const refund=cents(data.refundedAmount);
@@ -239,7 +240,7 @@ async function receiveEvent(request,env,service) {
       env.DB.prepare("UPDATE calendar_entitlements SET active=0 WHERE order_id=?").bind(order.id),
       env.DB.prepare('UPDATE shop_grants SET active=0 WHERE order_id=?').bind(order.id)
     ]);
-    if(applied.meta.changes)await paymentEvent(env,'refund',order.sku,refund,order.checkout_source,order.calendar_id);
+    if(applied.meta.changes)await paymentEvent(env,'refund',order.sku,refund,order.checkout_source,order.calendar_id,order.id);
   }
   return reply({received:true});
 }

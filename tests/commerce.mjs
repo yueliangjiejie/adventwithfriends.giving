@@ -106,7 +106,7 @@ try{
  assert.deepEqual(events.map(e=>e.name),['checkout_started','checkout_completed','purchase','refund']);
  for(const e of events){
   assert.match(e.id,/^evs_[0-9a-f]{16}$/);assert.equal(e.path,'/calendar');assert.equal(e.sid,'');
-  assert.deepEqual(JSON.parse(e.props),{environment:'test',amount_usd:7.99,[e.name==='checkout_started'?'plan_id':'plan']:'calendar_gold'});
+  assert.deepEqual(JSON.parse(e.props),{environment:'test',amount_usd:7.99,[e.name==='checkout_started'?'plan_id':'plan']:'calendar_gold',offer_id:'calendar_gold',order_id:orderId,provider:'waffo'});
  }
  const broken={...service,async create(){throw new Error('simulated lost provider response');}};
  const uncertain=await call('checkout','POST',{sku:'calendar_gold',calendarId},{},broken);assert.equal(uncertain.status,503);assert(uncertain.data.orderId);const uncertainId=uncertain.data.orderId;
@@ -182,7 +182,7 @@ try{
  assert.equal((await call('wallet','GET',undefined,writer)).data.wraps.wrap_frosted,1);
  const giftEvents=(await analytics()).filter(e=>e.path==='/gift'&&e.name!=='checkout_started');
  assert.deepEqual(giftEvents.map(e=>e.name),['checkout_completed','purchase']);
- for(const e of giftEvents)assert.deepEqual(JSON.parse(e.props),{environment:'test',amount_usd:4.99,plan:frosted.sku});
+ for(const e of giftEvents)assert.deepEqual(JSON.parse(e.props),{environment:'test',amount_usd:4.99,plan:frosted.sku,offer_id:frosted.sku,order_id:frosted.id,provider:'waffo'});
  const linked=giftOrders.find(o=>o.sku===gift.sku);
  assert.equal(linked.source,'gift');
  await db.prepare('UPDATE shop_orders SET checkout_expires_at=? WHERE id=?').bind(new Date(Date.now()-1000).toISOString(),linked.id).run();

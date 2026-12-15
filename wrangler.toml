@@ -19,3 +19,20 @@ migrations_dir = "migrations"
 [[r2_buckets]]
 binding = "VOICE"
 bucket_name = "advent-friends-voice"
+
+[env.preview.vars]
+WAFFO_SALES_ENABLED = "false"
+WAFFO_ENVIRONMENT = "test"
+WAFFO_CREDENTIAL_ENVIRONMENT = "test"
+WAFFO_STORE_ID = ""
+PUBLIC_ORIGIN = ""
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "holiday-friends-advent-preview"
+database_id = "c0b5749d-b85d-4ef0-96a0-d925a5589da5"
+migrations_dir = "migrations"
+
+[[env.preview.r2_buckets]]
+binding = "VOICE"
+bucket_name = "advent-friends-voice-preview"

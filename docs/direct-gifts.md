@@ -34,7 +34,9 @@ WHERE checkout_source = 'gift' AND environment = 'prod'
 GROUP BY sku, status;
 ```
 
-Shipsite 已回报本轮只读审查和价格页建议。现有生产 D1 能读到事件，Shipsite 的 site_pages_storage_shared 同步异常尚未验证解决。不能凭该提示删除数据库绑定。待合并后再核对平台实际使用的源码版本、同步时间与上述汇总。
+2026-12-15 已解决 Shipsite 的 site_pages_storage_shared。正式站保留原 DB 和 VOICE，新的 Pages 预览通过 wrangler.toml 的 env.preview 使用独立的 holiday-friends-advent-preview 和 advent-friends-voice-preview，预览关闭收款。使用新预览验收，历史预览版本仍可能引用正式资源，不能用它们造测试数据。后续预览迁移只针对预览库，禁止把正式数据复制到预览环境。
+
+发布前运行 npm run test:release 和 node scripts/check-deploy.mjs。发布后核对 Pages 两个环境的实际绑定，确认预览写入的测试事件 ID 在正式库中为 0。再检查 Shipsite 订单读取中的 siteSync.ok 和分析页 Site events 的 connected / verified。providerRead 单独表示支付平台读取状态，出现 waffo_site_not_found 时不能据此推断零销量，也不要用工作区默认配置覆盖已核对的正式店铺。
 
 ## 12 月 15 日补充 · 个人倒数礼物和付款核查
 
