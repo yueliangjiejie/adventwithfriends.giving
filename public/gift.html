@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Send a Virtual Christmas Gift | Advent With Friends</title>
+  <meta name="description" content="Make a personalized Christmas gift with a note, a voice message or a playlist. Preview it for free and send a link from $2.99. No sign-up, no waiting.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <link rel="canonical" href="https://adventwithfriends.giving/gift">
+  <meta property="og:title" content="A Christmas gift for you">
+  <meta property="og:description" content="Open your surprise on Advent With Friends.">
+  <meta property="og:image" content="https://adventwithfriends.giving/share-card.jpg">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/paid-shop.css?v=gift-20261215e">
+  <link rel="stylesheet" href="/gift.css?v=04463414b017">
+  <script src="/site-events.js?v=0104bf18b763" defer></script>
+  <script src="/paid-shop.js?v=a2023ce49d02" defer></script>
+  <script src="/surprises.js?v=gift-20261215e" defer></script>
+  <script type="module" src="/gift.js?v=ed1f18486341"></script>
+</head>
+<body>
+  <header><a href="/" class="brand"><img width="36" height="36" src="/favicon-96.png" alt="">Advent With Friends</a><a href="/">Free calendar ↗</a></header>
+  <main>
+    <section id="editor" hidden>
+      <div class="showcase">
+        <p class="kicker">CHRISTMAS POST</p>
+        <h1>A personalized Christmas gift for <em id="name">them.</em></h1>
+        <div id="sample" aria-hidden="true"></div>
+        <p class="intro">Send a virtual Christmas gift they can open with a tap. No sign-up, no waiting.</p>
+      </div>
+      <form id="compose" class="paper">
+        <div class="names">
+          <label>To<input name="to" maxlength="40" required placeholder="Their name" autocomplete="off"></label>
+          <label>From<input name="from" maxlength="40" required placeholder="Your name" autocomplete="given-name"></label>
+        </div>
+        <label>Your note <small id="count">0 / 200</small>
+          <textarea name="body" rows="3" maxlength="200" required placeholder="Remember when we stayed up to watch the first snow?"></textarea>
+        </label>
+        <details id="extras">
+          <summary>Add a voice note or music</summary>
+          <div id="voice"></div>
+          <label>Music link<input name="playlistUrl" type="url" maxlength="4096" placeholder="https://"></label>
+          <p>Spotify or Apple Music playlist, VoiceToSong gift or BeatMaker link</p>
+        </details>
+        <fieldset><legend>Choose your wrapping</legend><div id="styles"></div></fieldset>
+        <label id="scene-picker" hidden>Choose a scene<select name="scene"></select></label>
+        <button class="action" type="submit">Preview their gift →</button>
+        <p class="hint" id="price">Free preview · From $2.99 to send</p>
+        <button class="quiet" id="clear" type="button" hidden>Clear saved draft</button>
+        <p class="hint">Your draft stays in this tab through checkout. Anyone with the finished link can open it.</p>
+      </form>
+    </section>
+    <section class="center" id="viewer" hidden>
+      <p class="kicker" id="mode"></p>
+      <div id="parcel"></div>
+      <div id="controls"></div>
+    </section>
+    <p id="notice" role="status">Getting your gift ready…</p>
+    <div id="sent"></div>
+    <noscript>Enable JavaScript to make or open a Christmas gift.</noscript>
+  </main>
+  <footer><a href="/pricing">Prices</a><a href="/terms">Terms &amp; refunds</a><a href="/privacy">Privacy</a><a href="mailto:hello@adventwithfriends.giving">Help</a></footer>
+</body>
+</html>

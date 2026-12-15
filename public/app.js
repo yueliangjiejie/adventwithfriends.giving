@@ -63,7 +63,11 @@ function reportSiteEvent(name, props = {}) {
   window.siteEvents?.track?.(name, props);
 }
 
+// analytics.js records the initial entrance. Only count subsequent route changes here.
+let reportedPath = location.pathname;
 function reportPageView() {
+  if (reportedPath === location.pathname) return;
+  reportedPath = location.pathname;
   reportSiteEvent("page_view");
 }
 
@@ -146,7 +150,7 @@ function home() {
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><div class="home-intro-actions"><p>Share one link. Friends leave notes. Open one gift a day.</p><a class="mobile-create-link button button-primary" href="#make-calendar">Create calendar</a><a class="home-play-entry" href="/play">${uiIcon('star')}<span>Voice gifts &amp; games</span><span aria-hidden="true">→</span></a></div></div>
+        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><div class="home-intro-actions"><p>Friends write notes. Open one a day.</p><a class="mobile-create-link button button-primary" href="#make-calendar">Create calendar</a><a class="home-play-entry" href="/play">${uiIcon('star')}<span>Voice gifts &amp; games</span><span aria-hidden="true">→</span></a><a class="direct-entry" href="/gift">Send one gift · from $2.99 →</a></div></div>
         <div class="wall-overview">
         <div class="wall-tools" aria-label="Choose a countdown">
           <div class="wall-switch"><button type="button" data-days="24" aria-pressed="true">24 days</button><button type="button" data-days="12" aria-pressed="false">12 days</button></div>
@@ -271,6 +275,11 @@ async function loadCalendar(id) {
     }
     const purchase = new URLSearchParams(location.search).get("purchase");
     if (purchase && !modal.open) showPurchaseStatus(purchase);
+    if (!purchase && calendar.owner && location.hash === '#countdown-upgrade') {
+      history.replaceState({}, '', location.pathname);
+      if (calendar.appearance.goldCalendar) return location.replace('/countdown?calendar='+calendar.id);
+      showBoutique();
+    }
     const target = Number(new URLSearchParams(location.search).get("door"));
     if (target && !purchase && !calendar.owner && !calendar.review && calendar.mode !== "story") {
       const door = calendar.doors.find(d => d.number === target);
@@ -336,6 +345,7 @@ function renderCalendar() {
           ${accepting?`<button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>`:''}
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
           ${owner && !calendar.review?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button></div>`:''}
+          ${owner && (!calendar.review || calendar.hasCountdown) ? `<a class="text-button" href="/countdown?calendar=${calendar.id}">${calendar.hasCountdown ? 'Manage my private countdown' : calendar.appearance.goldCalendar ? 'Write a private countdown for one person' : 'Make a private countdown · $7.99'} →</a>` : ''}
           ${owner?`<p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">${calendar.filledCount?`Read all ${pluralNotes(calendar.filledCount)} →`:'Read all notes →'}</button>`:''}
@@ -404,8 +414,8 @@ function showNoteForm(number, gift = null) {
       <details class="promise-details"><summary>Make a little promise <span>Optional · a shared adventure</span></summary><p>A small plan to do together. It stays secret until the door opens. Both confirm it later to collect a memory stamp.</p><input class="text-input" name="promise" maxlength="100" placeholder="Hot cocoa and a movie night!" /></details>
       <details class="promise-details"><summary>Add music for your friend <span>Optional · song, playlist or beat</span></summary><p>Paste a VoiceToSong gift link, a Spotify or Apple Music playlist, or a BeatMaker share link. Choose a link that lasts until the door opens.</p><a class="button button-light" href="https://voicetosong.org/music-gift/" target="_blank" rel="noopener noreferrer">Create a song on VoiceToSong ↗</a> <a class="button button-light music-maker-link" href="https://aibeatmaker.org/#studio" target="_blank" rel="noopener noreferrer">Create a beat on BeatMaker ↗</a><p>Copy the finished gift’s share link and paste it here. Never paste an order or checkout link.</p><label class="field-label" for="music-link">Music link</label><input class="text-input" type="url" id="music-link" name="playlistUrl" maxlength="4096" placeholder="https://aibeatmaker.org/?beat=…" /></details>
       <details class="promise-details"><summary>Add a kindness invitation <span>Optional · a little good together</span></summary><p>An invitation, never an obligation. It stays secret until the gift opens.</p><label class="field-label" for="kindness-id">Choose an invitation</label><select class="text-input" name="kindnessId" id="kindness-id"><option value="">No kindness invitation</option><option value="thank-you">Send a thoughtful thank-you</option><option value="help-neighbor">Make someone’s day easier</option><option value="feeding-america">Explore giving with Feeding America</option></select><p class="external-note">Charitable giving is optional and happens on the charity’s official site. We do not collect or verify donations.</p></details>
-      <details class="promise-details"><summary>Choose gift wrapping <span>Classic free · Premium styles are paid</span></summary><div class="wrapping-picker"><p>Loading extra wrapping…</p></div></details>
-      <p class="note-draft-status" role="status">Your text can be saved on this device while you finish.</p><button class="text-button" id="discard-note-draft" type="button">Clear this text draft</button>
+      <details class="promise-details" open><summary>Preview gift wrapping <span>Classic is free</span></summary><div class="wrapping-picker"><p>Loading extra wrapping…</p></div></details>
+      <p class="note-draft-status" role="status">Your text can be saved on this device while you finish.</p><button class="text-button" id="discard-note-draft" type="button">Clear this draft</button>
       <button class="button button-primary button-wide" type="submit">Leave it behind door ${number} <span>✦</span></button>
     </form>`);
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
@@ -476,6 +486,7 @@ function showNoteForm(number, gift = null) {
       const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
       reportSiteEvent("note_created", { door: number });
       localSet(draftKey(calendar.id),'');
+      clearCheckoutVoice(calendar.id);
       if (recording) {
         button.textContent = 'Wrapping your voice gift…';
         try { await uploadVoice(savedNote.id, recording); }

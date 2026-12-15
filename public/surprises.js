@@ -35,19 +35,29 @@ async function wavFromRecording(blob) {
 
 function mountVoiceRecorder(mount, initial = null) {
   let blob, stream, recorder, timer, started, url, active = true, processing = false;
+  const noteForm = mount.closest('#note-form');
   mount.setAttribute('data-clarity-mask', 'true');
   mount.innerHTML = `<div class="voice-editor"><p class="field-label">Say it in your own voice <span>Optional · up to 30 seconds</span></p><p>${mount.closest('#note-form') ? 'Only you and the maker can listen. Anonymous hides your written name, but friends may recognize your voice.' : 'Record a memory or a warm hello. It stays here until you share or send it.'}</p><button class="button button-light" id="record-voice" type="button">Record a voice gift</button><button class="button button-light" id="stop-voice" type="button" hidden>Stop recording</button><span id="voice-timer" role="status"></span><audio id="voice-preview" controls preload="none" hidden></audio><button class="text-button" id="remove-draft-voice" type="button" hidden>Remove recording</button><p class="voice-status" role="status"></p></div>`;
   const record = mount.querySelector('#record-voice'), stop = mount.querySelector('#stop-voice'), status = mount.querySelector('.voice-status'), preview = mount.querySelector('audio'), remove = mount.querySelector('#remove-draft-voice');
   const stopTracks = () => { stream?.getTracks().forEach(track => track.stop()); stream = null; clearInterval(timer); };
-  const clear = () => { blob = null; if (url) URL.revokeObjectURL(url); url = null; preview.pause(); preview.removeAttribute('src'); preview.hidden = remove.hidden = true; record.textContent = 'Record a voice gift'; };
+  const clear = () => {
+    if (noteForm) clearCheckoutVoice(calendar.id);
+    blob = null; if (url) URL.revokeObjectURL(url); url = null;
+    preview.pause(); preview.removeAttribute('src'); preview.hidden = remove.hidden = true; record.textContent = 'Record a voice gift';
+  };
   function ready(result) {
     blob = result; url = URL.createObjectURL(blob); preview.src = url;
     preview.hidden = remove.hidden = false;
-    status.textContent = 'Listen before sending. Your recording is ready.';
+    status.textContent = noteForm ? 'Listen before sending. If you open checkout, this tab keeps a temporary copy for up to 30 minutes. Audio uploads only when you send.' : 'Listen before sending. Your recording is ready.';
     record.textContent = 'Record again';
     mount.querySelector('#voice-timer').textContent = '';
   }
-  if (initial) ready(initial);
+  if (noteForm?.hfPendingVoice) {
+    ready(noteForm.hfPendingVoice);
+    noteForm.hfPendingVoice = null;
+    clearCheckoutVoice(calendar.id);
+    status.textContent = 'Your recording is back. The temporary checkout copy has been deleted. Listen before sending.';
+  } else if (initial) ready(initial);
   record.onclick = async () => {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.AudioContext || !window.OfflineAudioContext) { status.textContent = 'Voice recording is not supported here. You can still write a lovely text note.'; return; }
     record.disabled = true; status.textContent = 'Allow microphone access in your browser to start.';

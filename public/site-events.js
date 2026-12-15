@@ -121,7 +121,8 @@
   // The one report function for the whole site.
   function track(name, props) {
     if (typeof name !== "string" || !EVENT_NAME.test(name) || PAYMENT_EVENT_NAMES.has(name)) return false;
-    const path = (window.location && window.location.pathname) || "/";
+    const pathname = (window.location && window.location.pathname) || "/";
+    const path = /^\/(calendar|c)\//.test(pathname) ? '/calendar' : pathname;
     const clean = cleanProps(props);
     safe(() => {
       (window.__shipsiteEvents = window.__shipsiteEvents || []).push({ name, path, at: new Date().toISOString() });

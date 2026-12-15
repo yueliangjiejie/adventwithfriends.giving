@@ -13,6 +13,8 @@ async function bindBoutiqueCheckout() {
       button.disabled=false;
       button.textContent=status.environment==='test'?'Test checkout · $7.99':'Buy for $7.99';
       button.onclick=beginGoldCheckout;
+      button.dataset.offer='calendar_gold';
+      watchWrapOffers('calendar')(modalContent);
       if (status.environment === 'prod') {
         const preview = modalContent.querySelector('#try-velvet');
         button.classList.remove('button-light');
@@ -23,7 +25,7 @@ async function bindBoutiqueCheckout() {
         preview.before(button);
         modalContent.querySelector('.eyebrow').textContent = 'THE GIFT BOUTIQUE · ONE-TIME GIFT';
         modalContent.querySelector('h2').textContent = 'Dress your calendar in gold.';
-        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold adds emerald wrapping and five extra scenes to this calendar and its Story posters. Individual gift wraps are sold separately.';
+        modalContent.querySelector('.modal-subtitle').textContent = 'Velvet & Gold includes a private countdown you can fill yourself, emerald wrapping and five extra village scenes. Individual gift wraps are sold separately.';
         modalContent.querySelector('.boutique-disclosure').textContent = 'One-time $7.99 purchase through Waffo. The gold look appears after payment is confirmed.';
       }
     }
@@ -34,6 +36,7 @@ async function beginGoldCheckout() {
   const button=modalContent.querySelector('#buy-gold-calendar');
   if(!calendar?.owner||!button)return;
   button.disabled=true;button.textContent='Opening secure checkout…';
+  reportWrapEvent('cta_click','calendar_gold','calendar');
   await beginPaidCheckout('calendar_gold',calendar.id);
   if(button.isConnected){button.disabled=false;button.textContent='Try checkout again · $7.99';}
 }
@@ -46,10 +49,12 @@ async function showPurchaseStatus(orderId) {
     try{await navigator.clipboard.writeText(orderId);showToast('Order reference copied. Keep it for payment help.');}
     catch{showToast(orderId);}
   };
-  let attempts=0;
+  let attempts=0,timer;
   async function check() {
     if(!modal.open||!modalContent.querySelector(`[data-purchase="${orderId}"]`))return;
     const refresh=modalContent.querySelector('#purchase-refresh');
+    if(refresh.disabled)return;
+    clearTimeout(timer);
     refresh.disabled=true;refresh.textContent='Checking…';
     try {
       const result=await api(`shop/orders/${orderId}`,{headers:paymentHeaders()});
@@ -57,9 +62,15 @@ async function showPurchaseStatus(orderId) {
       const message=modalContent.querySelector('#purchase-message');
       if(result.status==='paid') {
         history.replaceState(history.state,'',location.pathname);
-        localSet(`hf-checkout-${result.sku}`,'');
+        localSet(result.sku==='calendar_gold'?'hf-checkout-calendar-'+result.calendarId:`hf-checkout-${result.sku}`,'');
         modal.close();
-        if(result.sku==='calendar_gold') { await loadCalendar(result.calendarId); showToast(result.environment==='test'?'Test purchase confirmed. Your test calendar is decorated.':'Your calendar is dressed in gold!'); }
+        if(result.sku==='calendar_gold') {
+          try {
+            if (sessionStorage.getItem('hf-letters-'+result.calendarId)) return location.replace('/countdown?calendar='+result.calendarId);
+          } catch { /* A maker can still open the countdown from the calendar. */ }
+          await loadCalendar(result.calendarId);
+          showToast(result.environment==='test'?'Test purchase confirmed. Your test calendar is decorated.':'Your calendar is dressed in gold!');
+        }
         else {
           if(result.calendarId) { await loadCalendar(result.calendarId); if(await restorePaidDraft(result.calendarId))return; }
           await showSnowflakeWallet();
@@ -67,22 +78,30 @@ async function showPurchaseStatus(orderId) {
         }
         return;
       }
-      message.textContent=result.status==='refunded'?'This purchase was refunded. Its paid decoration is no longer active.':result.status==='review'?'This order needs a payment review. Keep your order reference.':result.status==='unknown'?'Checkout creation could not be confirmed. Keep this order reference. You can start a new checkout below once you know the old one was not paid.':'Your payment has not been confirmed yet. You can close this window and return to check later.';
+      const messages={
+        refunded:'This purchase was refunded. Its paid decoration is no longer active.',
+        review:'This order needs a payment review. Contact support with the order reference below before paying again.',
+        unknown:'We could not confirm whether checkout opened. Check your payment status or contact support with the reference below. Please don’t pay again.',
+        creating:'We’re still preparing your checkout. Check again in a moment. If this takes longer, contact support with the reference below.',
+        expired:result.replaced?'A newer checkout has already been opened. Check your most recent order before paying again.':result.canRetry?'This link expired before a payment order was created. You can start a new checkout.':'This link has expired. Your payment status is still unconfirmed. Check again or contact support with the reference below before paying again.'
+      };
+      modalContent.querySelector('h2').textContent=result.status==='expired'?'Checkout link expired':result.status==='refunded'?'Purchase refunded':'Payment pending';
+      message.textContent=messages[result.status]||'Your payment has not been confirmed yet. You can close this window and return to check later.';
       const actions=modalContent.querySelector('#purchase-actions');
       actions.innerHTML='';
-      const nextSku=result.sku,nextCalendar=result.calendarId||'';
-      if(result.status==='checkout'){
-        const reopen=document.createElement('button');reopen.className='button button-primary button-wide';reopen.textContent='Reopen secure checkout';
-        reopen.onclick=()=>beginPaidCheckout(nextSku,nextCalendar);actions.append(reopen);
-      } else if(['creating','unknown','review'].includes(result.status)){
-        const retry=document.createElement('button');retry.className='button button-primary button-wide';retry.textContent='Start a new checkout';
-        retry.onclick=()=>{
-          if(!confirm('Only continue if the earlier checkout was not paid. A new order will be created; keep the order reference above for help.'))return;
-          localSet(`hf-checkout-${nextSku}`,'');localSet('hf-wallet-last-order','');modal.close();beginPaidCheckout(nextSku,nextCalendar);
+      if(result.status==='refunded'&&localGet('hf-wallet-last-order')===orderId)localSet(result.sku==='calendar_gold'?'hf-checkout-calendar-'+result.calendarId:`hf-checkout-${result.sku}`,'');
+      if(result.status==='checkout'||(result.status==='expired'&&result.canRetry)){
+        const reopen=document.createElement('button');reopen.className='button button-primary button-wide';
+        reopen.textContent=result.source==='gift'?'Return to your gift':result.status==='expired'?'Start a new checkout':'Reopen secure checkout';
+        reopen.onclick=async()=>{
+          if(result.source==='gift')return location.assign(`/gift?purchase=${orderId}`);
+          reopen.disabled=true;
+          await beginPaidCheckout(result.sku,result.calendarId||'');
+          reopen.disabled=false;
         };
-        actions.append(retry);
+        actions.append(reopen);
       }
-      if(['creating','checkout'].includes(result.status)&&++attempts<20)setTimeout(check,3000);
+      if(['creating','checkout'].includes(result.status)&&++attempts<20)timer=setTimeout(check,3000);
     } catch(error) {if(modal.open&&modalContent.querySelector(`[data-purchase="${orderId}"]`))modalContent.querySelector('#purchase-message').textContent=error.message;}
     finally {if(refresh.isConnected){refresh.disabled=false;refresh.textContent='Check payment status';}}
   }

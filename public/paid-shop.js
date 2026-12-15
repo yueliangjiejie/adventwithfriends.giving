@@ -42,6 +42,37 @@ function playPremiumReveal(door, finish) {
   return true;
 }
 function draftKey(id) { return `hf-paid-draft-${id}`; }
+const checkoutVoiceKey = 'hf-checkout-voice';
+const checkoutVoiceTTL = 30 * 60 * 1000;
+let checkoutVoiceTimer;
+function clearCheckoutVoice(id) {
+  try {
+    if (id && JSON.parse(sessionStorage.getItem(checkoutVoiceKey))?.id !== id) return;
+    sessionStorage.removeItem(checkoutVoiceKey);
+    clearTimeout(checkoutVoiceTimer);
+  } catch { /* Storage may be unavailable in this browser. */ }
+}
+function scheduleVoiceCleanup(savedAt) {
+  clearTimeout(checkoutVoiceTimer);
+  checkoutVoiceTimer = setTimeout(clearCheckoutVoice, savedAt + checkoutVoiceTTL - Date.now());
+}
+function checkoutVoice(id, savedAt) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(checkoutVoiceKey));
+    if (!saved) return;
+    if (!Number.isFinite(saved.savedAt) || Date.now() - saved.savedAt >= checkoutVoiceTTL) return clearCheckoutVoice();
+    if (!id) return scheduleVoiceCleanup(saved.savedAt);
+    if (saved.id !== id || saved.savedAt !== savedAt) return;
+    const bytes = Uint8Array.from(atob(saved.audio), c => c.charCodeAt(0));
+    return new Blob([bytes], {type:'audio/wav'});
+  } catch { clearCheckoutVoice(); }
+}
+checkoutVoice(); // Discard an expired backup on the first visit after checkout.
+window.addEventListener('pageshow', event => {
+  if (!event.persisted || typeof calendar === 'undefined' || !calendar || calendar.owner) return;
+  if (document.querySelector('#note-form')?.hfVoice?.blob) clearCheckoutVoice(calendar.id);
+  else if (new URLSearchParams(location.search).has('door')) restorePaidDraft(calendar.id);
+});
 function rememberNoteDraft(form, door, restore = true) {
   const id=calendar.id;
   const save=()=>{
@@ -49,19 +80,29 @@ function rememberNoteDraft(form, door, restore = true) {
     const fields=Object.fromEntries(new FormData(form));
     if(!String(fields.body||'').trim()&&!fields.promise&&!fields.playlistUrl)return;
     localSet(draftKey(id),JSON.stringify({door,fields,wrapping:form.hfWrapping?.selection(),savedAt:Date.now()}));
-    const status=form.querySelector('.note-draft-status');if(status)status.textContent='Your text draft is saved on this device. Voice recordings stay in this visit.';
+    const status=form.querySelector('.note-draft-status');if(status)status.textContent='Your text draft is saved on this device. Voice stays in this tab until you send.';
   };
   form.addEventListener('input',save);form.addEventListener('change',save);
   form.querySelector('#discard-note-draft').onclick=()=>{
+    clearCheckoutVoice(id);form.hfPendingVoice=null;
     localSet(draftKey(id),'');form.reset();form.querySelector('#anonymous').dispatchEvent(new Event('change'));form.querySelector('#note-body').value='';
     form.querySelector('#note-count').textContent='0';form.hfWrapping?.set({sku:'free'});
-    form.querySelector('#remove-draft-voice:not([hidden])')?.click();form.querySelector('.note-draft-status').textContent='Text draft cleared.';
+    form.querySelector('#remove-draft-voice:not([hidden])')?.click();form.querySelector('.note-draft-status').textContent='Draft cleared.';
   };
   if (!restore) return;
   try {
     const draft=JSON.parse(localGet(draftKey(id))||'null');
     if(!draft||draft.door!==door)return;
     if(Date.now()-draft.savedAt>86400000){localSet(draftKey(id),'');return;}
+    form.hfPendingVoice=checkoutVoice(id,draft.savedAt);
+    if(form.hfPendingVoice) {
+      form.querySelector('#voice-details').open=true;
+      form.addEventListener('submit',event=>{
+        if(!form.hfPendingVoice)return;
+        event.preventDefault();event.stopImmediatePropagation();
+        showToast('Wait for your recording to load before sending.');
+      },true);
+    }
     for(const name of ['body','authorName','promise','playlistUrl','kindnessId'])if(form.elements[name]&&draft.fields[name]!==undefined)form.elements[name].value=draft.fields[name];
     form.querySelector('#anonymous').checked=Boolean(draft.fields.anonymous);form.querySelector('#anonymous').dispatchEvent(new Event('change'));
     form.querySelector('#note-count').textContent=[...form.querySelector('#note-body').value].length;
@@ -70,14 +111,34 @@ function rememberNoteDraft(form, door, restore = true) {
     form.querySelector('.note-draft-status').textContent='Your saved text draft is back. You can finish it whenever you like.';
   }catch{/* A malformed local draft does not block a new gift. */}
 }
-function savePaidDraft(door) {
-  const form = document.querySelector('#note-form');
-  if (!form || !calendar) return true;
-  if (form.hfVoice?.blob || form.hfVoice?.busy) { showToast('Buy your wrapping first, then record your voice gift. Remove this draft recording before checkout.'); return false; }
-  const fields = Object.fromEntries(new FormData(form));
-  const selection = form.hfWrapping?.selection();
-  localSet(draftKey(calendar.id), JSON.stringify({ door, fields, wrapping: selection, savedAt: Date.now() }));
-  return true;
+async function savePaidDraft(form, door) {
+  if (form.hfVoice?.busy || form.hfPendingVoice) {
+    showToast('Stop recording and wait for the preview first.');
+    return false;
+  }
+  const id = calendar.id, blob = form.hfVoice?.blob;
+  try {
+    // The recorder caps PCM at 30 seconds (960,044 bytes). Keep audio out of persistent text drafts.
+    const audio = blob && await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    if (!modal.open || !form.isConnected || form.hfVoice?.blob !== blob || form.hfVoice?.busy) return false;
+    const savedAt = Date.now(), fields = Object.fromEntries(new FormData(form));
+    const text = JSON.stringify({ door, fields, wrapping:form.hfWrapping.selection(), savedAt });
+    localSet(draftKey(id), text);
+    if (localStorage.getItem(draftKey(id)) !== text) throw new Error('Draft storage unavailable');
+    if (audio) {
+      sessionStorage.setItem(checkoutVoiceKey, JSON.stringify({ id, savedAt, audio }));
+      scheduleVoiceCleanup(savedAt);
+    }
+    return true;
+  } catch {
+    showToast('This tab could not save your draft for checkout. Your gift is still here. You can send it with free wrapping.');
+    return false;
+  }
 }
 async function restorePaidDraft(id) {
   let draft;
@@ -86,41 +147,148 @@ async function restorePaidDraft(id) {
   if (!calendar || calendar.id !== id || calendar.owner || calendar.review) return false;
   const chosen = calendar.doors.find(door => door.number === draft.door && !door.filled) || nextEmptyDoor();
   if (!chosen || calendar.doors.filter(door => door.mine).length >= 3) { showToast('Your wrapping is safe in your wallet. This calendar cannot accept another note from you.'); return false; }
+  if (chosen.number !== draft.door) localSet(draftKey(id), JSON.stringify({ ...draft, door: chosen.number }));
   showNoteForm(chosen.number);
   const form = modalContent.querySelector('#note-form');
-  for (const name of ['body', 'authorName', 'promise', 'playlistUrl', 'kindnessId']) { const field = form.elements[name]; if (field && draft.fields[name] !== undefined) field.value = draft.fields[name]; }
-  const sticker = [...form.querySelectorAll('[name="sticker"]')].find(input => input.value === draft.fields.sticker); if (sticker) sticker.checked = true;
-  form.querySelector('#anonymous').checked = Boolean(draft.fields.anonymous); form.querySelector('#anonymous').dispatchEvent(new Event('change'));
-  form.querySelector('#note-body').dispatchEvent(new Event('input'));
   await form.hfWrapping.ready;
-  form.hfWrapping.set(draft.wrapping);
-  showToast(chosen.number === draft.door ? 'Your text draft is back. Choose how to use your wrapping, then send.' : 'That door filled while you were away. Your draft is ready behind another empty door.');
+  showToast(chosen.number === draft.door ? 'Your draft is back. Check your wrapping, then send.' : 'That door filled while you were away. Your draft is ready behind another empty door.');
   return true;
+}
+function reportWrapEvent(name, offer_id, moment='note_wrap') {
+  reportSiteEvent(name, { moment, offer_id, variant:'inline_preview' });
+}
+function watchWrapOffers(moment) {
+  if (!window.IntersectionObserver) return () => {};
+  const seen = new Set();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const offer = entry.target.dataset.offer;
+      if (entry.intersectionRatio < .25 || !entry.target.isConnected || seen.has(offer)) continue;
+      seen.add(offer);
+      reportWrapEvent('paywall_shown', offer, moment);
+    }
+  }, { threshold: .25 });
+  modal.addEventListener('close', () => observer.disconnect(), {once:true});
+  return container => {
+    observer.disconnect();
+    container.querySelectorAll('[data-offer]').forEach(item => observer.observe(item));
+  };
 }
 function mountWrappingPicker(form, door) {
   const mount = form.querySelector('.wrapping-picker');
-  let catalog, wallet, selection = { sku: 'free' }, status;
-  const apiObject = { selection: () => selection, set(value) { if (catalog && value && (value.sku === 'free' || premiumStyles[value.sku])) { selection = { sku:value.sku, payment:['credit','snowflakes'].includes(value.payment)?value.payment:'credit', scene:Object.hasOwn(premiumScenes,value.scene)?value.scene:'snow_globe' }; paint(); } } };
-  async function paint() {
-    const picked = catalog.noteStyles.find(item => item.id === selection.sku);
-    mount.innerHTML = `<label class="field-label" for="note-wrapping">Gift wrapping <span>Classic free · Premium paid</span></label><select class="text-input" id="note-wrapping"><option value="free">Classic Christmas · Free</option><optgroup label="Optional paid wrapping">${catalog.noteStyles.map(item => `<option value="${item.id}">${item.name} · ${money(item.amountCents)}${item.snowflakeCost ? ` or ${item.snowflakeCost} snowflakes` : ''}</option>`).join('')}</optgroup></select>${picked ? `<div class="wrapping-detail"><img class="wrapping-thumbnail" src="${picked.id === 'wrap_deluxe' ? '/art/gifts/plum.webp' : premiumArt({sku:picked.id})}" alt="${escapeHTML(picked.name)}" width="100" height="100"><p>For this note only. Wrapping never opens a future note early.</p>${picked.id === 'wrap_deluxe' ? `<label class="field-label" for="deluxe-scene">Choose your little world</label><select class="text-input" id="deluxe-scene">${Object.entries(premiumScenes).map(([id, scene]) => `<option value="${id}">${scene.name}</option>`).join('')}</select>` : ''}<label class="field-label" for="wrapping-payment">Use your wallet</label><select class="text-input" id="wrapping-payment"><option value="credit">One ${escapeHTML(picked.name)} wrap · ${wallet.wraps[picked.id] || 0} available</option>${picked.snowflakeCost ? `<option value="snowflakes">${picked.snowflakeCost} snowflakes · balance ${wallet.snowflakes}</option>` : ''}</select><p class="wrapping-status" role="status"></p><div class="wrapping-buy-tools"><button class="button button-primary" type="button" id="buy-note-wrap" ${status.availableSkus.includes(picked.id) ? '' : 'disabled'}>${status.environment === 'test' ? 'Test checkout' : 'Buy 1 wrap'} · ${money(picked.amountCents)}</button>${picked.snowflakeCost ? '<button class="button button-light" type="button" id="buy-note-snowflakes">Get snowflakes</button>' : ''}</div>${!status.availableSkus.includes(picked.id) ? '<p class="external-note">Purchases are not open for this item. Classic Christmas wrapping is free.</p>' : ''}<div class="wrapping-inline-preview"></div></div>` : '<p class="external-note">Classic Christmas wrapping is free. Optional paid styles are listed above with their prices. Choosing a style does not spend credits.</p>'}`;
-    mount.querySelector('#note-wrapping').value = selection.sku;
-    mount.querySelector('#note-wrapping').onchange = event => { const item = catalog.noteStyles.find(item => item.id === event.target.value); selection = { sku: event.target.value, payment: item?.snowflakeCost && wallet.snowflakes >= item.snowflakeCost ? 'snowflakes' : 'credit', ...(item?.id === 'wrap_deluxe' ? { scene: 'snow_globe' } : {}) }; paint(); };
-    if (!picked) return;
-    if (picked.id === 'wrap_deluxe') { selection.scene ||= 'snow_globe'; mount.querySelector('#deluxe-scene').value = selection.scene; mount.querySelector('#deluxe-scene').onchange = event => { selection.scene = event.target.value; paint(); }; }
-    selection.payment ||= 'credit'; mount.querySelector('#wrapping-payment').value = selection.payment;
-    const describe = () => {
-      const enough = selection.payment === 'snowflakes' ? wallet.snowflakes >= picked.snowflakeCost : wallet.wraps[picked.id] > 0;
-      mount.querySelector('.wrapping-status').textContent = enough ? `Ready. ${selection.payment === 'snowflakes' ? `${picked.snowflakeCost} snowflakes` : 'One wrap credit'} will be used only when your note is successfully sent.` : 'Buy wrapping or snowflakes first, or choose free classic wrapping. Nothing is deducted by choosing a style.';
-    };
-    mount.querySelector('#wrapping-payment').onchange = event => { selection.payment = event.target.value; describe(); }; describe();
-    mount.querySelector('#buy-note-wrap').onclick = () => { if (savePaidDraft(door)) beginPaidCheckout(picked.id, calendar.id); };
-    mount.querySelector('#buy-note-snowflakes')?.addEventListener('click', () => { if (savePaidDraft(door)) showSnowflakeWallet(); });
-    mount.querySelector('.wrapping-inline-preview').innerHTML = '<p class="external-note">The maker sees the full reveal when this gift opens. Your message stays sealed until its date.</p>';
+  const observe = watchWrapOffers('note_wrap');
+  let catalog, wallet, status, selection = { sku: 'free' };
+  const picker = {
+    selection: () => selection,
+    set(value) {
+      if (!catalog || !value || (value.sku !== 'free' && !Object.hasOwn(premiumStyles, value.sku))) return;
+      const item = catalog.noteStyles.find(item => item.id === value.sku);
+      selection = { sku: value.sku };
+      if (item) {
+        const canUseSnow = item.snowflakeCost && wallet.snowflakes >= item.snowflakeCost;
+        selection.payment = canUseSnow && (value.payment === 'snowflakes' || !wallet.wraps[item.id]) ? 'snowflakes' : 'credit';
+        if (item.id === 'wrap_deluxe') selection.scene = Object.hasOwn(premiumScenes, value.scene) ? value.scene : 'snow_globe';
+      }
+      paint(item);
+    }
+  };
+  function preview() {
+    const panel = mount.querySelector('.wrapping-inline-preview');
+    panel.innerHTML = premiumStage(selection) + '<span class="wrap-example">Sample note · You made my year a little brighter.</span>';
+    panel.querySelector('img').classList.add('wrapping-thumbnail');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) panel.querySelector('.premium-stage').classList.add('is-opening');
   }
-  apiObject.ready = Promise.all([getPaidCatalog(), api('shop/wallet', { headers: paymentHeaders() }), api('shop/status')]).then(result => { [catalog, wallet, status] = result; paint(); }).catch(() => { mount.innerHTML = '<p class="external-note">Extra wrapping could not load. Your free classic gift is ready to send.</p>'; });
-  form.hfWrapping = apiObject;
-  return apiObject;
+  async function buy(item, packs) {
+    if (form.inert) return;
+    form.inert = true;
+    reportWrapEvent('cta_click', packs ? 'snowflake_packs' : item.id);
+    try {
+      if (!await savePaidDraft(form, door)) return;
+      const id = calendar.id;
+      const leaving = packs ? await showSnowflakeWallet() : await beginPaidCheckout(item.id, id);
+      if (!leaving && form.isConnected) clearCheckoutVoice(id);
+    } finally { form.inert = false; }
+  }
+  function paint(item) {
+    const select = mount.querySelector('#note-wrapping'), detail = mount.querySelector('.wrapping-detail');
+    select.value = selection.sku;
+    if (!item) {
+      detail.innerHTML = `<div class="wrap-samples">${catalog.noteStyles.map(style => `
+        <button type="button" data-offer="${style.id}" aria-label="Try ${escapeHTML(style.name)} · ${money(style.amountCents)}">
+          <img src="${premiumArt({sku:style.id,scene:'snow_globe'})}" alt="" loading="lazy" width="58" height="58">
+          <span>${style.id === 'wrap_deluxe' ? 'Deluxe' : escapeHTML(style.name)}</span>
+          <strong>${money(style.amountCents)}</strong>
+        </button>`).join('')}</div><p>Tap to try a paid style. Previewing is free.</p>`;
+      detail.querySelectorAll('[data-offer]').forEach(button => button.onclick = () => {
+        select.value = button.dataset.offer;
+        select.dispatchEvent(new Event('change', { bubbles:true }));
+        mount.querySelector('#preview-note-wrap').focus({ preventScroll:true });
+      });
+      observe(detail);
+      return;
+    }
+    const available = status.availableSkus.includes(item.id);
+    detail.innerHTML = `
+      ${item.id === 'wrap_deluxe' ? `<label class="field-label" for="deluxe-scene">Choose a scene</label>
+        <select class="text-input" id="deluxe-scene">${Object.entries(premiumScenes).map(([id, scene]) => `<option value="${id}">${scene.name}</option>`).join('')}</select>` : ''}
+      <div class="wrapping-inline-preview"></div>
+      <div class="wrap-preview-actions">
+        <button class="text-button" type="button" id="preview-note-wrap">Replay opening</button>
+        <button class="text-button" type="button" id="use-free-wrap">Use free wrapping</button>
+      </div>
+      <label class="field-label" for="wrapping-payment">Use your wallet</label>
+      <select class="text-input" id="wrapping-payment">
+        <option value="credit">1 wrap · ${wallet.wraps[item.id] || 0} available</option>
+        ${item.snowflakeCost ? `<option value="snowflakes">${item.snowflakeCost} snowflakes · ${wallet.snowflakes} left</option>` : ''}
+      </select>
+      <p class="wrapping-status" role="status"></p>
+      <div class="wrapping-buy-tools">
+        <button class="button button-primary" type="button" id="buy-note-wrap" data-offer="${item.id}" ${available ? '' : 'disabled'}>${status.environment === 'test' ? 'Test checkout' : 'Buy 1 wrap'} · ${money(item.amountCents)}</button>
+        ${item.snowflakeCost ? '<button class="button button-light" type="button" id="buy-note-snowflakes" data-offer="snowflake_packs">Get snowflakes</button>' : ''}
+      </div>
+      <p>${available ? 'One-time purchase for one note. Your message stays sealed until its date.' : 'Checkout is currently unavailable for this style. Classic wrapping is free.'}</p>`;
+    const scene = detail.querySelector('#deluxe-scene');
+    if (scene) {
+      scene.value = selection.scene;
+      scene.onchange = () => { selection.scene = scene.value; preview(); };
+    }
+    preview();
+    detail.querySelector('#preview-note-wrap').onclick = preview;
+    detail.querySelector('#use-free-wrap').onclick = () => {
+      select.value = 'free';
+      select.dispatchEvent(new Event('change', {bubbles:true}));
+      select.focus();
+    };
+    const method = detail.querySelector('#wrapping-payment');
+    method.value = selection.payment;
+    const describe = () => {
+      const snow = method.value === 'snowflakes';
+      selection.payment = method.value;
+      const enough = snow ? wallet.snowflakes >= item.snowflakeCost : wallet.wraps[item.id] > 0;
+      detail.querySelector('.wrapping-status').textContent = enough
+        ? `Sending this note will use ${snow ? item.snowflakeCost + ' snowflakes' : 'one wrap credit'}.`
+        : 'Choose free wrapping or get this style before sending.';
+      detail.querySelector('#buy-note-wrap').hidden = enough;
+    };
+    method.onchange = describe;
+    describe();
+    detail.querySelector('#buy-note-wrap').onclick = () => buy(item, false);
+    detail.querySelector('#buy-note-snowflakes')?.addEventListener('click', () => buy(item, true));
+    observe(detail);
+  }
+  picker.ready = Promise.all([getPaidCatalog(), api('shop/wallet', { headers:paymentHeaders() }), api('shop/status')]).then(result => {
+    [catalog, wallet, status] = result;
+    mount.innerHTML = `<label class="field-label" for="note-wrapping">Wrapping for this note</label>
+      <select class="text-input" id="note-wrapping"><option value="free">Classic Christmas · Free</option>
+      ${catalog.noteStyles.map(item => `<option value="${item.id}">${escapeHTML(item.name)} · ${money(item.amountCents)}${item.snowflakeCost ? ' or ' + item.snowflakeCost + ' snowflakes' : ''}</option>`).join('')}</select>
+      <div class="wrapping-detail"></div>`;
+    mount.querySelector('#note-wrapping').onchange = event => picker.set({ sku:event.target.value });
+    paint();
+  }).catch(() => {
+    mount.innerHTML = '<p class="external-note">Extra wrapping could not load. Your free classic gift is ready to send.</p>';
+  });
+  form.hfWrapping = picker;
+  return picker;
 }
 async function beginPaidCheckout(sku, calendarId = calendar?.id || '') {
   try {
@@ -128,14 +296,22 @@ async function beginPaidCheckout(sku, calendarId = calendar?.id || '') {
     if (localStorage.getItem('hf-writer') !== token) return showToast('Enable browser storage before checkout so your purchase can return to this wallet.');
     const status = await api('shop/status');
     if (!status.availableSkus.includes(sku)) return showToast('Purchases are not open for this item yet.');
-    const pendingKey = `hf-checkout-${sku}`, clientKey = localGet(pendingKey) || crypto.randomUUID(); localSet(pendingKey, clientKey);
+    const pendingKey = sku === 'calendar_gold' ? 'hf-checkout-calendar-'+calendarId : `hf-checkout-${sku}`;
+    const clientKey = localGet(pendingKey) || crypto.randomUUID();
+    localSet(pendingKey, clientKey);
     const response = await fetch('/api/shop/checkout', { method: 'POST', headers: { 'content-type': 'application/json', ...paymentHeaders() }, body: JSON.stringify({ sku, calendarId, clientKey }) });
     const data = await response.json();
     if (data.orderId) { localSet(`hf-purchase-${calendarId || 'wallet'}`, data.orderId); localSet('hf-wallet-last-order', data.orderId); }
     if (!response.ok) { if (data.orderId) return showPurchaseStatus(data.orderId); throw new Error(data.error || 'Checkout is not available.'); }
     const destination = new URL(data.checkoutUrl);
     if (destination.protocol !== 'https:' || !(destination.hostname === 'pancake.waffo.ai' || destination.hostname.endsWith('.waffo.ai'))) throw new Error('The checkout address could not be verified.');
+    // Back from checkout reuses the calendar's existing door deep link.
+    if (calendarId && calendar?.id === calendarId && !calendar.owner) {
+      const draft = JSON.parse(localGet(draftKey(calendarId)) || 'null');
+      if (draft?.door) history.replaceState(history.state, '', location.pathname + '?door=' + draft.door);
+    }
     location.assign(destination.href);
+    return true;
   } catch (error) { showToast(error.message || 'Checkout could not open. Your wallet is unchanged.'); }
 }
 async function showSnowflakeWallet() {
@@ -147,7 +323,14 @@ async function showSnowflakeWallet() {
       const back=document.createElement('button');back.className='button button-light button-wide';back.textContent='Back to my saved note draft';back.id='return-to-note-draft';
       back.onclick=()=>restorePaidDraft(calendar.id);modalContent.append(back);
     }
-    modalContent.querySelectorAll('[data-buy-pack]').forEach(button => button.onclick = () => beginPaidCheckout(button.dataset.buyPack));
+    modalContent.querySelectorAll('[data-buy-pack]').forEach(button => {
+      button.dataset.offer = button.dataset.buyPack;
+      button.onclick = () => {
+        reportWrapEvent('cta_click', button.dataset.buyPack, 'wallet');
+        beginPaidCheckout(button.dataset.buyPack);
+      };
+    });
+    watchWrapOffers('wallet')(modalContent);
     modalContent.querySelectorAll('[data-wallet-order]').forEach(button => button.onclick = () => showPurchaseStatus(button.dataset.walletOrder));
     modalContent.querySelector('#copy-wallet-key').onclick = async () => { try { await navigator.clipboard.writeText(writerToken()); showToast('Private wallet key copied. Keep it somewhere safe.'); } catch { modalContent.querySelector('#wallet-key').select(); showToast('Select and copy your private key.'); } };
     modalContent.querySelector('#restore-wallet').onsubmit = async event => {

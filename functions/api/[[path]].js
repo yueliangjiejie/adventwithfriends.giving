@@ -7,6 +7,8 @@ import { activeWrapJoin, noteWrapping, wrapStatements, shopEnvironment } from '.
 const themes = new Set(["gingerbread", "snowy", "candy"]);
 const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
 const enc = new TextEncoder();
+const countdownKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const countdownBytes = 65536; // 24 × 200 characters, including JSON-escaped emoji.
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -71,6 +73,64 @@ function ownerCredential(request) {
   return request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
 }
 
+async function readCountdown(request, db, environment) {
+  const key = request.headers.get('x-countdown-key');
+  const missing = () => fail('This countdown is unavailable or has been withdrawn.', 404);
+  if (!countdownKey.test(key)) return missing();
+  const row = await db.prepare(`SELECT c.owner_name,c.timezone,c.calendar_year,c.length,p.content,e.active
+    FROM personal_countdowns p JOIN calendars c ON c.id=p.calendar_id
+    LEFT JOIN calendar_entitlements e ON e.calendar_id=c.id AND e.environment=p.environment AND e.sku='calendar_gold'
+    WHERE p.key_hash=? AND p.environment=? AND p.content IS NOT NULL AND c.deleting=0`)
+    .bind(await hash(key), environment).first();
+  if (!row) return missing();
+  const { to, notes } = JSON.parse(row.content);
+  const now = currentDate(row.timezone);
+  return json({ from: row.owner_name, to, year: row.calendar_year, timezone: row.timezone, gold: row.active === 1,
+    notes: notes.map((note, index) => isUnlocked(row, index + 1, now) ? note : null) });
+}
+
+async function writeCountdown(request, db, environment, calendar) {
+  if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail('Owner access required.', 403);
+  if (request.method === 'DELETE') {
+    await db.prepare('UPDATE personal_countdowns SET content=NULL WHERE calendar_id=? AND environment=? AND content IS NOT NULL')
+      .bind(calendar.id, environment).run();
+    return json({ deleted: true });
+  }
+  // Check streamed bodies too, since Content-Length may be absent.
+  const bytes = new Uint8Array(countdownBytes);
+  let size = 0;
+  for await (const chunk of request.body || []) {
+    if (size + chunk.byteLength > countdownBytes) return fail('This request is too large.', 413);
+    bytes.set(chunk, size);
+    size += chunk.byteLength;
+  }
+  if (calendar.mode !== 'friends' || seasonEnded(calendar)) return fail('Choose an active friends calendar.', 409);
+  let data;
+  try { data = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size))); }
+  catch { return fail('Please check your countdown.'); }
+  if (typeof data?.key !== 'string' || !countdownKey.test(data.key)) return fail('Please start a new countdown.');
+  const to = typeof data.to === 'string' ? data.to.trim() : '';
+  if (!to || [...to].length > 40) return fail('Add a recipient name up to 40 characters.');
+  if (!Array.isArray(data.notes) || data.notes.length !== calendarLength(calendar)) return fail('Write one note for every door.');
+  const notes = data.notes.map(note => typeof note === 'string' ? note.trim() : '');
+  if (notes.some(note => !note || [...note].length > 200)) return fail('Each note must be 1–200 characters.');
+
+  const keyHash = await hash(data.key), content = JSON.stringify({ to, notes });
+  // Recheck the paid entitlement and calendar atomically with the insert.
+  const eligible = `FROM calendars c JOIN calendar_entitlements e ON e.calendar_id=c.id
+    WHERE c.id=? AND c.deleting=0 AND c.mode='friends' AND e.environment=? AND e.sku='calendar_gold' AND e.active=1`;
+  const saved = await db.prepare(`INSERT INTO personal_countdowns(key_hash,calendar_id,environment,content)
+    SELECT ?,c.id,e.environment,? ${eligible} ON CONFLICT DO NOTHING`).bind(keyHash, content, calendar.id, environment).run();
+  if (!saved.meta.changes) {
+    const retry = await db.prepare(`SELECT EXISTS(SELECT 1 FROM personal_countdowns
+      WHERE key_hash=? AND calendar_id=c.id AND environment=e.environment AND content=?) AS same ${eligible}`)
+      .bind(keyHash, content, calendar.id, environment).first();
+    if (!retry) return fail('This calendar does not have Velvet & Gold.', 403);
+    if (!retry.same) return fail('This calendar or gift link has already been used.', 409);
+  }
+  return json({ saved: true });
+}
+
 function publicCalendar(calendar, notes, owner, writerHash = "") {
   const counts = notes.results;
   const now = currentDate(calendar.timezone);
@@ -126,10 +186,15 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
   const db = env.DB;
+  const readingCountdown = path.length === 1 && path[0] === 'countdown' && request.method === 'GET';
+  const editingCountdown = path.length === 3 && path[0] === 'calendars' && path[2] === 'countdown' && ['POST','DELETE'].includes(request.method);
+  if ((readingCountdown || editingCountdown) && !['test','prod','live'].includes(env.WAFFO_ENVIRONMENT)) return fail('Countdowns are temporarily unavailable.', 503);
+  if (readingCountdown) return readCountdown(request, db, shopEnvironment(env));
   if (request.method !== "GET") {
     if (request.headers.get("origin") && request.headers.get("origin") !== url.origin) return fail("Please submit from this calendar website.", 403);
     const audioUpload = path[0] === 'notes' && path[2] === 'voice' && request.method === 'PUT';
-    if (Number(request.headers.get("content-length")) > (audioUpload ? 960044 : 8192)) return fail("This request is too large.", 413);
+    const maxBytes = audioUpload ? 960044 : editingCountdown && request.method === 'POST' ? countdownBytes : 8192;
+    if (Number(request.headers.get("content-length")) > maxBytes) return fail("This request is too large.", 413);
     const group = path[2] === "owner-session" ? "recovery" : path.length === 1 ? "create" : "write";
     const window = Math.floor(Date.now() / 60000);
     const key = await hash(`${request.headers.get("cf-connecting-ip") || "local"}:${group}`);
@@ -174,6 +239,7 @@ async function handle(request, env) {
     const calendar = await getCalendar(db, id);
     if (!calendar) return fail("This calendar could not be found. It may have been deleted.", 404);
     if (calendar.deleting && request.method !== 'DELETE') return fail('This calendar is being deleted. Please try again shortly.', 409);
+    if (editingCountdown) return writeCountdown(request, db, shopEnvironment(env), calendar);
 
     if (path.length === 2 && request.method === "GET") {
       const supplied = ownerCredential(request);
@@ -184,6 +250,7 @@ async function handle(request, env) {
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
       const appearance = await db.prepare("SELECT village_scene FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
       return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance), scene:appearance?.village_scene || 'classic'}, opened: opened.results.map(row => row.door),
+        ...(owner && { hasCountdown: Boolean(await db.prepare('SELECT 1 FROM personal_countdowns WHERE calendar_id=? AND environment=? AND content IS NOT NULL').bind(id, shopEnvironment(env)).first()) }),
         collection: await collection(db, id, owner ? 'owner' : writerHash),
         fortunes: owner ? (await db.prepare("SELECT door, fortune_index AS fortuneIndex FROM fortune_draws WHERE calendar_id = ?").bind(id).all()).results : [] });
     }
@@ -413,7 +480,7 @@ export async function onRequest(context) {
   try {
     return await handle(context.request, context.env);
   } catch (error) {
-    console.error("API request failed", error);
+    if (!/\/countdown\/*$/.test(new URL(context.request.url).pathname)) console.error("API request failed", error);
     return fail("Something went wrong. Please try again.", 500);
   }
 }

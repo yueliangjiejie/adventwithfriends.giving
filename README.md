@@ -2,6 +2,12 @@
 
 A mobile-first Advent calendar built with static HTML/CSS/JavaScript and Cloudflare Pages Functions + D1.
 
+## Try it with friends
+
+Follow the [Advent With Friends walkthrough](https://adventwithfriends.giving/how-it-works) to start a free calendar without an account. For a 12-day countdown, invite four friends to write three notes each. Give each person a different set of dates between December 13 and 24. If you start late, choose a future date to keep a note a surprise. The calendar uses the maker's time zone.
+
+For one recipient, [preview a Christmas gift](https://adventwithfriends.giving/gift) for free. Creating the link uses one paid wrap. Anyone with the link can open the gift immediately, so share it privately.
+
 See [开发计划.md](./开发计划.md) for the current build status and the staged town, unwrapping, reactions, daily prompts, and keepsake poster roadmap.
 
 ## Local setup
