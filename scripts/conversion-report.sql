@@ -1,5 +1,3 @@
--- Counts for the past seven days. A page view or a click is not a unique visitor.
--- Do not emit link keys, order references, calendar IDs or user-entered content.
 SELECT CASE WHEN path LIKE '/calendar/%' THEN '/calendar' ELSE path END AS page,
        name AS event,
        CASE WHEN json_valid(props) THEN CASE coalesce(json_extract(props,'$.offer_id'),json_extract(props,'$.plan_id'),json_extract(props,'$.plan'))
