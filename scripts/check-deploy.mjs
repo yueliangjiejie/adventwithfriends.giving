@@ -12,11 +12,10 @@ if(config.includes('00000000-0000-0000-0000-000000000000')) {
 const read = env => unstable_readConfig({config:'wrangler.toml', env});
 const live = read('production');
 const preview = read('preview');
-const db = c => c.d1_databases.find(b => b.binding === 'DB')?.database_id;
-const voice = c => c.r2_buckets.find(b => b.binding === 'VOICE')?.bucket_name;
-if (!db(live) || !db(preview) || db(live) === db(preview) ||
-    !voice(live) || !voice(preview) || voice(live) === voice(preview) ||
+if (!live.d1_databases.some(b => b.binding === 'DB' && b.database_id) ||
+    !live.r2_buckets.some(b => b.binding === 'VOICE' && b.bucket_name) ||
+    preview.d1_databases.length || preview.r2_buckets.length ||
     preview.vars.WAFFO_SALES_ENABLED !== 'false' || preview.vars.WAFFO_ENVIRONMENT !== 'test') {
- console.error('Preview must have its own DB and VOICE bindings, with sales disabled in test mode.');
+ console.error('Bind DB and VOICE only in production. Keep preview sales disabled in test mode.');
  process.exit(1);
 }

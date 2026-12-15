@@ -34,9 +34,9 @@ WHERE checkout_source = 'gift' AND environment = 'prod'
 GROUP BY sku, status;
 ```
 
-2026-12-15 已解决 Shipsite 的 site_pages_storage_shared。正式站保留原 DB 和 VOICE，新的 Pages 预览通过 wrangler.toml 的 env.preview 使用独立的 holiday-friends-advent-preview 和 advent-friends-voice-preview，预览关闭收款。使用新预览验收，历史预览版本仍可能引用正式资源，不能用它们造测试数据。后续预览迁移只针对预览库，禁止把正式数据复制到预览环境。
+2026-12-15 已解决 Shipsite 的 site_pages_storage_shared。只保留正式站原有 DB 和 VOICE。wrangler.toml 的 env.preview 不绑定任何云端 D1 或 R2，关闭收款。新预览可看页面，写入、语音和支付测试在本地隔离环境执行。历史预览仍可能引用正式资源，不能用它们造测试数据。
 
-发布前运行 npm run test:release 和 node scripts/check-deploy.mjs。发布后核对 Pages 两个环境的实际绑定，确认预览写入的测试事件 ID 在正式库中为 0。再检查 Shipsite 订单读取中的 siteSync.ok 和分析页 Site events 的 connected / verified。providerRead 单独表示支付平台读取状态，出现 waffo_site_not_found 时不能据此推断零销量，也不要用工作区默认配置覆盖已核对的正式店铺。
+发布前运行 npm run test:release 和 node scripts/check-deploy.mjs。发布后核对 Pages 两个环境的实际绑定，确认预览没有 DB 和 VOICE。再检查 Shipsite 订单读取中的 siteSync.ok 和分析页 Site events 的 connected / verified。providerRead 单独表示支付平台读取状态，出现 waffo_site_not_found 时不能据此推断零销量，也不要用工作区默认配置覆盖已核对的正式店铺。
 
 ## 12 月 15 日补充 · 个人倒数礼物和付款核查
 
