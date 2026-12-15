@@ -1,0 +1,80 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+:root { --serif:'Playfair Display',Georgia,serif; --gold:#ffdf99; --paper:#fff9eb; --green:#103c30 }
+body { margin:0; min-height:100vh; color:var(--paper); font:16px/1.45 'DM Sans',sans-serif; background:#082e27 linear-gradient(#04261dd9,#04291ed9) fixed; }
+body::before { content:''; position:fixed; inset:0; z-index:-1; background:center / cover url(/art/emerald-christmas-background.webp); opacity:.28 }
+header,footer,main { width:min(1050px,92%); margin:auto }
+header,footer,.brand { display:flex; align-items:center; gap:12px }
+header { justify-content:space-between; padding:20px 0; border-bottom:1px solid #e1c17855; font-size:14px }
+.brand { font:700 23px var(--serif); text-decoration:none }
+a { color:inherit; text-underline-offset:4px }
+footer { font-size:13px; padding:26px 0; gap:18px; flex-wrap:wrap; justify-content:center; color:#f2e8cd }
+#editor { display:grid; grid-template-columns:1fr 1.1fr; align-items:center; gap:44px; padding-top:32px }
+.showcase,.center,#notice,#sent { text-align:center; min-width:0; overflow-wrap:anywhere }
+.kicker { color:var(--gold); font-size:12px; font-weight:700; letter-spacing:.22em; margin:0 0 12px }
+.kicker::before,.kicker::after { content:'✦'; margin:0 12px }
+h1,h2 { font:700 clamp(34px,4.7vw,60px)/1.1 var(--serif); margin:0; text-wrap:balance }
+em { color:var(--gold) }
+.premium-stage { border:1px solid #d8b56b; border-radius:50% 50% 20px 20px; box-shadow:0 14px 30px #00191077,0 0 0 5px #ffe7aa16; margin:28px auto }
+.premium-world { grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr) }
+.intro { max-width:310px; margin:auto; color:#f8e5bc }
+.paper { color:var(--green); border-radius:23px; padding:clamp(18px,3vw,34px); background:var(--paper); box-shadow:0 16px 44px #001c176e; outline:1px solid #ddc796; outline-offset:-7px }
+form { display:grid; gap:15px; min-width:0 }
+.names { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+label,legend,summary { display:block; font-weight:700; font-size:15px }
+small { float:right; color:#557266; font-weight:400 }
+input,textarea,select,button { font:inherit; color:inherit }
+input,textarea,select { display:block; width:100%; min-width:0; border:1px solid #cdbc9b; background:#fffefa; border-radius:9px; padding:10px 12px; margin-top:5px; font-size:16px; font-weight:400 }
+textarea { resize:vertical }
+:focus-visible { outline:3px solid #cf9034; outline-offset:3px }
+button,summary { cursor:pointer }
+summary { display:list-item; padding:8px 0; color:#8b2731 }
+details { border-block:1px solid #e1d6bc }
+details p,.hint { font-size:13px; color:#536051 }
+.hint { text-align:center; margin:-7px 0 0 }
+#price { font-weight:700; color:#7c2a22 }
+fieldset { margin:0; padding:0; min-width:0; border:none }
+#styles { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-top:7px }
+#styles button { display:grid; justify-items:center; align-content:start; gap:3px; border-radius:12px; padding:7px 2px; border:1px solid #d5c298; font-size:13px; background:#fffdf7 }
+#styles img { width:60px; height:55px; object-fit:contain }
+#styles button[aria-pressed=true] { background:#fce7b7; box-shadow:inset 0 0 0 2px #9d6727; border-color:#9d6727 }
+button,.action { font-weight:700; border:none; border-radius:12px; padding:11px 16px; margin:0; background:#ffdf99; color:var(--green) }
+button:disabled { cursor:wait; opacity:.65 }
+.action { background:#a32635; color:#fff9eb; text-decoration:none; font-size:17px; padding:14px 20px; box-shadow:0 3px 0 #721e27 }
+.action:hover { background:#8d2330 }
+audio { width:100%; max-width:100%; margin:12px auto }
+.center { margin:36px auto 0; max-width:500px }
+.center h2 { font-size:clamp(30px,5vw,44px) }
+#parcel .paper { margin:24px auto; background:linear-gradient(#fffaf0,#fff1d5); font:italic 600 23px/1.6 var(--serif); white-space:pre-wrap }
+#parcel .paper img { display:block; width:78px; height:78px; object-fit:contain; margin:0 auto 10px }
+#parcel .paper a { display:block; font:700 16px 'DM Sans',sans-serif; margin:15px auto }
+#controls,#sent { display:grid; gap:14px; margin:22px auto 0; max-width:460px }
+#controls p,#sent p { margin:0; font-size:14px }
+#notice { max-width:480px; color:var(--gold); margin:16px auto }
+#notice:empty,#sent:empty { display:none }
+.quiet { padding:8px 12px; text-decoration:underline; text-underline-offset:4px; color:inherit; background:transparent; font-size:14px }
+#sent input { color:var(--green); font-size:14px }
+@media(max-width:760px) {
+  body::before { background-image:url(/art/emerald-christmas-640w.webp) }
+  header { padding:13px 0; font-size:12px; gap:5px }
+  .brand { font-size:17px; gap:5px }
+  .brand img { width:27px; height:27px }
+  #editor { display:block; padding-top:16px; max-width:510px; margin:auto }
+  .showcase { text-align:left; padding:7px 100px 10px 3px; min-height:110px; position:relative }
+  h1 { font-size:29px }
+  .kicker { font-size:10px; margin-bottom:5px }
+  .showcase .kicker::before,.showcase .kicker::after,.intro { display:none }
+  #sample .premium-stage { position:absolute; top:0; right:5px; margin:0; width:88px; height:88px; border-radius:50% }
+  #sample .premium-world { inset:6px }
+  form { gap:11px }
+  #styles button { font-size:12px; line-height:1.2 }
+  #styles img { width:46px; height:43px }
+  #styles { gap:4px }
+  footer { gap:12px }
+}
+@media(max-width:359px) {
+  h1 { font-size:24px }
+  .brand { font-size:15px }
+  #styles button { font-size:11px }
+  .names { gap:7px }
+}

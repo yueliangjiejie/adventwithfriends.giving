@@ -2,10 +2,31 @@ import { WaffoPancake, verifyWebhook, TaxCategory } from '@waffo/pancake-ts';
 import catalog from '../../public/shop-catalog.json' with {type:'json'};
 import productIds from '../../config/waffo-products.json' with {type:'json'};
 import { shopItems, walletHash, walletGrants, shopEnvironment } from './wrapping.js';
+import { recordEvent } from './site-events.js';
 
 const GOLD = catalog.calendarGifts.find(item => item.id === 'calendar_gold');
+const CHECKOUT_SECONDS = 1800;
 const reply = (data, status = 200) => Response.json(data, {status, headers:{'cache-control':'no-store'}});
 const failure = (message, status = 400) => reply({error:message}, status);
+
+// A historical order must not offer another retry after a replacement exists.
+const orderDetails=`SELECT o.*,CASE WHEN o.expired_without_order=1 THEN EXISTS(
+  SELECT 1 FROM shop_orders newer WHERE newer.rowid>o.rowid AND newer.environment=o.environment
+  AND newer.sku=o.sku AND CASE WHEN o.sku='calendar_gold' THEN newer.calendar_id=o.calendar_id
+  ELSE newer.actor_hash=o.actor_hash END
+) END AS replaced FROM shop_orders o`;
+
+function orderState(order) {
+  const end=Math.min(Date.parse(order.created_at)+CHECKOUT_SECONDS*1000,order.checkout_expires_at?Date.parse(order.checkout_expires_at):Infinity);
+  const expired=order.status==='checkout' && (order.expired_without_order || !(end>Date.now()));
+  return {status:expired?'expired':order.status,canRetry:Boolean(expired&&order.expired_without_order&&!order.replaced),source:order.checkout_source,...(order.replaced?{replaced:true}:{})};
+}
+
+function paymentEvent(env,name,sku,amountCents,source,calendarId) {
+  const path=source==='gift'?'/gift':calendarId?'/calendar':'/wallet';
+  const props={environment:shopEnvironment(env),amount_usd:amountCents/100,...(name==='checkout_started'?{plan_id:sku}:{plan:sku})};
+  return recordEvent(env,{name,path,props},{paymentEvent:true}).catch(()=>{});
+}
 
 function products(env) {
   let configured = {};
@@ -81,7 +102,8 @@ async function route(request, env, service) {
     const actor=await walletHash(request);
     if(!actor)return failure('Open your saved snowflake wallet in this browser.',403);
     const grants=await walletGrants(env.DB,actor,shopEnvironment(env));
-    const orders=(await env.DB.prepare('SELECT id,sku,status,amount_cents AS amountCents,calendar_id AS calendarId FROM shop_orders WHERE actor_hash=? AND environment=? ORDER BY created_at DESC LIMIT 30').bind(actor,shopEnvironment(env)).all()).results;
+    const rows=(await env.DB.prepare(`${orderDetails} WHERE actor_hash=? AND environment=? ORDER BY created_at DESC LIMIT 30`).bind(actor,shopEnvironment(env)).all()).results;
+    const orders=rows.map(order=>({id:order.id,sku:order.sku,amountCents:order.amount_cents,calendarId:order.calendar_id,...orderState(order)}));
     return reply({snowflakes:grants.filter(g=>g.sku.startsWith('snowflakes_')).reduce((sum,g)=>sum+g.remaining,0),wraps:Object.fromEntries(catalog.noteStyles.map(item=>[item.id,grants.filter(g=>g.sku===item.id).reduce((sum,g)=>sum+g.remaining,0)])),orders,exists:orders.length>0,environment:shopEnvironment(env)});
   }
   if (request.method==='POST' && path[0]==='webhook') return receiveEvent(request,env,service);
@@ -94,6 +116,8 @@ async function route(request, env, service) {
     const item=shopItems.find(item=>item.id===data?.sku),productId=item&&products(env)[item.id];
     if(!item||!productId)return failure('That product is not available for purchase yet.');
     const calendarId=typeof data.calendarId==='string'?data.calendarId:'';
+    const source=data.source??'';
+    if(source!=='' && (source!=='gift'||(data.calendarId??'')!==''||!catalog.noteStyles.some(style=>style.id===item.id)))return failure('Choose a single gift wrap for this checkout.');
     const actor=await walletHash(request);
     if(item.id===GOLD.id) {
       if (!(await owner(env.DB,request,calendarId))) return failure('Open your calendar as its maker before upgrading it.',403);
@@ -102,15 +126,15 @@ async function route(request, env, service) {
     } else if(!actor)return failure('Your saved wallet identity is needed for this purchase.',403);
     const clientKey=typeof data.clientKey==='string'&&/^[a-f0-9-]{36}$/.test(data.clientKey)?data.clientKey:null;
     if(item.id!==GOLD.id&&!clientKey)return failure('Please refresh the purchase button and try again.');
+    // A new client key cannot bypass a payment awaiting confirmation.
     const existing = item.id===GOLD.id
-      ? await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE calendar_id=? AND sku=? AND environment=? AND status NOT IN ('refunded') ORDER BY created_at DESC LIMIT 1").bind(calendarId,item.id,shopEnvironment(env)).first()
-      // A stuck order from a lost provider response must not block a fresh checkout with a new
-      // client key. The user explicitly starts that new order from the status dialog, and the
-      // original order stays in the ledger for reconciliation.
-      : await env.DB.prepare("SELECT id,status,checkout_url FROM shop_orders WHERE actor_hash=? AND environment=? AND client_key=? ORDER BY created_at DESC LIMIT 1").bind(actor,shopEnvironment(env),clientKey).first();
+      ? await env.DB.prepare("SELECT * FROM shop_orders WHERE calendar_id=? AND sku=? AND environment=? AND status!='refunded' AND (expired_without_order=0 OR status='review') ORDER BY status='review' DESC,created_at DESC LIMIT 1").bind(calendarId,item.id,shopEnvironment(env)).first()
+      : await env.DB.prepare("SELECT * FROM shop_orders WHERE actor_hash=? AND environment=? AND (expired_without_order=0 OR status='review') AND (client_key=? OR (sku=? AND status IN ('creating','checkout','unknown','review'))) ORDER BY status='review' DESC,created_at DESC LIMIT 1").bind(actor,shopEnvironment(env),clientKey,item.id).first();
     if (existing) {
-      if(existing.status==='checkout')return reply({orderId:existing.id,checkoutUrl:existing.checkout_url,status:existing.status});
-      return failure(existing.status==='paid'?'This calendar already owns this decoration.':'This purchase is awaiting confirmation. Please check the order before trying again.',409);
+      const state=orderState(existing);
+      if(state.status==='checkout'&&existing.sku===item.id&&existing.calendar_id===calendarId&&existing.checkout_source===source)return reply({orderId:existing.id,checkoutUrl:existing.checkout_url,status:state.status});
+      const error=state.status==='expired'?'This checkout link has expired. Check your payment status or contact support with this order reference before paying again.':state.status==='paid'?'This order has already been paid.':'Check your existing order before trying another payment.';
+      return reply({error,orderId:existing.id,...state},409);
     }
     const window=Math.floor(Date.now()/60000);
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`shop:${request.headers.get('cf-connecting-ip')||'local'}`));
@@ -118,32 +142,41 @@ async function route(request, env, service) {
     const rate=await env.DB.prepare('INSERT INTO request_limits(key,window,count) VALUES(?,?,1) ON CONFLICT(key,window) DO UPDATE SET count=count+1 RETURNING count').bind(rateKey,window).first();
     if(rate.count>10)return failure('Please wait a minute before starting another checkout.',429);
     const id=crypto.randomUUID(), now=new Date().toISOString();
-    try {await env.DB.prepare("INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at,actor_hash,client_key,product_id) VALUES(?,?,?,?,?,'creating',?,?,?,?)").bind(id,calendarId,item.id,shopEnvironment(env),item.amountCents,now,actor||null,clientKey,productId).run();}
-    catch {return failure('A checkout is already being prepared for this calendar.',409);}
+    try {
+      const inserted=await env.DB.prepare(`INSERT INTO shop_orders(id,calendar_id,sku,environment,amount_cents,status,created_at,actor_hash,client_key,product_id,checkout_source)
+        SELECT ?,?,?,?,?,'creating',?,?,?,?,? WHERE NOT EXISTS (
+          SELECT 1 FROM shop_orders WHERE actor_hash=? AND sku=? AND environment=? AND sku!='calendar_gold'
+          AND (expired_without_order=0 OR status='review') AND status IN ('creating','checkout','unknown','review')
+        )`).bind(id,calendarId,item.id,shopEnvironment(env),item.amountCents,now,actor||null,clientKey,productId,source,actor||null,item.id,shopEnvironment(env)).run();
+      if(!inserted.meta.changes)return failure('A checkout is already being prepared. Check your wallet for its status.',409);
+    } catch {return failure('A checkout is already being prepared. Check your purchase status.',409);}
     try {
       const session = await service.create(env,{
         productId,currency:'USD',
         priceSnapshot:{amount:(item.amountCents/100).toFixed(2),taxCategory:TaxCategory.DigitalGoods,taxIncluded:true},
         orderMerchantExternalId:id,metadata:{holidayOrderId:id,sku:item.id,calendarId},
-        successUrl:calendarId?`${new URL(env.PUBLIC_ORIGIN).origin}/calendar/${encodeURIComponent(calendarId)}?purchase=${id}`:`${new URL(env.PUBLIC_ORIGIN).origin}/wallet?purchase=${id}`,
-        expiresInSeconds:1800,allowPromotionCodes:false
+        successUrl:`${url.origin}/${calendarId?'calendar/'+encodeURIComponent(calendarId):source||'wallet'}?purchase=${id}`,
+        expiresInSeconds:CHECKOUT_SECONDS,allowPromotionCodes:false
       },id);
       const checkout = new URL(session.checkoutUrl);
       if(checkout.protocol!=='https:' || !(checkout.hostname==='pancake.waffo.ai'||checkout.hostname.endsWith('.waffo.ai')))throw new Error('unexpected_checkout');
-      await env.DB.prepare("UPDATE shop_orders SET session_id=?,checkout_url=?,status=CASE WHEN status='creating' THEN 'checkout' ELSE status END WHERE id=?").bind(session.sessionId,session.checkoutUrl,id).run();
+      const current=await env.DB.prepare("UPDATE shop_orders SET session_id=?,checkout_url=?,checkout_expires_at=?,status=CASE WHEN status='creating' THEN 'checkout' ELSE status END WHERE id=? RETURNING *").bind(session.sessionId,session.checkoutUrl,session.expiresAt||null,id).first();
+      await paymentEvent(env,'checkout_started',item.id,item.amountCents,source,calendarId);
+      const state=orderState(current);
+      if(state.status!=='checkout')return reply({orderId:id,...state,error:'Check the status of this purchase before paying again.'},409);
       return reply({orderId:id,checkoutUrl:session.checkoutUrl,status:'checkout'});
     } catch (error) {
-      console.error(JSON.stringify({event:'waffo_checkout_failed',name:error?.name||'Error',message:String(error?.message||'').slice(0,300),status:error?.status}));
+      console.error(JSON.stringify({event:'waffo_checkout_failed',name:error?.name||'Error',status:error?.status}));
       // A lost response can still mean a remote session exists. Do not create another order blindly.
       await env.DB.prepare("UPDATE shop_orders SET status='unknown' WHERE id=? AND status='creating'").bind(id).run();
-      return reply({error:'We could not confirm checkout creation. This order is saved. Check its status before trying another payment.',orderId:id},503);
+      return reply({error:'We could not confirm checkout creation. Check your order or contact support before paying again.',orderId:id,status:'unknown',canRetry:false},503);
     }
   }
   if (request.method==='GET' && path[0]==='orders' && path[1]) {
-    const order=await env.DB.prepare('SELECT id,calendar_id,sku,environment,status,amount_cents,actor_hash FROM shop_orders WHERE id=?').bind(path[1]).first();
+    const order=await env.DB.prepare(`${orderDetails} WHERE id=?`).bind(path[1]).first();
     const actor=await walletHash(request);
     if(!order || order.environment!==shopEnvironment(env) || !(order.actor_hash&&actor===order.actor_hash||order.sku===GOLD.id&&await owner(env.DB,request,order.calendar_id)))return failure('This order is not available in this browser.',403);
-    return reply({id:order.id,calendarId:order.calendar_id,sku:order.sku,status:order.status,amountCents:order.amount_cents,currency:'USD',environment:order.environment});
+    return reply({id:order.id,calendarId:order.calendar_id,sku:order.sku,...orderState(order),amountCents:order.amount_cents,currency:'USD',environment:order.environment});
   }
   return failure('Shop endpoint not found.',404);
 }
@@ -153,42 +186,56 @@ async function receiveEvent(request,env,service) {
   let event;
   try {event=service.verify(env,await readBody(request,65536),request.headers.get('x-waffo-signature'));}
   catch {return failure('Invalid payment notification.',401);}
-  if(event.storeId!==env.WAFFO_STORE_ID || storageName(event.mode)!==shopEnvironment(env))return failure('Payment environment or store does not match.',403);
-  if(!['order.completed','refund.succeeded'].includes(event.eventType))return reply({received:true,ignored:true});
+  if(event.storeId!==env.WAFFO_STORE_ID || !['test','prod','live'].includes(event.mode) || storageName(event.mode)!==shopEnvironment(env))return failure('Payment environment or store does not match.',403);
+  if(!['order.completed','refund.succeeded','checkout.expired'].includes(event.eventType))return reply({received:true,ignored:true});
   const data=event.data;
-  const reference=data?.orderMerchantExternalId;
-  if(typeof reference!=='string'||!event.eventId)return failure('Payment order reference is missing.');
-  const order=await env.DB.prepare('SELECT * FROM shop_orders WHERE id=? AND environment=?').bind(reference,shopEnvironment(env)).first();
+  const expiry=event.eventType==='checkout.expired';
+  const reference=expiry?data?.sessionId:data?.orderMerchantExternalId;
+  if(typeof reference!=='string'||!reference||!event.eventId)return failure('Payment order reference is missing.');
+  if(expiry&&(event.eventId!==reference||data.status!=='expired'||(data.orderId!==null&&!data.orderId)))return failure('Checkout expiry details are missing.');
+  const order=await env.DB.prepare(expiry?'SELECT * FROM shop_orders WHERE session_id=? AND environment=?':'SELECT * FROM shop_orders WHERE id=? AND environment=?').bind(reference,shopEnvironment(env)).first();
   const item=order&&shopItems.find(item=>item.id===order.sku);
   if(!item)return failure('Payment order was not found.',404);
-  const duplicate=await env.DB.prepare('SELECT 1 FROM shop_events WHERE store_id=? AND environment=? AND event_type=? AND event_id=?').bind(event.storeId,event.mode,event.eventType,event.eventId).first();
+  const duplicate=await env.DB.prepare('SELECT 1 FROM shop_events WHERE store_id=? AND environment=? AND event_type=? AND event_id=?').bind(event.storeId,shopEnvironment(env),event.eventType,event.eventId).first();
   if(duplicate)return reply({received:true,duplicate:true});
   const now=new Date().toISOString();
   const record=env.DB.prepare('INSERT OR IGNORE INTO shop_events(store_id,environment,event_type,event_id,order_id,created_at) VALUES(?,?,?,?,?,?)').bind(event.storeId,shopEnvironment(env),event.eventType,event.eventId,order.id,now);
-  if(event.eventType==='order.completed') {
+  if(expiry) {
+    // A session may expire with a payment still in flight. Only an explicit null
+    // orderId releases the unique indexes. Preserve the original order and URL.
+    await env.DB.batch([
+      record,
+      env.DB.prepare("UPDATE shop_orders SET checkout_expires_at=?,expired_without_order=? WHERE id=? AND changes()=1 AND status='checkout' AND provider_order_id IS NULL").bind(now,data.orderId===null?1:0,order.id)
+    ]);
+  } else if(event.eventType==='order.completed') {
     const paid=cents(data.chargedAmount);
     const expected=cents(data.listPrice?.total);
     if(data.currency!=='USD'||paid!==order.amount_cents||expected!==order.amount_cents||data.orderStatus!=='completed'||data.paymentStatus!=='succeeded'||data.orderMetadata?.sku!==order.sku||data.orderMetadata?.calendarId!==order.calendar_id||!data.orderId)return failure('Payment details do not match this purchase.',409);
     if(order.provider_order_id && order.provider_order_id!==data.orderId)return failure('Payment order does not match.',409);
     if(order.status==='refunded'||order.refunded_cents>0)return reply({received:true,ignored:true});
-    await env.DB.batch([
+    if(order.status==='paid'||order.status==='review')return reply({received:true,duplicate:true});
+    const [,payment,decoration,credit]=await env.DB.batch([
       record,
-      env.DB.prepare("UPDATE shop_orders SET status='paid',provider_order_id=? WHERE id=? AND status!='refunded'").bind(data.orderId,order.id),
+      env.DB.prepare("UPDATE shop_orders SET status=CASE WHEN expired_without_order=1 THEN 'review' ELSE 'paid' END,provider_order_id=? WHERE id=? AND changes()=1 AND status IN ('creating','checkout','unknown') AND refunded_cents=0").bind(data.orderId,order.id),
       env.DB.prepare("INSERT INTO calendar_entitlements(calendar_id,sku,environment,order_id,active) SELECT calendar_id,sku,environment,id,1 FROM shop_orders WHERE id=? AND sku='calendar_gold' AND status='paid' AND EXISTS(SELECT 1 FROM calendars WHERE calendars.id=shop_orders.calendar_id AND calendars.deleting=0) ON CONFLICT(calendar_id,sku,environment) DO UPDATE SET active=1,order_id=excluded.order_id").bind(order.id),
       env.DB.prepare("INSERT OR IGNORE INTO shop_grants(order_id,actor_hash,environment,sku,units) SELECT id,actor_hash,environment,sku,? FROM shop_orders WHERE id=? AND status='paid' AND actor_hash IS NOT NULL AND sku!='calendar_gold'").bind(item.quantity||1,order.id)
     ]);
+    if(payment.meta.changes&&(decoration.meta.changes||credit.meta.changes))await paymentEvent(env,'purchase',order.sku,paid,order.checkout_source,order.calendar_id);
   } else {
     const refund=cents(data.refundedAmount);
     const original=cents(data.originalPayment?.total);
     if(data.currency!=='USD'||data.orderId!==order.provider_order_id||data.refundStatus!=='succeeded'||original!==order.amount_cents||(data.originalChargedAmount!==undefined&&cents(data.originalChargedAmount)!==order.amount_cents)||!refund||refund>original)return failure('Refund does not match the recorded payment.',409);
+    if(order.status==='refunded')return reply({received:true,duplicate:true});
+    if(order.refunded_cents+refund>original)return failure('Refund exceeds the remaining payment.',409);
     // An event-ledger aggregate makes replayed/parallel deliveries count each refund only once.
-    await env.DB.batch([
+    const [,applied]=await env.DB.batch([
       record,
-      env.DB.prepare("UPDATE shop_orders SET refunded_cents=CASE WHEN changes()=1 THEN refunded_cents+? ELSE refunded_cents END WHERE id=?").bind(refund,order.id),
+      env.DB.prepare("UPDATE shop_orders SET refunded_cents=refunded_cents+? WHERE id=? AND changes()=1 AND refunded_cents+?<=amount_cents").bind(refund,order.id,refund),
       env.DB.prepare("UPDATE shop_orders SET status=CASE WHEN refunded_cents>=amount_cents THEN 'refunded' ELSE 'review' END WHERE id=?").bind(order.id),
       env.DB.prepare("UPDATE calendar_entitlements SET active=0 WHERE order_id=?").bind(order.id),
       env.DB.prepare('UPDATE shop_grants SET active=0 WHERE order_id=?').bind(order.id)
     ]);
+    if(applied.meta.changes)await paymentEvent(env,'refund',order.sku,refund,order.checkout_source,order.calendar_id);
   }
   return reply({received:true});
 }

@@ -1231,3 +1231,21 @@ body:not(.home-page) :is(.demo-entry-strip,.home-deep) { display: none; }
   .gift-board .door-grid:not(.short-countdown) { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px 0; }
   .gift-board .door-grid:not(.short-countdown) .gift-tag { width:19px; min-width:19px; height:19px; font-size:12px; }
 }
+
+a.direct-entry {
+  display:inline-flex; align-items:center; justify-content:center; min-height:40px;
+  padding:8px 15px; border-radius:12px; background:#a82c39; color:#fff9e7;
+  border:1px solid #e9c184; font:700 14px/1.4 var(--sans); text-decoration:none;
+}
+a.direct-entry:hover { background:#87212d; }
+.home-page .home-intro-actions a.direct-entry { grid-column:1/-1; color:#fff9e7; }
+.pricing-intro a.direct-entry, .modal-inner a.direct-entry { display:flex; margin:14px auto 0; width:fit-content; }
+@media(min-width:951px) {
+  .home-page .home-intro-actions { margin-right:-76px; gap:8px; }
+  .home-page .home-intro-actions a { padding-inline:10px; font-size:13px; }
+}
+@media(min-width:701px) and (max-width:950px) {
+  .home-page .home-intro-actions > p { flex-basis:100%; }
+  .home-page .home-workspace .board-heading h1 { margin-bottom:7px; }
+  .home-page .home-workspace .board-heading { padding-bottom:0; margin-bottom:10px; }
+}
