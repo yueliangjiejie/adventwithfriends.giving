@@ -1,0 +1,31 @@
+.reciprocal-panel {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #c9b27c;
+  border-radius: 10px;
+  background: #f8efd9;
+  color: #254d3e;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.reciprocal-panel strong { display: block; font: 700 19px/1.25 var(--serif); }
+.reciprocal-panel p { margin: 5px 0 8px; font-size: 14px; line-height: 1.45; }
+.reciprocal-panel .button { padding: 10px 12px; font-size: 15px; white-space: normal; }
+.reciprocal-panel .text-button { display: block; min-height: 42px; margin: 4px auto 0; font-size: 14px; }
+.reciprocal-panel .field-label { margin: 10px 0 6px; }
+.reciprocal-panel .text-input, .reciprocal-panel textarea { min-width: 0; width: 100%; font-size: 16px; }
+.reciprocal-panel:is([inert], :has(form[inert])) { opacity: .75; }
+#return-start { margin: 0; }
+#reciprocal-updates { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+#reciprocal-updates > * {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 7px 12px;
+  color: #743126;
+  background: #fff2d4;
+  border: 1px solid #d8af64;
+  border-radius: 9px;
+  font: 700 14px/1.35 var(--sans);
+}
+#reciprocal-updates button:hover { text-decoration: underline; }

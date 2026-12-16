@@ -1,5 +1,13 @@
 # Paid digital content — 2026-12-06
 
+## 2026-12-16 release
+
+Apply migrations 0018 through 0021 before publishing. They add voluntary return gifts, reply read state, upgrades on sealed notes, earned snowflakes and a unique order per calendar book. Keep production on the existing DB and VOICE bindings. Preview stays disconnected.
+
+Song creation opens [VoiceToSong Music Gift](https://voicetosong.org/music-gift/) without query parameters or referrer. The writer can copy their own words and attach a finished recipient link. VoiceToSong handles its own prices and delivery. Never configure a singing service or song SKU here.
+
+The eight existing products stay available. The $4.99 calendar book is preview-only from December 25 in the calendar's time zone for owners of friends calendars with notes. Leave production BOOK_DELIVERY_VERIFIED unset until a verified Waffo test checkout, signed callback, owner-only print, order recovery and refund have passed. The local paid fixture does not exercise Waffo. A matching product ID is also required before sales can open.
+
 ## Implemented scope
 
 | SKU | One-time USD | Delivery |

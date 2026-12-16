@@ -1,0 +1,7 @@
+#snowflake-rewards:not(:empty) { margin-top:12px; padding:6px 12px; background:#e8efe3; color:#214d37; border:1px solid #ccd9be; border-radius:10px; font:13px/1.5 var(--sans) }
+.rewards-row { display:flex; align-items:center; justify-content:space-between; gap:0 10px; flex-wrap:wrap }
+.rewards-row button { border:0; background:none; padding:0; color:inherit; font-weight:700; min-height:40px }
+.rewards-row span { font-size:18px; vertical-align:middle }
+#claim-snowflakes { color:#8c2637; text-decoration:underline; text-underline-offset:3px }
+#snowflake-rewards summary { cursor:pointer; font-weight:600; padding:6px 0 }
+#snowflake-rewards details[open] { padding-bottom:6px }

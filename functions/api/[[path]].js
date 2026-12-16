@@ -3,6 +3,8 @@ import { hashRecoveryPassword, verifyRecoveryPassword } from "../_lib/password.j
 import { surprises } from "../_lib/surprises.js";
 import { kindnessOptions } from "../_lib/christmas-story.js";
 import { activeWrapJoin, noteWrapping, wrapStatements, shopEnvironment } from '../_lib/wrapping.js';
+import { rewardBatch } from '../_lib/rewards.js';
+import { reciprocal, reciprocalFields, reciprocalJoins, writerUpdates } from '../_lib/reciprocal.js';
 
 const themes = new Set(["gingerbread", "snowy", "candy"]);
 const stickers = new Set(["🎁", "🍪", "☕", "⭐", "❤️", "🧦"]);
@@ -134,6 +136,7 @@ async function writeCountdown(request, db, environment, calendar) {
 function publicCalendar(calendar, notes, owner, writerHash = "") {
   const counts = notes.results;
   const now = currentDate(calendar.timezone);
+  const today = now.day - (24 - calendarLength(calendar));
   const doors = Array.from({ length: calendarLength(calendar) }, (_, index) => {
     const number = index + 1;
     const note = counts.find((item) => item.door_number === number);
@@ -142,13 +145,14 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
     return {
       number,
       filled: Boolean(note),
+      ...(owner && note?.incoming && { returnGift: true }),
       unlocked,
       author: note ? (note.anonymous ? "A friend" : note.author_name) : "",
       sticker: note?.sticker || "",
       mine,
       wrapping: note ? ((owner&&unlocked)||mine?noteWrapping(note):note.wrap_sku?{sku:note.wrap_sku,scene:null}:null) : null,
       note: note && ((owner && unlocked) || mine)
-        ? { ...(owner && note.report_id ? { report: { id:note.report_id, status:note.reviewed_at ? 'reviewed' : 'pending' } } : {}),
+        ? { ...(mine && writerUpdates(note)), ...(owner && note.report_id ? { report: { id:note.report_id, status:note.reviewed_at ? 'reviewed' : 'pending' } } : {}),
             id: note.id, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), sticker: note.sticker, promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voice_seconds, wrapping: noteWrapping(note), door: number, reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) }
         : null,
     };
@@ -163,6 +167,7 @@ function publicCalendar(calendar, notes, owner, writerHash = "") {
     owner,
     recoveryAvailable: owner && Boolean(calendar.password_hash),
     length: calendarLength(calendar),
+    todayDoor: now.year === calendar.calendar_year && now.month === 12 && today > 0 && now.day <= 24 ? today : null,
     review: seasonEnded(calendar, now),
     doors,
     filledCount: counts.length,
@@ -203,6 +208,9 @@ async function handle(request, env) {
     await db.prepare("DELETE FROM request_limits WHERE window < ?").bind(window - 2).run();
   }
 
+  if (path[0] === 'notes' && path.length === 3 && ['reciprocal','return','read'].includes(path[2])) {
+    return reciprocal(request, env, path, { json, fail, hash, token, isOwner, ownerCredential, isUnlocked, seasonEnded, currentDate, getCalendar, stickers });
+  }
   const surprise = await surprises(request, env, path, { json, fail, hash, token, isOwner, ownerCredential, isUnlocked, seasonEnded, getCalendar });
   if (surprise) return surprise;
 
@@ -229,8 +237,9 @@ async function handle(request, env) {
       passHash = await hashRecoveryPassword(data.ownerPassword, salt);
     }
     const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-    await db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at, mode, length) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString(), data.mode || 'friends', length).run();
+    const insert = db.prepare("INSERT INTO calendars (id, owner_name, theme, calendar_year, timezone, owner_token_hash, password_salt, password_hash, created_at, mode, length) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, data.ownerName.trim(), data.theme, year, data.timezone, await hash(data.ownerToken), salt, passHash, new Date().toISOString(), data.mode || 'friends', length);
+    await rewardBatch(env, request, [insert], 'create', id);
     return json({ id, ownerToken: data.ownerToken });
   }
 
@@ -246,7 +255,7 @@ async function handle(request, env) {
       const owner = await isOwner(db, calendar, supplied);
       const writerToken = request.headers.get("x-writer-token") || "";
       const writerHash = writerToken ? await hash(writerToken) : "";
-      const notes = await db.prepare(`SELECT n.*, r.id AS report_id, r.reviewed_at, a.ready AS voice, a.seconds AS voice_seconds, w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} LEFT JOIN reports r ON r.note_id=n.id AND r.reporter_hash='owner' WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
+      const notes = await db.prepare(`SELECT n.*, ${reciprocalFields}, r.id AS report_id, r.reviewed_at, a.ready AS voice, a.seconds AS voice_seconds, w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} ${reciprocalJoins} LEFT JOIN reports r ON r.note_id=n.id AND r.reporter_hash='owner' WHERE n.calendar_id = ? ORDER BY n.door_number`).bind(shopEnvironment(env),id).all();
       const opened = await db.prepare("SELECT door FROM opened_doors WHERE calendar_id = ?").bind(id).all();
       const appearance = await db.prepare("SELECT village_scene FROM calendar_entitlements WHERE calendar_id=? AND sku='calendar_gold' AND environment=? AND active=1").bind(id, env.WAFFO_ENVIRONMENT === 'test' ? 'test' : 'prod').first();
       return json({ ...publicCalendar(calendar, notes, owner, writerHash), appearance:{goldCalendar:Boolean(appearance), scene:appearance?.village_scene || 'classic'}, opened: opened.results.map(row => row.door),
@@ -271,14 +280,15 @@ async function handle(request, env) {
       if (!data) return fail("Please send valid form data.");
       if (!Number.isInteger(data.door) || data.door < 1 || data.door > calendarLength(calendar) || !isUnlocked(calendar, data.door)) return fail("This door is still locked.", 409);
       if (data.noteId != null && typeof data.noteId !== 'string') return fail("Invalid gift reference.");
-      const result = await db.prepare(`INSERT OR IGNORE INTO opened_doors(calendar_id, door)
+      const insert = db.prepare(`INSERT OR IGNORE INTO opened_doors(calendar_id, door)
         SELECT ?, ? WHERE ? = 0 OR (SELECT id FROM notes WHERE calendar_id=? AND door_number=?) IS ?`)
-        .bind(id, data.door, Number('noteId' in data), id, data.door, data.noteId ?? null).run();
+        .bind(id, data.door, Number('noteId' in data), id, data.door, data.noteId ?? null);
+      const { result, reward } = await rewardBatch(env, request, [insert], 'open', id, data.door);
       if (!result.meta.changes) {
         const opened = await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id=? AND door=?").bind(id,data.door).first();
         if (!opened) return fail("This gift changed. Refresh your calendar and try again.", 409);
       }
-      return json({ opened: true });
+      return json({ opened: true, ...(reward ? { reward } : {}) });
     }
     if (path[2] === "reaction" && path.length === 3 && request.method === "POST") {
       if (!(await isOwner(db, calendar, ownerCredential(request)))) return fail("Owner access required.", 403);
@@ -301,7 +311,7 @@ async function handle(request, env) {
       const note = await db.prepare("SELECT door_number FROM notes WHERE calendar_id = ? AND id = ?").bind(id, data.noteId).first();
       const opened = note && await db.prepare("SELECT 1 FROM opened_doors WHERE calendar_id = ? AND door = ?").bind(id, note.door_number).first();
       if (!note || !opened || !isUnlocked(calendar, note.door_number)) return fail("Open this note before replying.", 403);
-      await db.prepare("UPDATE notes SET owner_reply = ? WHERE calendar_id = ? AND id = ?").bind(reply, id, data.noteId).run();
+      await db.prepare("UPDATE notes SET reply_version = reply_version + (owner_reply IS NOT ?), owner_reply = ? WHERE calendar_id = ? AND id = ?").bind(reply, reply, id, data.noteId).run();
       return json({ ownerReply: reply });
     }
 
@@ -366,6 +376,20 @@ async function handle(request, env) {
       return json({ removed: true });
     }
 
+    if (path[2] === 'song' && path.length === 3 && request.method === 'POST') {
+      const writer = request.headers.get('x-writer-token') || '';
+      if (writer.length < 32 || calendar.mode !== 'friends' || seasonEnded(calendar)) return fail('Open your own unopened note.', 403);
+      const data = await request.json().catch(() => null);
+      const link = playlistLink(data?.url);
+      if (typeof data?.noteId !== 'string' || typeof link !== 'string' ||
+          !link.startsWith('https://voicetosong.org/music-gift/#open=')) return fail('Paste the finished Music Gift share link.');
+      const saved = await db.prepare(`UPDATE notes SET playlist_url=? WHERE id=? AND calendar_id=? AND writer_token_hash=?
+        AND (playlist_url IS NULL OR playlist_url=?)
+        AND NOT EXISTS(SELECT 1 FROM opened_doors WHERE calendar_id=notes.calendar_id AND door=notes.door_number)`)
+        .bind(link, data.noteId, id, await hash(writer), link).run();
+      return saved.meta.changes ? json({ attached:true }) : fail('This note is unavailable, open or already has music.', 409);
+    }
+
     if (path[2] === "notes" && path.length === 3 && request.method === "POST") {
       if (calendar.mode === 'story') return fail('Friends choose the story’s path here. Leave personal notes in a separate friends calendar.', 409);
       if (seasonEnded(calendar)) return fail("This calendar is now in review mode and no longer accepts notes.", 409);
@@ -394,12 +418,13 @@ async function handle(request, env) {
       const occupied = await db.prepare("SELECT id FROM notes WHERE calendar_id = ? AND door_number = ?").bind(id, door).first();
       if (occupied) return fail("Someone just filled that door. Please choose another one.", 409);
       const noteId = crypto.randomUUID();
+      let reward;
       try {
         const insert=db.prepare("INSERT INTO notes (id, calendar_id, door_number, sticker, body, author_name, anonymous, promise, playlist_url, writer_token_hash, created_at, kindness_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
           .bind(noteId, id, door, data.sticker, data.body.trim(), author, anonymous ? 1 : 0, promise || null, playlistUrl, writerHash, new Date().toISOString(), kindnessId);
         const wrapping=await wrapStatements(db,noteId,writerHash,shopEnvironment(env),data.wrapping);
         // A wish drawn on an empty date must not count as opening a later gift.
-        await db.batch([insert, ...wrapping, db.prepare("DELETE FROM opened_doors WHERE calendar_id=? AND door=?").bind(id, door)]);
+        ({ reward } = await rewardBatch(env, request, [insert, ...wrapping, db.prepare("DELETE FROM opened_doors WHERE calendar_id=? AND door=?").bind(id, door)], 'note', id, door, writerHash));
       } catch (error) {
         if(String(error).includes('insufficient_wrapping_credit'))return fail('Not enough snowflakes or wrapping credits. Your gift has not been sent or charged.',409);
         if(String(error).includes('invalid_wrapping_selection'))return fail('Choose an available wrapping style and payment option.');
@@ -407,7 +432,7 @@ async function handle(request, env) {
         if (String(error).includes("writer_note_limit")) return fail("You have already filled three doors on this calendar.", 409);
         throw error;
       }
-      return json({ id: noteId, door });
+      return json({ id: noteId, door, ...(reward ? { reward } : {}) });
     }
 
     if (path[2] === "owner-session" && path.length === 3 && request.method === "POST") {
@@ -451,9 +476,9 @@ async function handle(request, env) {
   if (path.length === 2 && path[0] === "notes" && request.method === "GET") {
     const writerToken = request.headers.get("x-writer-token") || "";
     if (!writerToken) return fail("Your saved author identity is needed to reread this note.", 403);
-    const note = await db.prepare(`SELECT n.*, n.door_number AS door, a.ready AS voice, a.seconds AS voiceSeconds,w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} WHERE n.id = ?`).bind(shopEnvironment(env),path[1]).first();
+    const note = await db.prepare(`SELECT n.*, ${reciprocalFields}, n.door_number AS door, a.ready AS voice, a.seconds AS voiceSeconds,w.sku AS wrap_sku,w.scene AS wrap_scene FROM notes n LEFT JOIN note_audio a ON a.note_id=n.id ${activeWrapJoin} ${reciprocalJoins} WHERE n.id = ?`).bind(shopEnvironment(env),path[1]).first();
     if (!note || (await hash(writerToken)) !== note.writer_token_hash) return fail("This note is not linked to this browser.", 403);
-    return json({ id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voiceSeconds, wrapping:noteWrapping(note), reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
+    return json({ ...writerUpdates(note), id: note.id, door: note.door, sticker: note.sticker, body: note.body, author: note.anonymous ? "A friend" : note.author_name, anonymous: Boolean(note.anonymous), promise: note.promise, playlistUrl: note.playlist_url, ownerReply: note.owner_reply, kindnessId: note.kindness_id, kindnessDone: Boolean(note.kindness_done), voice: Boolean(note.voice), voiceSeconds: note.voiceSeconds, wrapping:noteWrapping(note), reaction: note.reaction, ownerConfirmed: Boolean(note.owner_confirmed), writerConfirmed: Boolean(note.writer_confirmed) });
   }
 
   if (path.length === 2 && path[0] === "notes" && path[1] === "report" && request.method === "POST") {
@@ -480,7 +505,7 @@ export async function onRequest(context) {
   try {
     return await handle(context.request, context.env);
   } catch (error) {
-    if (!/\/countdown\/*$/.test(new URL(context.request.url).pathname)) console.error("API request failed", error);
+    if (!/\/(countdown|reciprocal|return|read)\/*$/.test(new URL(context.request.url).pathname)) console.error("API request failed", error);
     return fail("Something went wrong. Please try again.", 500);
   }
 }

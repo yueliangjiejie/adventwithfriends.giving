@@ -108,7 +108,7 @@ const path = require('node:path');
       await owner.locator('#jump-reply').click();
       assert(await owner.locator('#owner-reply').evaluate(el => document.activeElement === el));
       await owner.locator('#owner-reply').fill('Thank you for the winter hello!');
-      await owner.locator('#owner-reply-form button').click();
+      await owner.locator('#owner-reply-form button[type=submit]').click();
       await owner.locator('#owner-reply-form button:has-text("Update my reply")').waitFor();
       await guest.reload();
       await guest.locator('[data-door="1"]').click();

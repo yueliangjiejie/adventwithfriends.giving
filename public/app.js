@@ -240,7 +240,7 @@ async function createCalendar(event) {
   const ownerSecret = randomToken();
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   try {
-    const result = await api("calendars", { method: "POST", body: JSON.stringify({ ownerName, theme, length, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
+    const result = await api("calendars", { method: "POST", headers: { "x-writer-token": writerToken() }, body: JSON.stringify({ ownerName, theme, length, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
     reportSiteEvent("calendar_created", { theme, length });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
@@ -323,7 +323,13 @@ function renderCalendar() {
   const emptyCount = doorCount - calendar.filledCount;
   const limitReached = !owner && doors.filter(d => d.mine).length >= 3;
   const accepting = !calendar.review && emptyCount > 0 && !limitReached;
-  const openToday = owner && doors.find((door) => door.unlocked && door.filled && !door.mine && !calendar.opened.includes(door.number));
+  const today = doors.find(door => door.number === calendar.todayDoor);
+  const ready = door => door.unlocked && door.filled && !door.mine && !calendar.opened.includes(door.number);
+  const openToday = owner && (today && ready(today) ? today : doors.find(ready));
+  const todayAction = today && !today.filled && accepting
+    ? `<button type="button" class="today-invite" id="today-invite">${owner ? 'Invite someone for today' : 'Write for today'} · Dec ${decemberDay(today.number)} →</button>` : '';
+  const next = nextEmptyDoor();
+  const tomorrow = today && next && next.number === today.number + 1;
   const progress = Math.round((calendar.filledCount / doorCount) * 100);
   app.innerHTML = `
     <div class="festive-workspace active-workspace">
@@ -332,23 +338,24 @@ function renderCalendar() {
         <div class="wall-overview">
         <div class="wall-tools wall-progress">
           <span><strong>${calendar.filledCount} / ${doorCount}</strong> gifts received</span>
-          ${openToday ? `<button data-open-door="${openToday.number}">Open gift ${openToday.number} →</button>` : accepting && owner ? '<button type="button" id="wall-invite">Invite friends →</button>' : ''}
+          ${openToday ? `<button data-open-door="${openToday.number}">${openToday === today ? 'Open today’s gift' : 'Open gift ' + openToday.number} →</button>` : accepting && owner ? '<button type="button" id="wall-invite">Invite friends →</button>' : ''}
         </div>
         ${growthStrip(doorCount,calendar)}
         </div>
-        <section class="doors-panel gift-board">${owner || !accepting?'':'<p class="board-instruction">Tap an empty gift to leave a note.</p>'}<div class="door-grid${doorCount === 12 ? ' short-countdown' : ''}" aria-label="${doors.length} advent calendar doors">${doors.map(renderDoor).join('')}</div></section>
+        <section class="doors-panel gift-board">${todayAction || (!owner && accepting) ? `<div class="board-instruction">${todayAction || 'Tap an empty gift to leave a note.'}</div>` : ''}<div class="door-grid${doorCount === 12 ? ' short-countdown' : ''}" aria-label="${doors.length} advent calendar doors">${doors.map(renderDoor).join('')}</div></section>
         <div class="board-key"><span><i class="status-dot"></i> Waiting for a note</span><span><i class="status-dot filled-dot"></i> A surprise inside</span><span><i class="status-dot opened-dot"></i> Unwrapped</span></div>
       </section>
       <aside class="operation-sidebar" aria-label="Calendar actions">
         <section class="create-panel calendar-control-panel"><div class="sidebar-heading"><span class="tiny-star">✦</span><span>${owner?'YOUR LITTLE CHRISTMAS':'LEAVE A LITTLE LOVE'}</span></div><h2>${calendar.review?'Christmas memories.':!emptyCount?'Every gift is filled!':owner?'Room for a few more friends.':'Make their day.'}</h2><p class="sidebar-intro">${calendar.review?'This calendar is now read-only.':!emptyCount?`All ${doorCount} gifts have a note inside.`:owner?`${emptyCount} ${emptyCount === 1 ? 'gift is' : 'gifts are'} waiting for a friend’s note.`:limitReached?'You sent all three gifts. Revisit them here to see any replies.':'Choose an empty gift, pick a sticker and leave a note. It stays secret until its day.'}</p>
           <div class="sidebar-progress"><span><strong>${friendCount()}</strong> ${friendCount() === 1 ? 'friend has left a note' : 'friends have left notes'}.</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
-          ${accepting?`<button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':'Leave a note'} <span>→</span></button>`:''}
+          ${accepting?`<button class="button button-primary button-wide" id="${owner?'share-calendar':'fill-next'}">${owner?'Invite friends to fill my gifts':tomorrow?'Leave a note for tomorrow':'Leave a note'} <span>→</span></button>`:''}
           ${owner?`<button class="button button-light button-wide" id="copy-link">Copy calendar link <span>⧉</span></button>`:`<button class="button button-light button-wide" id="share-calendar">Share this calendar <span>↗</span></button><button class="text-button" id="copy-link">Copy link</button>`}
-          ${owner && !calendar.review?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">Add daily reminder</button></div>`:''}
+          ${owner && !calendar.review?`<div class="share-tools"><button class="button button-light" id="story-picture">Save story picture</button><button class="button button-light" id="daily-reminder">9 AM reminder</button></div>`:''}
           ${owner && (!calendar.review || calendar.hasCountdown) ? `<a class="text-button" href="/countdown?calendar=${calendar.id}">${calendar.hasCountdown ? 'Manage my private countdown' : calendar.appearance.goldCalendar ? 'Write a private countdown for one person' : 'Make a private countdown · $7.99'} →</a>` : ''}
           ${owner?`<p class="calendar-code">Calendar code <strong>${calendarCode()}</strong></p>`:''}
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">${calendar.filledCount?`Read all ${pluralNotes(calendar.filledCount)} →`:'Read all notes →'}</button>`:''}
+          <div id="snowflake-rewards"></div>
           <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
           <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?(localGet(`hf-recovery-${calendar.id}`)?'Save my recovery code':'Open on another device'):'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
         </section>
@@ -360,6 +367,7 @@ function renderCalendar() {
     </div>`;
   document.querySelectorAll("[data-open-door]").forEach((button) => button.addEventListener("click", () => onDoor(Number(button.dataset.openDoor))));
   document.querySelectorAll(".door-button").forEach((button) => button.addEventListener("click", () => onDoor(Number(button.dataset.door))));
+  document.querySelector("#today-invite")?.addEventListener("click", () => owner ? openInviteDialog(today.number) : onDoor(today.number));
   document.querySelector("#wall-invite")?.addEventListener("click", shareCalendar);
   document.querySelector("#share-calendar")?.addEventListener("click", shareCalendar);
   document.querySelector("#copy-link").addEventListener("click", copyCalendarLink);
@@ -379,6 +387,9 @@ function renderCalendar() {
   renderGrowth();
   mountCalendarSurprises();
   document.querySelector("#review-all")?.addEventListener("click", reviewAll);
+  if (owner && !calendar.review) eveningReminder(document.querySelector('#daily-reminder')?.parentElement);
+  window.reciprocal?.board();
+  window.mountSnowflakeRewards?.();
 }
 
 function renderDoor(door) {
@@ -432,6 +443,22 @@ function showNoteForm(number, gift = null) {
     const hint = modalContent.querySelector('#note-idea');
     hint.hidden = false;
     hint.textContent = ideas[idea++ % ideas.length];
+    const starters = document.createElement('span');
+    starters.className = 'note-starters';
+    for (const phrase of ['I still smile about', 'Thank you for', 'Next year, let’s']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = phrase + '…';
+      button.onclick = () => {
+        const addition = (textarea.value && !/\s$/.test(textarea.value) ? ' ' : '') + phrase + ' ';
+        if ([...textarea.value + addition].length > 200) return showToast('Make room for a few more words first.');
+        textarea.value += addition;
+        textarea.dispatchEvent(new Event('input', {bubbles:true}));
+        textarea.focus();
+      };
+      starters.append(button);
+    }
+    hint.append(starters);
     event.currentTarget.textContent = 'Another idea';
     textarea.focus();
   };
@@ -483,7 +510,7 @@ function showNoteForm(number, gift = null) {
     button.disabled = true;
     button.textContent = "Saving your note…";
     try {
-      const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
+      const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: { "x-writer-token": writerToken(), ...(ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}) }, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
       reportSiteEvent("note_created", { door: number });
       localSet(draftKey(calendar.id),'');
       clearCheckoutVoice(calendar.id);
@@ -496,6 +523,7 @@ function showNoteForm(number, gift = null) {
       showToast("Your little note is tucked away. Thank you!");
       await loadCalendar(calendar.id);
       openSentNote(number);
+      window.showSnowflakeReward?.(savedNote.reward);
     } catch (error) {
       showToast(error.message);
       button.disabled = false;
@@ -514,6 +542,7 @@ function showNote(note, fresh = false) {
   modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
   renderReaction(note);
   renderReply(note);
+  window.reciprocal?.note(note, fresh);
   if (calendar.owner && note.door && calendar.opened.includes(note.door)) {
     const left = calendarLength() - calendar.filledCount;
     const actions = document.createElement('section');
@@ -526,6 +555,7 @@ function showNote(note, fresh = false) {
       <small>The picture keeps your note and names private.</small>
       ${left && !calendar.review ? `<button class="text-button" id="next-invite">Invite friends · ${left} ${left === 1 ? 'gift' : 'gifts'} left →</button>` : ''}`;
     modalContent.querySelector('.letter-paper').after(actions);
+    if (fresh && !calendar.review) eveningReminder(actions, true);
     actions.querySelector('#jump-reply').onclick = () => modalContent.querySelector('#owner-reply').focus();
     actions.querySelector('#share-moment').onclick = event => shareMoment(note.door,event.currentTarget);
     actions.querySelector('#next-invite')?.addEventListener('click', () => openInviteDialog());
@@ -564,6 +594,8 @@ function showNote(note, fresh = false) {
       }
     };
   });
+  window.mountPostSendOffers?.(note);
+  mountSongHandoff(note);
   modalContent.querySelector("#report-note")?.addEventListener("click", () => reportNote(note));
 }
 
@@ -573,6 +605,7 @@ async function reviewAll() {
     const notes = result.notes;
     openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">A CHRISTMAS TO REMEMBER</p><h2>All your little notes</h2><p class="modal-subtitle">${notes.length?`${pluralNotes(notes.length)} saved from your friends this Christmas.`:'Your Christmas review is ready.'}</p><div class="review-list" data-clarity-mask="true">${notes.length ? notes.map((note) => `<article class="review-note"><div><span>${renderSticker(note.sticker)}</span><small>DOOR ${note.door} · FROM ${escapeHTML(note.author || "A friend")}</small></div><p>${escapeHTML(note.body).replace(/\n/g, "<br>")}</p>${note.promise ? `<aside>${escapeHTML(note.promise)}</aside>` : ""}${playlistMarkup(note.playlistUrl)}${note.ownerReply ? `<aside>YOUR REPLY: ${escapeHTML(note.ownerReply)}</aside>` : ""}</article>`).join("") : `<p class="empty-review">No notes were tucked away this year. The calendar is still yours to keep.</p>`}</div>`);
     modalContent.querySelector(".modal-close").addEventListener("click", () => modal.close());
+    mountBooklet(notes);
   } catch (error) { showToast(error.message); }
 }
 
@@ -613,6 +646,9 @@ function openSentNote(doorNumber) {
     if (target) showNoteForm(target.number);
   });
   modalContent.querySelector("#reread-my-note")?.addEventListener("click", () => { modal.close(); showNote(ownDoor.note); });
+  window.reciprocal?.sent(ownDoor?.note);
+  window.mountPostSendOffers?.(ownDoor?.note);
+  mountSongHandoff(ownDoor?.note);
 }
 
 function shareCalendar() { openInviteDialog(); }
@@ -737,6 +773,7 @@ async function deleteCalendar() {
 }
 
 function route() {
+  if (/^\/code\/?$/.test(location.pathname)) { home(); enterCalendarCode(); return; }
   if (/^\/wallet\/?$/.test(location.pathname)) { showWalletPage(); reportPageView(); return; }
   if (/^\/play\/?$/.test(location.pathname)) { renderPlayground(); reportPageView(); return; }
   if (/^\/pricing\/?$/.test(location.pathname)) { renderPricing(); reportPageView(); return; }
@@ -779,11 +816,12 @@ function unwrapDoor(door) {
   const finish = async () => {
     const number = door.number;
     const fresh = !current.opened.includes(number);
+    let openResult;
     if (fresh) {
       openModal(`<p role="status">Opening your gift…</p>`);
       const pending = modalContent.firstElementChild;
       try {
-        await api(`calendars/${current.id}/open`, { method: 'POST', headers: { authorization: `Bearer ${ownerToken(current.id)}` }, body: JSON.stringify({door:number,noteId:door.note?.id || null}) });
+        openResult = await api(`calendars/${current.id}/open`, { method: 'POST', headers: { 'x-writer-token': writerToken(), authorization: `Bearer ${ownerToken(current.id)}` }, body: JSON.stringify({door:number,noteId:door.note?.id || null}) });
       } catch (error) {
         if (pending.isConnected) { modal.close(); showToast(error.message); }
         return;
@@ -794,7 +832,13 @@ function unwrapDoor(door) {
       renderCalendar();
       if (!pending.isConnected || !modal.open) return;
     }
-    if (door.note) showNote(door.note, fresh);
+    if (door.note) {
+      showNote(door.note, fresh);
+      if (fresh) {
+        recordOpeningDay();
+        window.showSnowflakeReward?.(openResult.reward);
+      }
+    }
     else {
       const invite = calendar.owner && !calendar.review;
       openModal(`<button class="modal-close" aria-label="Close">×</button><h2>No note here yet</h2><p class="modal-subtitle">${invite ? 'A little hello can make someone’s day. Invite a friend to tuck a note behind a gift.' : 'There is still a little Christmas wish to keep from this day.'}</p>${invite ? '<div class="empty-door-actions"><button type="button" class="button button-primary button-wide" id="empty-invite">Invite a friend to leave a note →</button><button type="button" class="button button-light button-wide" id="empty-share-card">Share or save an invitation card</button><small>You choose who to send it to. Their message stays private until its day.</small></div>' : ''}`);
@@ -867,9 +911,25 @@ function renderReply(note) {
     const form = mount.querySelector('form');
     const textarea = mount.querySelector('textarea');
     textarea.value = note.ownerReply || '';
+    const suggest = document.createElement('button');
+    suggest.type = 'button';
+    suggest.className = 'text-button';
+    suggest.textContent = 'Suggest a reply';
+    suggest.hidden = !!textarea.value;
+    textarea.after(suggest);
+    textarea.oninput = () => { suggest.hidden = !!textarea.value; };
+    suggest.onclick = () => {
+      if (textarea.value) return;
+      textarea.value = note.promise ? 'I’d love to make that plan happen. When works for you?'
+        : /thank|grateful/i.test(note.body) ? 'Thank you for saying that. I’m grateful for you, too!'
+        : /miss you/i.test(note.body) ? 'I miss you too. Let’s find a day for a call soon.'
+        : 'Your note made me smile. Thank you for thinking of me this Christmas!';
+      textarea.dispatchEvent(new Event('input'));
+      textarea.focus();
+    };
     form.onsubmit = async event => {
       event.preventDefault();
-      const button = form.querySelector('button');
+      const button = form.querySelector('button[type=submit]');
       button.disabled = true;
       try {
         const result = await api(`calendars/${calendar.id}/reply`, { method: 'POST', headers: { authorization: `Bearer ${ownerToken(calendar.id)}` }, body: JSON.stringify({ noteId: note.id, reply: textarea.value }) });

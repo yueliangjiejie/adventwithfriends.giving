@@ -27,7 +27,7 @@ const fs = require('node:fs');
     await owner.locator('#share-now').click();
     await owner.locator('.play-feedback').filter({hasText:'VoiceToSong'}).waitFor();
     await owner.evaluate(()=>Object.defineProperty(navigator, 'share', {configurable:true,value:async data=>{window.shared=data;}}));
-    const song='https://voicetosong.org/music-gift/#open=example_test_gift';
+    const song='https://voicetosong.org/music-gift/#open=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     await owner.locator('#play-music').fill(song);
     await owner.locator('#share-now').click();
     await owner.waitForFunction(song=>window.shared?.text.includes(song),song);

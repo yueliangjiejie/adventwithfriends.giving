@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const { reminderPlan } = vm.runInNewContext(fs.readFileSync('public/season.js', 'utf8') + '\n;({reminderPlan})', { URLSearchParams });
+const plan = (length, date) => reminderPlan({year:2026,length}, new Date(date));
+assert.equal(plan(12,'2026-12-01T10:00').start,'20261213T190000');
+assert.equal(plan(24,'2026-11-30T20:00').count,24);
+assert.equal(plan(12,'2026-12-16T18:59').count,9);
+assert.equal(plan(24,'2026-12-16T19:01').start,'20261217T190000');
+assert.equal(plan(12,'2026-12-24T18:30').count,1);
+assert.equal(plan(24,'2026-12-24T19:00'),null);
+assert.equal(plan(12,'2026-12-25T10:00'),null);
+console.log('PASS reminder dates and end of season');

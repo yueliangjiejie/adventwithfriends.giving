@@ -125,7 +125,7 @@ try {
   const winningKey = (await stored(auroraOrder)).voice_key;
   for (const key of keys) assert.equal(Boolean(await bucket.head(key)), key === winningKey, 'losing uploads must be cleaned up');
 
-  const deluxe = { ...draft('wrap_deluxe'), scene: 'hot_cocoa', voice: recording(30), playlistUrl: 'https://voicetosong.org/music-gift/#open=fixture' };
+  const deluxe = { ...draft('wrap_deluxe'), scene: 'hot_cocoa', voice: recording(30), playlistUrl: 'https://voicetosong.org/music-gift/#open=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' };
   const deluxeOrder = await credit(deluxe.sku);
   await call('POST', { ...deluxe, voice: { ...deluxe.voice, seconds: 1 } });
   await call('POST', deluxe);

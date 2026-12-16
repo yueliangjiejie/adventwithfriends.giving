@@ -4,7 +4,8 @@ import { getPlatformProxy } from 'wrangler';
 import { verifyWebhook } from '@waffo/pancake-ts';
 import { handleCommerce } from '../functions/_lib/commerce.js';
 import catalog from '../public/shop-catalog.json' with { type: 'json' };
-const base = 'http://localhost:8788';
+const base = process.env.TEST_URL || 'http://localhost:8788';
+assert(['localhost','127.0.0.1'].includes(new URL(base).hostname));
 const proxy = await getPlatformProxy({ configPath: 'wrangler.toml', persist: true, remoteBindings: false });
 const db = proxy.env.DB, owner = randomBytes(32).toString('hex'), writer = randomBytes(32).toString('hex'), bob = randomBytes(32).toString('hex');
 const hash = key => createHash('sha256').update(key).digest('hex');
@@ -80,10 +81,11 @@ try {
   const bobOrder = await buy('snowflakes_20', '', bob);
   const bobCal = await calendar(), bobRace = await calendar();
   for (const door of [1, 2, 3]) await api(`calendars/${bobCal}/notes`, 'POST', { ...note(door, 'wrap_gold', 'snowflakes'), writerToken: bob }, bob);
-  assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 5);
-  const responses = await Promise.all([4, 5].map(door => fetch(`${base}/api/calendars/${bobRace}/notes`, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.250' }, body: JSON.stringify({ ...note(door, 'wrap_gold', 'snowflakes'), writerToken: bob }) })));
-  assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]); assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 0);
-  await api(`calendars/${bobCal}`, 'DELETE', null, writer, 200, true); ids.splice(ids.indexOf(bobCal), 1); assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 0, 'deleting notes must not restore spent coins');
+  // Three earned bonuses leave room for exactly one 12-snowflake purchase.
+  assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 20 - 3 * 5 + 3 * 3);
+  const responses = await Promise.all([4, 5].map(door => fetch(`${base}/api/calendars/${bobRace}/notes`, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.250' }, body: JSON.stringify({ ...note(door, 'wrap_aurora', 'snowflakes'), writerToken: bob }) })));
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]); assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 2);
+  await api(`calendars/${bobCal}`, 'DELETE', null, writer, 200, true); ids.splice(ids.indexOf(bobCal), 1); assert.equal((await shop('wallet', 'GET', null, bob)).snowflakes, 2, 'deleting notes must not restore spent coins');
   await event(bobOrder, 'refund.succeeded'); const raceView = await api(`calendars/${bobRace}`, 'GET', null, bob); assert(raceView.doors.filter(door => door.filled).every(door => !door.wrapping));
   console.log('PASS: all eight canonical SKUs; signed replay/concurrent callbacks grant once; private recoverable wallet; cash wrapping credits; FIFO snowflake spending; concurrent overspending rolls back the note; duplicate/invalid submissions do not deduct; future notes stay sealed; refunds revoke funded decoration; deleting calendars never restores spent credits. Checkout provider responses are fixtures, not real payments.');
 } finally {

@@ -16,5 +16,8 @@
   ],
   "calendarGifts": [
     { "id": "calendar_gold", "name": "Velvet & Gold", "amountCents": 799, "scope": "one_calendar", "description": "Emerald and gold wrapping for one 12- or 24-day friends calendar, plus a private countdown you can write yourself. Individual premium note wraps keep their own look." }
+  ],
+  "keepsakes": [
+    { "id": "calendar_book", "name": "Printable Christmas keepsake", "amountCents": 499, "scope": "one_calendar", "description": "One maker’s Christmas booklet with printable A4 pages for the remaining notes and replies on one calendar, available from December 25." }
   ]
 }

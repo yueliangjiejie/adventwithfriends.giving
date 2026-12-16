@@ -5,7 +5,8 @@ const fs = require('node:fs');
 (async () => {
   const { getPlatformProxy } = await import('wrangler');
   const proxy = await getPlatformProxy({ configPath: 'wrangler.toml', persist: true, remoteBindings: false });
-  const db = proxy.env.DB, base = 'http://localhost:8788', orders = [], ids = [];
+  const db = proxy.env.DB, base = process.env.TEST_URL || 'http://localhost:8788', orders = [], ids = [];
+  assert(['localhost','127.0.0.1'].includes(new URL(base).hostname));
   const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined});
   const owner = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -24,7 +25,10 @@ const fs = require('node:fs');
     await guest.locator('#wrapping-payment').selectOption(payment);
     await guest.locator('.wrapping-thumbnail').evaluate(img => img.decode());
     if(door===24&&sku==='wrap_gold') {
-      await guest.locator('#buy-note-snowflakes').click();await guest.locator('#return-to-note-draft').click();
+      assert.match(await guest.locator('.wrapping-status').innerText(), /need 5 more/i);
+      await guest.locator('#buy-note-snowflakes').click();
+      await grant('snowflakes_20', 20, 499);
+      await guest.locator('#return-to-note-draft').click();
       await guest.waitForFunction(()=>document.querySelector('#note-wrapping')?.value==='wrap_gold');
       assert.equal(await guest.locator('#note-body').inputValue(),'A private wrap_gold Christmas note.');
     }
@@ -64,13 +68,12 @@ const fs = require('node:fs');
     const download = owner.waitForEvent('download',{timeout:7000});
     await owner.locator('#story-picture').click();
     await (await download).saveAs('test-results/paid-shop/village-story.png');
-    await grant('snowflakes_20', 20, 499);
     const deluxeOrders = []; for (let i = 0; i < 6; i++) deluxeOrders.push(await grant('wrap_deluxe', 1, 1999));
     await send(id, 24, 'wrap_gold', 'snowflakes');
     await send(id, 1, 'wrap_frosted', 'snowflakes');
     await owner.goto(`${base}/calendar/${id}`); await owner.locator('[data-door="24"].has-premium-wrap').waitFor(); await owner.locator('[data-door="24"]').click(); assert.equal(await owner.locator('.letter-paper').count(), 0, 'future premium wrap must not bypass lock');
     await owner.locator('[data-door="1"]').click(); await owner.locator('.premium-stage.style-wrap_frosted').waitFor(); await owner.locator('#premium-open').click(); await owner.locator('.premium-note-banner').waitFor(); assert((await owner.locator('.letter-paper').textContent()).includes('private wrap_frosted')); await owner.locator('.modal-close').click();
-    await guest.locator('.site-footer [data-wallet]').click(); await guest.locator('.wallet-balance strong').waitFor(); assert.equal(await guest.locator('.wallet-balance strong').innerText(), '7'); await guest.locator('.modal-close').click();
+    await guest.locator('.site-footer [data-wallet]').click(); await guest.locator('.wallet-balance strong').waitFor(); assert.equal(await guest.locator('.wallet-balance strong').innerText(), '13'); await guest.locator('.modal-close').click();
     const scenes = ['snow_globe', 'gingerbread_house', 'royal_gift', 'flying_reindeer', 'hot_cocoa', 'candle_wreath'];
     const id2 = await create(), id3 = await create();
     for (let i = 0; i < scenes.length; i++) {
@@ -89,7 +92,7 @@ const fs = require('node:fs');
       await owner.locator(`.premium-stage.scene-${scenes[i]}`).waitFor();await owner.locator('.premium-stage img').evaluate(img=>img.decode());await owner.screenshot({path:`test-results/paid-shop/${scenes[i]}.png`});await owner.locator('#premium-open').click();await owner.locator('.letter-paper').waitFor();await owner.locator('.modal-close').click();
     }
     const recovery = await browser.newPage({ viewport: { width: 390, height: 844 } }); recovery.on('pageerror', error => errors.push(error.message));
-    await recovery.goto(`${base}/wallet`); await recovery.locator('[data-wallet]').first().click(); await recovery.locator('.wallet-recovery').evaluate(el => el.open = true); await recovery.locator('#restore-wallet-key').fill(writer); await recovery.locator('#restore-wallet button').click(); await recovery.waitForFunction(() => document.querySelector('.wallet-balance strong')?.textContent === '7');
+    await recovery.goto(`${base}/wallet`); await recovery.locator('[data-wallet]').first().click(); await recovery.locator('.wallet-recovery').evaluate(el => el.open = true); await recovery.locator('#restore-wallet-key').fill(writer); await recovery.locator('#restore-wallet button').click(); await recovery.waitForFunction(() => document.querySelector('.wallet-balance strong')?.textContent === '16');
     assert.equal(await recovery.evaluate(() => localStorage.getItem('hf-writer')), writer); await recovery.close();
     await db.prepare('UPDATE shop_grants SET active=0 WHERE order_id=?').bind(deluxeOrders[0]).run();
     await guest.goto(`${base}/calendar/${id}`); await guest.locator('[data-door="2"]').waitFor(); assert.equal(await guest.locator('[data-door="2"].has-premium-wrap').count(), 0, 'refund must revoke only paid appearance'); await guest.locator('[data-door="2"]').click(); await guest.locator('.letter-paper').waitFor(); assert((await guest.locator('.letter-paper').textContent()).includes('private snow_globe')); await guest.locator('.modal-close').click();

@@ -18,7 +18,7 @@ try {
     if(env.WAFFO_CREDENTIAL_ENVIRONMENT!=='test')throw new Error('Confirm the API key’s environment before creating test products. The SDK environment option does not select an API key environment.');
     const catalog = JSON.parse(readFileSync('public/shop-catalog.json', 'utf8'));
     const ids=JSON.parse(readFileSync('config/waffo-products.json','utf8'));
-    for (const item of [...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.calendarGifts]) {
+    for (const item of [...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.calendarGifts, ...catalog.keepsakes]) {
       const existing=products.find(product=>product.name===item.name);
       if(existing){ids.test[item.id]=existing.id;continue;}
       const { product } = await createProduct(item, `advent-shop-${item.id}-v1`);
@@ -33,7 +33,7 @@ try {
     if(!result.data.store?.prodEnabled)throw new Error('Waffo has not approved this store for production payments yet; the live catalog cannot be created or confirmed.');
     const catalog = JSON.parse(readFileSync('public/shop-catalog.json', 'utf8'));
     const ids=JSON.parse(readFileSync('config/waffo-products.json','utf8'));
-    for (const item of [...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.calendarGifts]) {
+    for (const item of [...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.calendarGifts, ...(env.BOOK_DELIVERY_VERIFIED==='true' ? catalog.keepsakes : [])]) {
       const existing=products.find(product=>product.name===item.name);
       if(existing){
         const price=existing.prices?.find(entry=>entry.currency==='USD');

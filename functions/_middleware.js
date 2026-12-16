@@ -9,7 +9,7 @@ const PUBLIC_PAGE_ASSETS = new Map([
   ["/about", "/about.html"],
   ["/privacy", "/privacy.html"],
 ]);
-const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|play\/?|wallet\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
+const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|code\/?|play\/?|wallet\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
 
 // Shipsite keeps lib/site-config.json current with the owner's measurement settings, so every
 // analytics id is read from its analyticsTags; changing an id later needs no code change here.

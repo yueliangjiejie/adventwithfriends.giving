@@ -70,6 +70,8 @@ function checkoutVoice(id, savedAt) {
 checkoutVoice(); // Discard an expired backup on the first visit after checkout.
 window.addEventListener('pageshow', event => {
   if (!event.persisted || typeof calendar === 'undefined' || !calendar || calendar.owner) return;
+  const order = new URLSearchParams(location.search).get('purchase');
+  if (order) return showPurchaseStatus(order);
   if (document.querySelector('#note-form')?.hfVoice?.blob) clearCheckoutVoice(calendar.id);
   else if (new URLSearchParams(location.search).has('door')) restorePaidDraft(calendar.id);
 });
@@ -174,9 +176,10 @@ function watchWrapOffers(moment) {
     container.querySelectorAll('[data-offer]').forEach(item => observer.observe(item));
   };
 }
-function mountWrappingPicker(form, door) {
+function mountWrappingPicker(form, door, sentNote = null) {
   const mount = form.querySelector('.wrapping-picker');
-  const observe = watchWrapOffers('note_wrap');
+  const moment = sentNote ? 'sent_note' : 'note_wrap';
+  const observe = watchWrapOffers(moment);
   let catalog, wallet, status, selection = { sku: 'free' };
   const picker = {
     selection: () => selection,
@@ -195,14 +198,23 @@ function mountWrappingPicker(form, door) {
   function preview() {
     const panel = mount.querySelector('.wrapping-inline-preview');
     panel.innerHTML = premiumStage(selection) + '<span class="wrap-example">Sample note · You made my year a little brighter.</span>';
+    if (sentNote) {
+      const letter = panel.querySelector('.wrap-example');
+      letter.setAttribute('data-clarity-mask','true');
+      letter.textContent = sentNote.body;
+    }
     panel.querySelector('img').classList.add('wrapping-thumbnail');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) panel.querySelector('.premium-stage').classList.add('is-opening');
   }
   async function buy(item, packs) {
     if (form.inert) return;
     form.inert = true;
-    reportWrapEvent('cta_click', packs ? 'snowflake_packs' : item.id);
+    reportWrapEvent('cta_click', packs ? 'snowflake_packs' : item.id, moment);
     try {
+      if (sentNote) {
+        const postSend = {noteId:sentNote.id, wrapSku:item.id, scene:selection.scene};
+        return packs ? await showSnowflakeWallet(postSend) : await beginPaidCheckout(item.id, calendar.id, postSend);
+      }
       if (!await savePaidDraft(form, door)) return;
       const id = calendar.id;
       const leaving = packs ? await showSnowflakeWallet() : await beginPaidCheckout(item.id, id);
@@ -243,10 +255,11 @@ function mountWrappingPicker(form, door) {
       </select>
       <p class="wrapping-status" role="status"></p>
       <div class="wrapping-buy-tools">
+        ${sentNote ? '<button class="button button-primary" type="button" id="apply-note-wrap">Apply to this note</button>' : ''}
         <button class="button button-primary" type="button" id="buy-note-wrap" data-offer="${item.id}" ${available ? '' : 'disabled'}>${status.environment === 'test' ? 'Test checkout' : 'Buy 1 wrap'} · ${money(item.amountCents)}</button>
         ${item.snowflakeCost ? '<button class="button button-light" type="button" id="buy-note-snowflakes" data-offer="snowflake_packs">Get snowflakes</button>' : ''}
       </div>
-      <p>${available ? 'One-time purchase for one note. Your message stays sealed until its date.' : 'Checkout is currently unavailable for this style. Classic wrapping is free.'}</p>`;
+      <p>${sentNote ? 'Your note is already delivered. If it’s opened before you apply the wrap, your credit stays in your wallet.' : available ? 'One-time purchase for one note. Your message stays sealed until its date.' : 'Checkout is currently unavailable for this style. Classic wrapping is free.'}</p>`;
     const scene = detail.querySelector('#deluxe-scene');
     if (scene) {
       scene.value = selection.scene;
@@ -265,10 +278,20 @@ function mountWrappingPicker(form, door) {
       const snow = method.value === 'snowflakes';
       selection.payment = method.value;
       const enough = snow ? wallet.snowflakes >= item.snowflakeCost : wallet.wraps[item.id] > 0;
+      const missing = item.snowflakeCost - wallet.snowflakes;
+      const cost = snow ? item.snowflakeCost + ' snowflakes' : 'one wrap credit';
       detail.querySelector('.wrapping-status').textContent = enough
-        ? `Sending this note will use ${snow ? item.snowflakeCost + ' snowflakes' : 'one wrap credit'}.`
-        : 'Choose free wrapping or get this style before sending.';
+        ? `${sentNote ? 'Wrapping this note' : 'Sending this note'} will use ${cost}.`
+        : missing > 0 ? `You have ${wallet.snowflakes} snowflakes. You need ${missing} more for this wrap.`
+        : item.snowflakeCost ? 'You can use snowflakes instead of a wrap credit.' : 'Deluxe uses one matching wrap credit.';
+      if (sentNote) {
+        const apply = detail.querySelector('#apply-note-wrap');
+        apply.hidden = !enough;
+        apply.textContent = 'Apply for ' + cost;
+        apply.onclick = () => applySentWrapping(form, sentNote, selection);
+      }
       detail.querySelector('#buy-note-wrap').hidden = enough;
+      if(item.snowflakeCost)detail.querySelector('#buy-note-snowflakes').hidden = enough || missing <= 0;
     };
     method.onchange = describe;
     describe();
@@ -290,7 +313,7 @@ function mountWrappingPicker(form, door) {
   form.hfWrapping = picker;
   return picker;
 }
-async function beginPaidCheckout(sku, calendarId = calendar?.id || '') {
+async function beginPaidCheckout(sku, calendarId = calendar?.id || '', postSend) {
   try {
     const token = writerToken();
     if (localStorage.getItem('hf-writer') !== token) return showToast('Enable browser storage before checkout so your purchase can return to this wallet.');
@@ -299,14 +322,16 @@ async function beginPaidCheckout(sku, calendarId = calendar?.id || '') {
     const pendingKey = sku === 'calendar_gold' ? 'hf-checkout-calendar-'+calendarId : `hf-checkout-${sku}`;
     const clientKey = localGet(pendingKey) || crypto.randomUUID();
     localSet(pendingKey, clientKey);
-    const response = await fetch('/api/shop/checkout', { method: 'POST', headers: { 'content-type': 'application/json', ...paymentHeaders() }, body: JSON.stringify({ sku, calendarId, clientKey }) });
+    const response = await fetch('/api/shop/checkout', { method: 'POST', headers: { 'content-type': 'application/json', ...paymentHeaders() }, body: JSON.stringify({ sku, calendarId, clientKey, ...postSend }) });
     const data = await response.json();
     if (data.orderId) { localSet(`hf-purchase-${calendarId || 'wallet'}`, data.orderId); localSet('hf-wallet-last-order', data.orderId); }
     if (!response.ok) { if (data.orderId) return showPurchaseStatus(data.orderId); throw new Error(data.error || 'Checkout is not available.'); }
     const destination = new URL(data.checkoutUrl);
     if (destination.protocol !== 'https:' || !(destination.hostname === 'pancake.waffo.ai' || destination.hostname.endsWith('.waffo.ai'))) throw new Error('The checkout address could not be verified.');
     // Back from checkout reuses the calendar's existing door deep link.
-    if (calendarId && calendar?.id === calendarId && !calendar.owner) {
+    if (postSend) {
+      history.replaceState(history.state, '', '/calendar/'+encodeURIComponent(calendarId)+'?purchase='+data.orderId);
+    } else if (calendarId && calendar?.id === calendarId && !calendar.owner) {
       const draft = JSON.parse(localGet(draftKey(calendarId)) || 'null');
       if (draft?.door) history.replaceState(history.state, '', location.pathname + '?door=' + draft.door);
     }
@@ -314,12 +339,15 @@ async function beginPaidCheckout(sku, calendarId = calendar?.id || '') {
     return true;
   } catch (error) { showToast(error.message || 'Checkout could not open. Your wallet is unchanged.'); }
 }
-async function showSnowflakeWallet() {
+async function showSnowflakeWallet(postSend) {
   try {
     const [catalog, wallet, status] = await Promise.all([getPaidCatalog(), api('shop/wallet', { headers: paymentHeaders() }), api('shop/status')]);
-    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">YOUR CHRISTMAS WRAPPING WALLET</p><h2>A little sparkle to send.</h2><div class="wallet-balance"><strong>${wallet.snowflakes}</strong><span>snowflakes · ${wallet.environment === 'test' ? 'test wallet' : 'no expiry'}</span></div><p class="modal-subtitle">Snowflakes buy special wrapping: Gold foil 5, Frosted 8, Northern lights 12. Your balance is used only when a note is sent. Classic gifts are always free.</p><div class="wallet-packs">${catalog.snowflakePacks.map(item => `<button class="button button-primary" data-buy-pack="${item.id}" ${status.availableSkus.includes(item.id) ? '' : 'disabled'}>${item.quantity} snowflakes · ${money(item.amountCents)}</button>`).join('')}</div>${!status.salesOpen ? '<p class="external-note">Purchases are not open yet. No payment is collected here.</p>' : status.environment === 'test' ? '<p class="external-note">Waffo test checkout only. No real paid ownership is granted in production.</p>' : ''}<h3>Your unused wraps</h3><ul class="wallet-wraps">${catalog.noteStyles.map(item => `<li><span>${escapeHTML(item.name)}</span><strong>${wallet.wraps[item.id] || 0}</strong></li>`).join('')}</ul><details class="wallet-recovery"><summary>Save or restore my private wallet key</summary><p>This browser holds your wallet and writing identity. Save the private key before switching devices or clearing browser data. Anyone with it can spend the wallet and reread your original notes.</p><input class="text-input" type="password" id="wallet-key" value="${writerToken()}" readonly aria-label="Private wallet recovery key"><button class="button button-light" id="copy-wallet-key">Copy private key</button><form id="restore-wallet"><label class="field-label" for="restore-wallet-key">Restore on this device</label><p>Restoring switches your writing identity. Save the current wallet key first.</p><input class="text-input" id="restore-wallet-key" type="password" minlength="64" maxlength="64" autocomplete="off" required><button class="button button-light">Restore wallet</button></form></details>${wallet.orders.length ? `<h3>Recent purchases</h3><div class="wallet-orders">${wallet.orders.map(order => `<button class="text-button" data-wallet-order="${order.id}">${escapeHTML([...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.calendarGifts].find(item => item.id === order.sku)?.name || order.sku)} · ${money(order.amountCents)} · ${escapeHTML(order.status)}</button>`).join('')}</div>` : ''}<p class="external-note">One-time purchases, no subscription. One wrap credit decorates one note when you send it. <a href="/terms">Terms and refund policy</a> · <a href="mailto:hello@adventwithfriends.giving">Get help</a></p>`);
+    openModal(`<button class="modal-close" aria-label="Close">×</button><p class="eyebrow">YOUR CHRISTMAS WRAPPING WALLET</p><h2>A little sparkle to send.</h2><div class="wallet-balance"><strong>${wallet.snowflakes}</strong><span>snowflakes · ${wallet.environment === 'test' ? 'test wallet' : 'no expiry'}</span></div><p class="modal-subtitle">Snowflakes buy special wrapping: Gold foil 5, Frosted 8, Northern lights 12. You spend earned snowflakes first, then purchased ones. You only spend them when sending or wrapping a note. Classic gifts are always free.</p><div class="wallet-packs">${catalog.snowflakePacks.map(item => `<button class="button button-primary" data-buy-pack="${item.id}" ${status.availableSkus.includes(item.id) ? '' : 'disabled'}>${item.quantity} snowflakes · ${money(item.amountCents)}</button>`).join('')}</div>${!status.salesOpen ? '<p class="external-note">Purchases are not open yet. No payment is collected here.</p>' : status.environment === 'test' ? '<p class="external-note">Waffo test checkout only. No real paid ownership is granted in production.</p>' : ''}<h3>Your unused wraps</h3><ul class="wallet-wraps">${catalog.noteStyles.map(item => `<li><span>${escapeHTML(item.name)}</span><strong>${wallet.wraps[item.id] || 0}</strong></li>`).join('')}</ul><details class="wallet-recovery"><summary>Save or restore my private wallet key</summary><p>This browser holds your wallet and writing identity. Save the private key before switching devices or clearing browser data. Anyone with it can spend the wallet and reread your original notes.</p><input class="text-input" type="password" id="wallet-key" value="${writerToken()}" readonly aria-label="Private wallet recovery key"><button class="button button-light" id="copy-wallet-key">Copy private key</button><form id="restore-wallet"><label class="field-label" for="restore-wallet-key">Restore on this device</label><p>Restoring switches your writing identity. Save the current wallet key first.</p><input class="text-input" id="restore-wallet-key" type="password" minlength="64" maxlength="64" autocomplete="off" required><button class="button button-light">Restore wallet</button></form></details>${wallet.orders.length ? `<h3>Recent purchases</h3><div class="wallet-orders">${wallet.orders.map(order => `<button class="text-button" data-wallet-order="${order.id}">${escapeHTML([...catalog.snowflakePacks, ...catalog.noteStyles, ...catalog.calendarGifts, ...(catalog.keepsakes || [])].find(item => item.id === order.sku)?.name || order.sku)} · ${money(order.amountCents)} · ${escapeHTML(order.status)}</button>`).join('')}</div>` : ''}<p class="external-note">One-time purchases, no subscription. One credit wraps one note before it’s opened. <a href="/terms">Terms and refund policy</a> · <a href="mailto:hello@adventwithfriends.giving">Get help</a></p>`);
     modalContent.querySelector('.modal-close').onclick = () => modal.close();
-    if(calendar&&!calendar.owner&&localGet(draftKey(calendar.id))) {
+    if (postSend) {
+      const back=document.createElement('button');back.className='button button-light button-wide';back.textContent='Back to my sent note';back.id='return-to-sent-note';
+      back.onclick=()=>restoreSentWrapping(postSend);modalContent.querySelector('.wallet-packs').after(back);
+    } else if(calendar&&!calendar.owner&&localGet(draftKey(calendar.id))) {
       const back=document.createElement('button');back.className='button button-light button-wide';back.textContent='Back to my saved note draft';back.id='return-to-note-draft';
       back.onclick=()=>restorePaidDraft(calendar.id);modalContent.append(back);
     }
@@ -327,7 +355,7 @@ async function showSnowflakeWallet() {
       button.dataset.offer = button.dataset.buyPack;
       button.onclick = () => {
         reportWrapEvent('cta_click', button.dataset.buyPack, 'wallet');
-        beginPaidCheckout(button.dataset.buyPack);
+        beginPaidCheckout(button.dataset.buyPack,calendar?.id||'',postSend);
       };
     });
     watchWrapOffers('wallet')(modalContent);
@@ -336,7 +364,7 @@ async function showSnowflakeWallet() {
     modalContent.querySelector('#restore-wallet').onsubmit = async event => {
       event.preventDefault(); const key = modalContent.querySelector('#restore-wallet-key').value.trim();
       if (!/^[a-f0-9]{64}$/.test(key)) return showToast('Paste the 64-character private wallet key.');
-      try { const restored = await api('shop/wallet', { headers: { 'x-writer-token': key } }); if (!restored.exists) return showToast('No purchases were found for that key. Check it and try again.'); localSet('hf-writer', key); await showSnowflakeWallet(); showToast('Your wallet and writing identity are restored.'); } catch (error) { showToast(error.message); }
+      try { const restored = await api('shop/wallet', { headers: { 'x-writer-token': key } }); if (!restored.exists) return showToast('No purchases were found for that key. Check it and try again.'); localSet('hf-writer', key); if(calendar && calendar.mode !== 'story') await loadCalendar(calendar.id); await showSnowflakeWallet(); showToast('Your wallet and writing identity are restored.'); } catch (error) { showToast(error.message); }
     };
   } catch (error) { showToast(error.message); }
 }

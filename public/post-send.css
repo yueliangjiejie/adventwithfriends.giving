@@ -1,0 +1,12 @@
+.sent-extras { display:grid; gap:8px; margin:16px 0; }
+.sent-extras button { display:flex; align-items:center; gap:12px; min-width:0; padding:10px 14px; text-align:left; border:1px solid #c9a46288; border-radius:12px; background:#163f34; color:#fff4dc; }
+.sent-extras button:hover,.sent-extras button:focus-visible { background:#245542; border-color:#f8d386; }
+.sent-extras img { object-fit:contain; flex:none; }
+.sent-extras strong,.sent-extras small { display:block; line-height:1.4; }
+.sent-extras strong { font:700 17px/1.25 var(--serif); }
+.sent-extras small { margin-top:4px; color:#f3d796 !important; font-size:13px; }
+#sent-wrapping .wrap-example { position:relative; display:block; inset:auto; margin-top:8px; padding:12px; white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; font:16px/1.45 var(--serif); }
+#sent-wrapping .wrapping-picker { padding-top:0; border:0; }
+#sent-wrapping .wrapping-buy-tools { display:grid; }
+#sent-wrapping .wrap-preview-actions .text-button { color:#31513f !important; }
+@media (prefers-reduced-motion:reduce) { #sent-wrapping .wrap-example { animation:none; } }

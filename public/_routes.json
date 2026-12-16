@@ -9,6 +9,8 @@
     "/analytics-config.js", "/analytics.js", "/winter-scene.js", "/ui-icons.js",
     "/help.js", "/shared-magic.js", "/gift-board.js", "/how-it-works.js",
     "/why-play.js", "/checkout.js", "/pricing.js", "/surprises.js", "/playlist-link.js",
+    "/season.css", "/reciprocal.css", "/rewards.css", "/post-send.css",
+    "/season.js", "/reciprocal.js", "/rewards.js", "/post-send.js",
     "/paid-shop.js", "/site-events.js", "/app.js"
   ]
 }

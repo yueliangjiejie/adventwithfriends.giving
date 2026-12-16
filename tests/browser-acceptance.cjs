@@ -3,7 +3,7 @@ const {execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined});
  const base=process.env.TEST_URL||'http://localhost:8788';
  const reviewTested=Boolean(process.env.WRANGLER_BIN && new URL(base).hostname==='localhost');
  const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',reducedMotion:'reduce'});
@@ -27,7 +27,7 @@ const fs=require('node:fs');
   assert(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));fs.mkdirSync('docs/previews',{recursive:true});await owner.screenshot({path:'docs/previews/live-local-mobile.png',fullPage:true});
   if(reviewTested) {
    const year=new Date().getFullYear();execFileSync(process.execPath,[process.env.WRANGLER_BIN,'d1','execute','DB','--local','--command',`UPDATE calendars SET calendar_year=${year-1} WHERE id='${id}'; INSERT OR IGNORE INTO opened_doors(calendar_id,door) VALUES ${Array.from({length:24},(_,i)=>"('"+id+"',"+(i+1)+")").join(',')}`],{stdio:'pipe'});
-   await owner.reload();await owner.waitForSelector('#review-all');assert.equal(await owner.locator('.tree-ornament').count(),24);await owner.locator('#review-all').click();await owner.waitForSelector('.review-note');assert.equal(await owner.locator('.review-note').count(),2);await owner.locator('.modal-close').click();
+   await owner.reload();await owner.waitForSelector('#review-all');assert.equal(await owner.locator('.tree-ornament').count(),24);await owner.locator('#review-all').click();await owner.waitForSelector('#modal-content .review-note');assert.equal(await owner.locator('#modal-content .review-note').count(),2);await owner.locator('.modal-close').click();
    // Exercise the download fallback consistently on browsers with native file sharing.
    await owner.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}));
    const downloaded=owner.waitForEvent('download',{timeout:10000});await owner.getByRole('button',{name:'Save our 24 days poster'}).click();const download=await downloaded;await download.saveAs('docs/previews/keepsake-poster.png');
