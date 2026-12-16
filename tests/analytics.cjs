@@ -1,6 +1,6 @@
 // QA guard for the shared production analytics loader (change: 统计装到正式站 — gtm).
 // Asserts, per the analytics-gtm change:
-//   1. every served HTML page includes the shared /analytics.js loader (route check);
+//   1. public pages load analytics once, while gift recipients stay private;
 //   2. the loader reads analyticsTags, mirrors lib/site-config.json exactly and
 //      hardcodes no vendor id anywhere else (and reads none from the environment);
 //   3. every URL named in the loader belongs to the five analytics vendors;
@@ -37,61 +37,51 @@ assert.ok(tags, 'lib/site-config.json must define analyticsTags');
 
 const loader = read('public/analytics.js');
 
-// 1. Route check: every HTML page under public/ loads the shared loader.
+// 1. Public pages use the shared loader. Private links never load vendor tags.
 const htmlFiles = listHtmlFiles(publicDir);
 assert.ok(htmlFiles.length > 0, 'expected HTML pages under public/');
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   const label = path.relative(publicDir, file);
-  assert.match(
-    html,
-    /<script[^>]*\ssrc=["']\/analytics\.js/,
-    `${label} must load the shared /analytics.js loader`
-  );
+  const privateLink = ['gift.html', 'countdown.html'].includes(label);
+  const scripts = [...html.matchAll(/<script[^>]*\ssrc=["']([^"'?]+)/g)].map(m => m[1]);
+  for (const src of ['/analytics-config.js', '/analytics.js']) {
+    assert.equal(scripts.filter(s => s === src).length, privateLink ? 0 : 1, label + ' ' + src);
+  }
+  assert(!scripts.some(s => /^https?:|^\/\/|^\/(clarity|analytics-boot)\.js/.test(s)), label+' must not bootstrap vendors separately');
+  if (privateLink) assert(scripts.includes('/site-events.js'),label+' needs the sender-only event helper');
+  else assert(scripts.indexOf('/analytics-config.js') < scripts.indexOf('/analytics.js'),label+' must load settings first');
 }
-const home = read('public/index.html');
-assert.equal(count(home, 'src="/analytics.js"'), 1, 'the home route must load /analytics.js exactly once');
 
 // 2. The loader reads analyticsTags and hardcodes no id anywhere else.
 assert.match(loader, /analyticsTags/, 'loader must read analyticsTags');
 assert.doesNotMatch(loader, /process\.env/, 'analytics ids must never be read from environment variables');
 assert.match(loader, /location\.hostname\s*!==\s*PRODUCTION_HOSTNAME/, 'loader must stay idle off the production hostname, so previews never fire tags');
 
-const mirrorValue = (field) => {
-  const hit = loader.match(new RegExp(`${field}:\\s*'([^']+)'`));
-  assert.ok(hit, `loader analyticsTags mirror must define ${field}`);
-  return hit[1];
-};
-
+const mirror = read('public/analytics-config.js');
+assert.deepEqual(JSON.parse(mirror.match(/window\.analyticsTags\s*=\s*({[\s\S]*?});/)[1]),tags);
+assert.match(loader, /window\.analyticsTags/);
+for (const value of [tags.ga4, tags.clarity, tags.gtm, tags.cloudflare, tags.plausible?.src].filter(Boolean)) {
+  assert.equal(count(loader,value),0,'No vendor ID or script URL literal in the loader');
+}
 if (tags.ga4) {
-  assert.equal(mirrorValue('ga4'), tags.ga4, 'ga4 must mirror lib/site-config.json');
-  assert.equal(count(loader, tags.ga4), 1, 'ga4 id must appear only inside the analyticsTags mirror');
   assert.doesNotMatch(loader, /gtag\/js\?id=G-/, 'ga4 id must not be hardcoded into a script URL');
   assert.match(loader, /gtag\('config',\s*analyticsTags\.ga4\)/, 'GA4 config must use the analyticsTags value');
 }
 if (tags.clarity) {
-  assert.equal(mirrorValue('clarity'), tags.clarity, 'clarity must mirror lib/site-config.json');
-  assert.equal(count(loader, tags.clarity), 1, 'clarity id must appear only inside the analyticsTags mirror');
   assert.doesNotMatch(loader, /clarity\.ms\/tag\/[A-Za-z0-9]/, 'clarity id must not be hardcoded into a script URL');
 }
 if (tags.gtm) {
-  assert.equal(mirrorValue('gtm'), tags.gtm, 'gtm must mirror lib/site-config.json');
-  assert.equal(count(loader, tags.gtm), 1, 'gtm id must appear only inside the analyticsTags mirror');
   assert.doesNotMatch(loader, /gtm\.js\?id=GTM-/, 'gtm id must not be hardcoded into a script URL');
   assert.match(loader, /'gtm\.start':\s*Date\.now\(\),\s*event:\s*'gtm\.js'/, 'GTM bootstrap must push gtm.start before the script');
 }
 if (tags.cloudflare) {
-  assert.equal(mirrorValue('cloudflare'), tags.cloudflare, 'cloudflare must mirror lib/site-config.json');
-  assert.equal(count(loader, tags.cloudflare), 1, 'cloudflare token must appear only inside the analyticsTags mirror');
   assert.doesNotMatch(loader, /\{"token":/, 'cloudflare token must not be hardcoded into a beacon attribute');
   assert.match(loader, /JSON\.stringify\(\{\s*token:\s*analyticsTags\.cloudflare\s*\}\)/, 'cloudflare token must be built from analyticsTags');
 }
 if (tags.plausible && tags.plausible.src) {
-  assert.equal(mirrorValue('src'), tags.plausible.src, 'plausible.src must mirror lib/site-config.json');
-  assert.equal(count(loader, tags.plausible.src), 1, 'plausible src must appear only inside the analyticsTags mirror');
   assert.match(loader, /plausibleScript\.src\s*=\s*analyticsTags\.plausible\.src/, 'plausible src must come from analyticsTags');
   if (tags.plausible.domain) {
-    assert.equal(mirrorValue('domain'), tags.plausible.domain, 'plausible.domain must mirror lib/site-config.json');
     assert.match(loader, /setAttribute\('data-domain',\s*analyticsTags\.plausible\.domain\)/, 'plausible domain must come from analyticsTags');
   }
 }
@@ -131,4 +121,4 @@ for (const token of ['https://cloudflareinsights.com', 'https://www.googletagman
   assert.ok(connectTokens.includes(token), `CSP connect-src must allow ${token}`);
 }
 
-console.log(`PASS: analytics QA - ${htmlFiles.length} HTML page(s) load /analytics.js; tag ids mirror lib/site-config.json analyticsTags; ${urls.length} loader URL(s) vendor-allowlisted; CSP script-src/connect-src allow the vendor hosts.`);
+console.log(`PASS: analytics QA - ${htmlFiles.length} HTML files checked for single loading and private-link exclusions; tag ids mirror lib/site-config.json analyticsTags; ${urls.length} loader URL(s) vendor-allowlisted; CSP script-src/connect-src allow the vendor hosts.`);

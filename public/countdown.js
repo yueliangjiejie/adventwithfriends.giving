@@ -32,7 +32,7 @@ const messages = [
 ];
 function track(name) {
   if (!recipient && !navigator.webdriver) window.siteEvents?.track(name, {
-    moment:'countdown',offer_id:'calendar_gold',variant:'letters',
+    moment:'countdown',offer_id:'calendar_gold',variant:'letters',operation:'countdown',
     ...(name==='page_view' && !id && (!document.referrer || new URL(document.referrer).origin!==location.origin) ? {entrance:true} : {})
   });
 }

@@ -65,7 +65,7 @@ function paint() {
   const wrap = {sku, scene:sku === 'wrap_deluxe' ? fields.scene.value : null};
   $('#sample').innerHTML = premiumStage(wrap);
   for (const b of $('#styles').children) b.setAttribute('aria-pressed', b.dataset.sku === sku);
-  $('#price').textContent = 'Free preview · ' + money(catalog.find(x => x.id === sku).amountCents) + ' to send once';
+  $('#price').textContent = 'Preview for free. Use a matching wrap credit or buy one for ' + money(catalog.find(x => x.id === sku).amountCents) + '.';
 }
 function edit() {
   $('#editor').hidden = false; $('#viewer').hidden = true; $('#sent').hidden = false;
@@ -171,7 +171,7 @@ function finish(id) {
   surpriseCleanup(); form.reset(); draft = null;
   sharePanel(id);
   notice.textContent = 'Your gift is ready!';
-  track('first_paid_use',offer());
+  track('first_paid_use',{...offer(),plan_id:sku});
   $('#sent').insertAdjacentHTML('beforeend','<a href="/gift">Make another gift</a>');
   try { localStorage.setItem('hf-sent-'+id,new Date().toLocaleDateString()); }
   catch { notice.textContent = 'Keep a copy of this link. Your browser could not save it.'; }

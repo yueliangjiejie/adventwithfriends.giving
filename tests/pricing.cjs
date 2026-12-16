@@ -11,18 +11,21 @@ const fs=require('node:fs');
  await page.route('https://fonts.googleapis.com/**',route=>route.abort());
  try{
   const response=await page.goto(`${base}/pricing`);assert.equal(response.status(),200);
-  await page.waitForSelector('#pricing-title');assert.equal(await page.title(),'Advent With Friends Pricing | Free Calendar & Gifts From $2.99');
+  await page.waitForSelector('.pricing-intro [data-pricing-create]');assert.equal(await page.title(),'Advent With Friends Pricing | Free Calendar & Gifts From $2.99');
   const html=await response.text();assert(html.includes('<title>Advent With Friends Pricing | Free Calendar & Gifts From $2.99</title>'));
   assert(html.includes('property="og:url" content="https://adventwithfriends.giving/pricing"'));
-  for(const selector of ['#free-plan-title','#pricing-faq-title']){
+  for(const selector of ['#free-plan-title','#pricing-faq-title','.plan-availability>span']){
    const brightness=await page.locator(selector).evaluate(el=>{const [r,g,b]=getComputedStyle(el).color.match(/\d+/g).map(Number);return(.2126*r+.7152*g+.0722*b)/255;});
-   assert(brightness<.4,'Paper-panel headings need dark, readable text');
+   assert(brightness<.4,selector+' needs dark, readable text on paper');
   }
   const summary=await page.locator('.pricing-faq summary').first().boundingBox(),toggle=await page.locator('.pricing-faq .help-toggle').first().boundingBox();
   assert(toggle.x+toggle.width>summary.x+summary.width-20,'FAQ toggle belongs at the right edge');
   assert.equal(await page.locator('.price-card').count(),2);assert.equal(await page.locator('.plan-price strong').innerText(),'$0');
   assert((await page.locator('.pricing-disclosure').innerText()).includes('live checkout is not open'));
   assert.equal(await page.locator('[data-pricing-buy]').count(),0);
+  assert.equal(await page.locator('.gift-options b').filter({hasText:'Preview only'}).count(),3);
+  assert.match(await page.locator('.shop-payment-flow').innerText(),/Create gift link/);
+  assert.match(await page.locator('.pricing-included').innerText(),/private countdown/i);
   assert((await page.locator('.boutique-sale-status').innerText()).includes('checkout is not open'));
   assert.equal(await page.locator('.top-nav [data-pricing-link]').count(),1,'Pricing is easy to find while purchases are clearly marked as not open');
   for(const [sku,amount] of [['snowflakes_20','$4.99'],['snowflakes_45','$9.99'],['snowflakes_100','$19.99'],['wrap_gold','$2.99'],['wrap_frosted','$4.99'],['wrap_aurora','$9.99'],['wrap_deluxe','$19.99'],['calendar_gold','$7.99']])assert((await page.locator(`[data-shop-product="${sku}"]`).innerText()).includes(amount));
@@ -32,6 +35,8 @@ const fs=require('node:fs');
   for(const width of [1280,813,390,320]){
    await page.setViewportSize({width,height:863});await page.evaluate(()=>scrollTo(0,0));
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow at ${width}`);
+   const free=await page.locator('.pricing-intro [data-pricing-create]').boundingBox();
+   assert(free && free.y+free.height<700,'Free creation is visible before scrolling');
    assert(await page.locator('.site-footer [data-pricing-link]').isVisible());
    const navigation=await page.locator('.top-nav').boundingBox();assert(navigation.x+navigation.width<=width);
    if(width===1280||width===390){fs.mkdirSync('docs/previews',{recursive:true});await page.screenshot({path:`docs/previews/pricing-${width}.png`,fullPage:true});}
@@ -47,6 +52,8 @@ const fs=require('node:fs');
   await page.locator('.boutique-pricing-link').click();await page.waitForSelector('#pricing-title');
   await page.route('**/api/shop/status',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({salesOpen:true,environment:'prod',availableSkus:['calendar_gold']})}));
   await page.reload();await page.waitForSelector('[data-pricing-buy]');
+  assert.match(await page.locator('[data-gift-choice=calendar_gold] b').innerText(),/\$7.99/);
+  assert.match(await page.locator('[data-gift-choice=wrap_gold] b').innerText(),/Preview only/);
   assert((await page.locator('[data-pricing-buy]').innerText()).includes('$7.99'));
   await page.locator('[data-pricing-buy]').click();await page.waitForSelector('#owner-name');
   await page.locator('#owner-name').fill('Pricing check');await page.locator('.create-cta').click();await page.waitForURL('**/calendar/*');await page.waitForSelector('#delete-calendar');

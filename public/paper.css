@@ -816,6 +816,7 @@ dialog > div {
 
 .price-card-boutique .plan-availability { color: #8a6420 !important; }
 
+.price-card-boutique .plan-availability > span,
 .price-card-boutique .plan-summary,
 .price-card-boutique .plan-features li,
 .price-card-boutique .plan-footnote,

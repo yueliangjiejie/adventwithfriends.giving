@@ -1,5 +1,3 @@
-import siteConfig from "../lib/site-config.json";
-
 // Public editorial routes have static HTML files so crawlers can read their content before
 // JavaScript runs. Calendar and invite routes still use the app shell and remain noindex.
 const PUBLIC_PAGE_ASSETS = new Map([
@@ -10,62 +8,6 @@ const PUBLIC_PAGE_ASSETS = new Map([
   ["/privacy", "/privacy.html"],
 ]);
 const APP_ROUTE = /^\/(calendar\/[A-Za-z0-9-]+\/?|c\/[A-Za-z0-9-]+\/?|code\/?|play\/?|wallet\/?|pricing\/?|how-it-works\/?|faq\/?|about\/?|privacy\/?)$/;
-
-// Shipsite keeps lib/site-config.json current with the owner's measurement settings, so every
-// analytics id is read from its analyticsTags; changing an id later needs no code change here.
-const ANALYTICS_TAGS = siteConfig?.analyticsTags;
-
-const escapeAttribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-
-// Builds the production measurement tags — GA4, Clarity, GTM, the Cloudflare Web Analytics
-// beacon and Plausible — each only when its key exists in analyticsTags. The vendor hosts
-// written below are the only remote addresses in the injected code; Plausible's script URL
-// is never hardcoded, it is read from the config.
-function analyticsScript(tags) {
-  if (!tags || typeof tags !== 'object') return '';
-  const scripts = [];
-  // GA4, Clarity and GTM bootstrap in the same-origin /analytics-boot.js: the
-  // production CSP (public/_headers) sets script-src without 'unsafe-inline',
-  // so inline bootstrap would be blocked by the browser. The measurement ids
-  // travel as data attributes the boot file reads, so they still come only
-  // from the config import, and previews (which inject nothing) are unaffected.
-  if (tags.ga4 || tags.clarity || tags.gtm) {
-    const bootData = [
-      tags.ga4 ? ` data-ga4="${escapeAttribute(tags.ga4)}"` : '',
-      tags.clarity ? ` data-clarity="${escapeAttribute(tags.clarity)}"` : '',
-      tags.gtm ? ` data-gtm="${escapeAttribute(tags.gtm)}"` : '',
-    ].join('');
-    scripts.push(`<script src="/analytics-boot.js"${bootData}></script>`);
-  }
-  if (tags.ga4) {
-    scripts.push(`<script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tags.ga4)}"></script>`);
-  }
-  if (tags.clarity) {
-    scripts.push(`<script async src="https://www.clarity.ms/tag/${encodeURIComponent(tags.clarity)}"></script>`);
-  }
-  if (tags.gtm) {
-    scripts.push(`<script async src="https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tags.gtm)}"></script>`);
-  }
-  if (tags.cloudflare) {
-    scripts.push(`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: tags.cloudflare })}'></script>`);
-  }
-  if (tags.plausible?.src) {
-    const domain = tags.plausible.domain ? ` data-domain="${escapeAttribute(tags.plausible.domain)}"` : '';
-    scripts.push(`<script defer${domain} src="${escapeAttribute(tags.plausible.src)}"></script>`);
-  }
-  return scripts.join('');
-}
-
-// Measurement runs on the production deployment only: preview deployments (*.pages.dev) and
-// local dev serve HTML without any of these tags.
-function isProductionDeployment(env, url) {
-  if (!env.PUBLIC_ORIGIN) return false;
-  try {
-    return url.host === new URL(env.PUBLIC_ORIGIN).host;
-  } catch {
-    return false;
-  }
-}
 
 async function appShell(context, url) {
   if (!context.env.ASSETS) return null;
@@ -88,16 +30,9 @@ export async function onRequest(context) {
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
   const match = url.pathname.match(/^\/(?:calendar|c)\/([a-zA-Z0-9-]+)\/?$/);
   const playground = /^\/(play|wallet)\/?$/.test(url.pathname);
-  // The app shell already loads analytics.js asynchronously. Injecting a second
-  // set puts external deferred scripts ahead of the calendar's startup code.
-  const hasLoader = url.pathname === '/' || APP_ROUTE.test(url.pathname);
-  const analytics = !hasLoader && isProductionDeployment(context.env, url) ? analyticsScript(ANALYTICS_TAGS) : '';
-  if (!match && !playground) {
-    if (!analytics) return response;
-    return new HTMLRewriter()
-      .on('head', {element(el) {el.append(analytics, {html: true});}})
-      .transform(response);
-  }
+  // Public HTML loads analytics-config.js and analytics.js once in the page.
+  // Injecting vendor scripts here as well would double-count editorial visits.
+  if (!match && !playground) return response;
 
   let title = /^\/wallet\/?$/.test(url.pathname) ? 'Snowflake Wallet | Advent With Friends' : playground ? 'Christmas Playground | Advent With Friends' : 'Advent Calendar — Advent With Friends';
   if (match && context.env.DB) {
@@ -112,7 +47,6 @@ export async function onRequest(context) {
   headers.set('x-robots-tag', 'noindex, nofollow');
   const html = new Response(response.body, {status: response.status, headers});
   const rewriter = new HTMLRewriter();
-  if (analytics) rewriter.on('head', {element(el) {el.append(analytics, {html: true});}});
   return rewriter
     .on('section.seo-fallback', {element(el) {el.replace(`<section class="loading-state" role="status"><div class="loading-snow">✦</div><p>${playground ? 'Getting the Christmas games ready…' : 'Unwrapping your calendar…'}</p></section>`, {html: true});}})
     .on('title', {element(el) {el.setInnerContent(title);}})

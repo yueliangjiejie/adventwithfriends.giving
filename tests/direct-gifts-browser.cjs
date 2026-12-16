@@ -17,6 +17,7 @@ const assert = require('node:assert/strict');
   const friend = await browser.newPage({viewport:{width:320,height:760},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const order = randomUUID(), errors = [], external = [];
   let pending, gift, actor, paid = false;
+  let checkouts = 0;
   try {
     for (const page of [sender,friend]) {
       page.setDefaultTimeout(8000);
@@ -34,6 +35,7 @@ const assert = require('node:assert/strict');
     await sender.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:text=>{window.copiedGift=text;}}}));
     await sender.route('**/api/shop/status', r=>r.fulfill({json:{salesOpen:true,availableSkus:['wrap_gold'],environment:'test'}}));
     await sender.route('**/api/shop/checkout', r=>{
+      checkouts++;
       pending = r.request().postDataJSON();
       actor = createHash('sha256').update(r.request().headers()['x-writer-token']).digest('hex');
       return r.fulfill({json:{orderId:order,checkoutUrl:'https://pancake.waffo.ai/fixture'}});
@@ -98,6 +100,12 @@ const assert = require('node:assert/strict');
     ]);
     paid = true;
     await sender.getByText('Check payment status',{exact:true}).click();
+    await sender.getByText('Create gift link →').waitFor();
+    await sender.reload();
+    await sender.getByText('Create gift link →').waitFor();
+    assert.equal(await sender.locator('#sent input').count(),0);
+    assert.equal(await sender.locator('textarea').inputValue(),revised);
+    assert.equal(checkouts,1);
     await sender.getByText('Create gift link →').click();
     gift = await sender.locator('#sent input').inputValue();
     assert.match(gift,/\/gift#[0-9a-f-]{36}$/);

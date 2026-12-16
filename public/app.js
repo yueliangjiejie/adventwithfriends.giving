@@ -71,6 +71,17 @@ function reportPageView() {
   reportSiteEvent("page_view");
 }
 
+// One start per form, including a prefilled form submitted without typing.
+function watchTaskStart(form, operation) {
+  function start() {
+    form.removeEventListener('input', start);
+    form.removeEventListener('submit', start);
+    reportSiteEvent('task_start', { operation });
+  }
+  form.addEventListener('input', start);
+  form.addEventListener('submit', start);
+}
+
 function dateInTimezone(timezone) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
   const parsed = Object.fromEntries(parts.map((part) => [part.type, Number(part.value)]));
@@ -194,7 +205,8 @@ function home() {
   bindCalendarGuide();
   bindWhyPlay();
   bindSurpriseHub();
-  document.querySelector("#create-form").addEventListener("submit", createCalendar);
+  const createForm = document.querySelector("#create-form");
+  createForm.addEventListener("submit", createCalendar);
   document.querySelectorAll(".theme-choice input").forEach((input) => input.addEventListener("change", () => {
     document.querySelectorAll(".theme-choice").forEach((card) => card.classList.toggle("selected", card.contains(input)));
     document.querySelector("#preview-board").className = `gift-board ${themes[input.value].className}`;
@@ -215,6 +227,7 @@ function home() {
     document.querySelector(`.length-options input[value="${item.dataset.days}"]`).click();
   });
   if (new URLSearchParams(location.search).get("days") === "12") document.querySelector('[data-days="12"]').click();
+  watchTaskStart(createForm, 'shared_calendar');
   const anchor = ['#how-it-works', '#make-calendar', '#why-play'].includes(location.hash) ? document.querySelector(location.hash) : null;
   if (anchor) requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start', behavior: 'instant' }));
   else window.scrollTo({ top: 0, behavior: 'instant' });
@@ -242,6 +255,7 @@ async function createCalendar(event) {
   try {
     const result = await api("calendars", { method: "POST", headers: { "x-writer-token": writerToken() }, body: JSON.stringify({ ownerName, theme, length, year: calendarYear(), timezone, ownerToken: ownerSecret, ownerPassword }) });
     reportSiteEvent("calendar_created", { theme, length });
+    reportSiteEvent('task_complete', { operation: 'shared_calendar' });
     localSet(`hf-owner-${result.id}`, result.ownerToken);
     if (recoveryCode) localSet(`hf-recovery-${result.id}`, recoveryCode);
     if (party) modal.close();
@@ -482,6 +496,7 @@ function showNoteForm(number, gift = null) {
   anonymous.addEventListener("change", updateSignature);
   updateSignature();
   const noteForm = modalContent.querySelector('#note-form');
+  watchTaskStart(noteForm, 'calendar_note');
   rememberNoteDraft(noteForm,number,!gift);
   if (gift) {
     textarea.value = gift.message;
@@ -512,6 +527,7 @@ function showNoteForm(number, gift = null) {
     try {
       const savedNote = await api(`calendars/${encodeURIComponent(calendar.id)}/notes`, { method: "POST", headers: { "x-writer-token": writerToken(), ...(ownerToken(calendar.id) ? { authorization: `Bearer ${ownerToken(calendar.id)}` } : {}) }, body: JSON.stringify({ door: number, sticker: form.get("sticker"), body, authorName: signature, anonymous: Boolean(form.get("anonymous")), promise: form.get("promise") || "", playlistUrl: form.get("playlistUrl") || "", kindnessId: form.get('kindnessId') || '', wrapping:event.currentTarget.hfWrapping?.selection(), writerToken: writerToken() }) });
       reportSiteEvent("note_created", { door: number });
+      reportSiteEvent('task_complete', { operation: 'calendar_note' });
       localSet(draftKey(calendar.id),'');
       clearCheckoutVoice(calendar.id);
       if (recording) {

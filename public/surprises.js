@@ -354,7 +354,9 @@ function startPartyCalendar() {
       <button type="submit" class="button button-primary">Create a party calendar →</button>
     </form>${playJoinFields('sweaters')}`);
   modalContent.querySelector('.modal-close').onclick = () => modal.close();
-  modalContent.querySelector('#create-party').onsubmit = createCalendar;
+  const partyForm = modalContent.querySelector('#create-party');
+  watchTaskStart(partyForm, 'shared_calendar');
+  partyForm.onsubmit = createCalendar;
   bindPlayJoin('sweaters');
 }
 
