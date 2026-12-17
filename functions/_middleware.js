@@ -23,6 +23,10 @@ async function appShell(context, url) {
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
+  if (/^\/advent-calendar-for-group-chat\/?$/.test(url.pathname)) {
+    url.pathname = '/group-advent-calendar';
+    return Response.redirect(url.href, 301);
+  }
   // Gift links hold a private fragment. Keep third-party analytics off this page.
   if (/^\/(?:gift|countdown)(?:\.html|\/)?$/.test(url.pathname)) return context.next();
   const shell = APP_ROUTE.test(url.pathname) ? await appShell(context, url) : null;

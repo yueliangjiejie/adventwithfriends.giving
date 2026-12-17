@@ -108,6 +108,7 @@ const assert = require('node:assert/strict');
     assert.equal(checkouts,1);
     await sender.getByText('Create gift link →').click();
     gift = await sender.locator('#sent input').inputValue();
+    assert.equal(await sender.locator('#sent a[href^="mailto:"]').getAttribute('href'),'mailto:hello@adventwithfriends.giving?subject=Gift%20feedback');
     assert.match(gift,/\/gift#[0-9a-f-]{36}$/);
     await sender.getByText('Copy gift link',{exact:true}).click();
     assert.equal(await sender.evaluate(()=>window.copiedGift===document.querySelector('#sent input').value),true);

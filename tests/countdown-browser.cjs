@@ -69,6 +69,7 @@ const {randomUUID} = require('node:crypto');
     await maker.click('#continue');
     await maker.locator('#share-link').waitFor();
     const link=await maker.inputValue('#share-link');
+    assert.equal(await maker.locator('#manage a[href^="mailto:"]').getAttribute('href'),'mailto:hello@adventwithfriends.giving?subject=Countdown%20feedback');
     assert.equal(saved.notes.length,12);assert.equal(saved.notes[0],'Remember our first snow?');
     await maker.evaluate(key=>{
       localStorage.removeItem('hf-countdown-link-aaaaaaaaaaaaaaaa');

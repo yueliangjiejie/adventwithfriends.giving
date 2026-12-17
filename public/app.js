@@ -370,6 +370,7 @@ function renderCalendar() {
           ${openToday?`<button class="ready-note" data-open-door="${openToday.number}">✦ Door ${openToday.number} has a note for you <span>Open →</span></button>`:''}
           ${calendar.review&&owner?`<button class="button button-light button-wide" id="review-all">${calendar.filledCount?`Read all ${pluralNotes(calendar.filledCount)} →`:'Read all notes →'}</button>`:''}
           <div id="snowflake-rewards"></div>
+          ${owner ? '<a class="text-button" href="mailto:hello@adventwithfriends.giving?subject=Calendar%20feedback">Give feedback on creating your calendar</a>' : ''}
           <p class="create-reassurance">${calendar.review?'Christmas memories · calendar now read-only':'Free notes · Up to 3 gifts per friend'}</p>
           <div class="sidebar-small-actions"><button class="text-button" id="owner-help">${uiIcon("key")} ${owner?(localGet(`hf-recovery-${calendar.id}`)?'Save my recovery code':'Open on another device'):'I made this calendar'}</button>${owner?'<button class="text-button danger-text" id="delete-calendar">Delete calendar</button>':''}${owner && localGet(`hf-purchase-${calendar.id}`)?'<button class="text-button" id="check-purchase">Check my purchase</button>':''}</div>
         </section>

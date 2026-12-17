@@ -172,7 +172,7 @@ function finish(id) {
   sharePanel(id);
   notice.textContent = 'Your gift is ready!';
   track('first_paid_use',{...offer(),plan_id:sku});
-  $('#sent').insertAdjacentHTML('beforeend','<a href="/gift">Make another gift</a>');
+  $('#sent').insertAdjacentHTML('beforeend','<a href="/gift">Make another gift</a><a href="mailto:hello@adventwithfriends.giving?subject=Gift%20feedback">Give feedback on your gift</a>');
   try { localStorage.setItem('hf-sent-'+id,new Date().toLocaleDateString()); }
   catch { notice.textContent = 'Keep a copy of this link. Your browser could not save it.'; }
   window.scrollTo(0,0);

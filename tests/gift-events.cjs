@@ -64,6 +64,7 @@ assert.match(base,/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
     await page.locator('.create-cta').click();
     await page.waitForURL('**/calendar/*');
     await page.locator('#delete-calendar').waitFor();
+    assert.equal(await page.locator('.calendar-control-panel a[href^="mailto:"]').getAttribute('href'),'mailto:hello@adventwithfriends.giving?subject=Calendar%20feedback');
     assert.deepEqual(tasks(),['task_start','task_complete']);
     assert.equal(events.filter(e=>e.name==='calendar_created').length,1);
     assert.equal(events.filter(e=>e.name==='free_calendar_selected').length,1);

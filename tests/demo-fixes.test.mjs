@@ -34,7 +34,10 @@ try {
   // F2（P2）：示例门角标与真实日历一致（DEC + 数字）。
   const tag = '<span class="gift-tag"><small>DEC</small>${number}</span>';
   assert.ok(demoSource.includes(tag), 'P2: 示例门角标补 DEC 小字');
-  assert.ok(boardSource.includes(tag), 'P2: 与真实日历 gift-board 的角标结构一致');
+  const renderGift = new Function('premiumShellArt', 'escapeHTML',
+    boardSource.split('function boutiqueCard(')[0] + '\nreturn renderGift;')(() => '', value => value);
+  assert.ok(renderGift(1, {preview:true}).includes(tag.replace('${number}', '1')), 'P2: 24 门与示例均使用 DEC 角标');
+  assert.ok(renderGift(1, {preview:true, short:true}).includes('<small>DAY</small>1'), 'P2: 12 门使用 DAY 角标');
   assert.ok(!demoSource.includes('<span class="gift-tag">${number}</span>'), 'P2: 旧的纯数字角标已移除');
 
   // 隔离边界（回归护栏）：示例页 noindex，只调用 /api/demo/*。
