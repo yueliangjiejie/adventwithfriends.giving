@@ -5,7 +5,7 @@
     "/", "/art/*", "/fonts/*", "/guide/*", "/vendor/*",
     "/fonts.css", "/styles.css", "/luxury.css", "/gift-board.css", "/demo.css",
     "/how-it-works.css", "/why-play.css", "/help.css", "/pricing.css",
-    "/seo-pages.css", "/paper.css", "/surprises.css", "/paid-shop.css",
+    "/seo-pages.css", "/paper.css", "/home.css", "/surprises.css", "/paid-shop.css",
     "/analytics-config.js", "/analytics.js", "/winter-scene.js", "/ui-icons.js",
     "/help.js", "/shared-magic.js", "/gift-board.js", "/how-it-works.js",
     "/why-play.js", "/checkout.js", "/pricing.js", "/surprises.js", "/playlist-link.js",

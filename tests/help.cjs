@@ -12,8 +12,8 @@ const fs=require('node:fs');
  try{
   fs.mkdirSync('docs/previews',{recursive:true});
   if(fs.existsSync('docs/previews/calendar-first-desktop.png'))fs.copyFileSync('docs/previews/calendar-first-desktop.png','docs/previews/before-help-desktop.png');
-  await owner.goto(base);await owner.waitForSelector('.nearby-help');await noEmoji(owner);
-  await owner.locator('.nearby-help').click();
+  await owner.goto(base);await owner.waitForSelector('.top-nav [data-help]');await noEmoji(owner);
+  await owner.locator('.top-nav [data-help]').click();
   assert.equal(await owner.getByRole('dialog',{name:'Help & little answers'}).count(),1);
   assert(await owner.locator('.help-question').first().evaluate(el=>el.open));
   await noEmoji(owner);
@@ -22,13 +22,13 @@ const fs=require('node:fs');
   assert.equal(await owner.locator('.help-question').first().evaluate(el=>el.open),false);
   await owner.screenshot({path:'docs/previews/help-desktop.png'});
   await owner.keyboard.press('Escape');assert.equal(await owner.locator('#modal').evaluate(el=>el.open),false);
-  assert(await owner.locator('.nearby-help').evaluate(el=>el===document.activeElement));
+  assert(await owner.locator('.top-nav [data-help]').evaluate(el=>el===document.activeElement));
   await owner.locator('.top-nav [data-help]').click();
   await owner.locator('#help-continue').click();assert(await owner.locator('#owner-name').evaluate(el=>el===document.activeElement));
   for(const width of [390,320]){
    await owner.setViewportSize({width,height:844});await owner.evaluate(()=>scrollTo(0,0));
-   const button=await owner.locator('.nearby-help').boundingBox();assert(button.height>=44);assert(button.y>=0&&button.y<200);
-   await owner.locator('.nearby-help').click();assert(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   const button=await owner.locator('.top-nav [data-help]').boundingBox();assert(button.height>=44);assert(button.y>=0&&button.y<200);
+   await owner.locator('.top-nav [data-help]').click();assert(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const cta=await owner.locator('#help-continue').boundingBox();assert(cta.y>=0&&cta.y+cta.height<844);
    for(const summary of await owner.locator('.help-question summary').all())assert((await summary.boundingBox()).height>=44);
    if(width===390)await owner.screenshot({path:'docs/previews/help-mobile.png'});
@@ -36,7 +36,7 @@ const fs=require('node:fs');
   }
   await owner.locator('#owner-name').fill('Help check');await owner.locator('.create-cta').click();await owner.waitForURL('**/calendar/*');await owner.waitForSelector('#delete-calendar');
   id=new URL(owner.url()).pathname.split('/').pop();key=await owner.evaluate(id=>localStorage.getItem(`hf-owner-${id}`),id);
-  await owner.locator('.nearby-help').click();await owner.locator('[data-help-owner]').click();assert((await owner.locator('#modal-content').innerText()).includes('recognized as the maker'));
+  await owner.locator('.nearby-help').click();await owner.locator('[data-help-owner]').click();assert(await owner.locator('#saved-recovery-code[readonly]').isVisible());
   assert.equal(await owner.locator('#modal').getAttribute('aria-labelledby'),null);await owner.locator('.modal-close').click();
   await owner.locator('.nearby-help').click();assert((await owner.locator('#help-continue').innerText()).includes('Back to my gifts'));await owner.locator('#help-continue').click();assert.equal(await owner.locator('#modal').evaluate(el=>el.open),false);
   await guest.goto(owner.url());await guest.waitForSelector('#fill-next');await noEmoji(guest);

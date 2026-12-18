@@ -1,0 +1,132 @@
+/* The preview and the creation form share the first screen. */
+.home-page .brand-description, .home-page .top-nav a[href="/advent-with-friends"] { display:none; }
+.home-page .top-nav { font-size:14px; }
+.home-page .top-nav [data-help] { min-height:44px; }
+.home-page .brand-name { white-space:normal; text-wrap:balance; }
+.home-page .home-workspace .board-heading {
+  min-height:0; margin:0 0 16px; padding:0; text-align:center; text-wrap:balance;
+}
+.home-workspace .board-heading h1 { min-height:0; margin:0 0 8px; }
+.home-workspace .board-heading p { margin:0; color:#f4e6cc; font:400 16px/1.5 var(--sans); }
+.home-workspace .wall-tools { margin:0 0 20px; gap:12px; }
+.home-workspace .wall-tools #wall-dates { flex:1; text-align:left; white-space:nowrap; }
+.home-workspace .wall-switch { display:flex; }
+.home-workspace #preview-board { margin-inline:auto; }
+.home-page .board-foot {
+  justify-content:center; flex-wrap:wrap; gap:0 24px; margin:13px 0 0;
+}
+.home-workspace .wall-tools .demo-entry,
+.home-workspace .board-foot :is(a,button) {
+  display:inline-flex; flex:none; align-items:center; width:auto; min-height:44px;
+  margin:0; padding:0; gap:6px; border:0; background:none; box-shadow:none;
+  color:#ffdda1; font:600 14px/1.45 var(--sans); text-align:center;
+  text-decoration:underline; text-underline-offset:4px; text-decoration-color:#c499585e;
+}
+.home-workspace :is(.wall-tools a,.board-foot a,.board-foot button):is(:hover,:focus-visible) {
+  color:#fff8de; text-decoration-color:currentColor; outline-color:currentColor;
+}
+.board-foot .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.home-workspace .create-panel h2 { margin-top:0; }
+.home-workspace .create-panel :is(.field-label,.sidebar-intro,.enter-code-link,.sidebar-privacy) {
+  line-height:1.5; text-wrap:pretty;
+}
+.home-workspace .theme-choice strong { overflow-wrap:anywhere; }
+.home-workspace .length-options { min-width:0; }
+.home-workspace .create-cta { border-radius:10px; }
+@media (min-width:951px) {
+  .home-workspace .calendar-main { max-width:clamp(514px,calc(140vh - 483px),772px); width:100%; justify-self:center; }
+}
+@media (max-width:950px) {
+  .home-page .board-foot { column-gap:16px; }
+  .home-page .create-panel { padding:19px 16px !important; }
+}
+@media (max-width:700px) {
+  .home-page .top-nav { font-size:13px; }
+  .home-page .home-workspace .board-heading h1 { font-size:clamp(28px,7.8vw,36px); line-height:1.12; }
+  .home-workspace .board-heading p { max-width:32ch; margin:auto; font-size:15px; }
+  .home-page .home-workspace .mobile-create-link {
+    display:flex; position:static; margin:16px auto 0; width:min(100%,320px); min-height:46px;
+    font-size:15px; border-radius:10px;
+  }
+  .home-workspace .wall-tools { margin:0 0 18px; gap:8px; }
+  .home-workspace .wall-tools button { padding-inline:10px; }
+  .home-workspace .wall-tools .demo-entry, .home-workspace .board-foot :is(a,button) { font-size:13px; }
+}
+@media (max-width:390px), (min-width:701px) and (max-width:750px) {
+  .home-workspace .wall-tools { gap:6px; }
+  .home-workspace .wall-tools button { padding-inline:9px; }
+}
+@media (max-width:360px), (min-width:701px) and (max-width:730px) {
+  .home-workspace #wall-dates { display:none; }
+}
+@media (max-width:475px), (min-width:701px) and (max-width:830px) {
+  .home-page .board-foot { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 8px; }
+  .home-workspace .board-foot :is(a,button) { justify-content:center; }
+  .home-workspace .board-foot .growth-strip { grid-column:1/-1; justify-self:center; }
+}
+
+.home-page .seo-fallback {
+  max-width:68ch; margin:auto; color:#fff2d3; line-height:1.65; overflow-wrap:anywhere;
+}
+.home-page .seo-fallback .seo-lead { color:#f4e7cf; }
+.home-page .seo-fallback-links { display:flex; flex-wrap:wrap; gap:12px 20px; }
+.home-page .seo-fallback-links a { color:#ffda91; text-decoration:underline; }
+
+/* Keep the reading area separate from calendar and pricing views. */
+body:not(.home-page) .home-reading { display:none; }
+.home-reading {
+  width:min(1140px,calc(100% - 48px)); margin:0 auto; color:#f4e7cf;
+  font:400 16px/1.65 var(--sans); overflow-wrap:anywhere;
+}
+.home-reading > section {
+  padding:clamp(28px,4vw,54px) clamp(22px,4vw,52px);
+}
+.home-story, .home-questions {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center; gap:clamp(32px,6vw,82px);
+}
+.home-reading h2 {
+  color:#fff2d3; font:700 clamp(28px,3vw,38px)/1.32 var(--serif);
+  letter-spacing:-.02em; margin:0 0 18px; text-wrap:balance;
+}
+.home-reading p { max-width:62ch; margin:0 0 16px; text-wrap:pretty; }
+.home-reading .eyebrow {
+  color:#efc67b; font:700 12px/1.5 var(--sans); letter-spacing:.13em;
+  text-transform:uppercase; margin-bottom:10px;
+}
+.home-reading :is(.home-story,.home-questions) a {
+  font-weight:600; color:#ffda91; text-decoration:underline; text-underline-offset:4px;
+}
+.home-letter {
+  margin:0; padding:clamp(22px,3vw,40px); border-radius:16px; color:#213e32;
+  background:linear-gradient(135deg,#fffbef,#f8ebd0); border:1px solid #dfc291;
+  box-shadow:0 12px 28px #041b1633;
+}
+.home-letter figcaption {
+  display:flex; align-items:center; gap:14px; color:#923042; font-weight:700;
+  border-bottom:1px dashed #c8b183; padding-bottom:16px;
+}
+.home-letter img { object-fit:contain; }
+.home-letter blockquote { margin:22px 0 16px; font:600 clamp(19px,1.8vw,23px)/1.5 var(--serif); }
+.home-letter p { margin:0; text-align:right; color:#81303b; font-weight:600; }
+.home-questions { border-top:1px solid #efd0964a; align-items:start; grid-template-columns:2fr 3fr; }
+.home-questions details { border-bottom:1px solid #efd0964a; }
+.home-questions summary {
+  display:flex; align-items:center; justify-content:space-between; gap:16px; list-style:none;
+  min-height:54px; padding:14px 0; color:#fff2d3; font-weight:700; cursor:pointer;
+}
+.home-questions summary::-webkit-details-marker { display:none; }
+.home-questions summary::after { content:"+"; color:#efc67b; font:400 23px/1 var(--sans); }
+.home-questions details[open] summary::after { content:"−"; }
+.home-questions details > a { display:inline-block; margin-bottom:16px; }
+.home-reading .christmas-guides { width:100%; margin:0 auto 32px; }
+.home-reading .christmas-guides h2 { color:#20402e; }
+.home-reading .christmas-guides .eyebrow { color:#932839; }
+.home-reading .back-to-maker { width:fit-content; margin:22px auto 0; border:0; }
+.home-page .site-footer { flex-wrap:wrap; overflow-wrap:anywhere; }
+@media (max-width:800px) {
+  .home-reading { width:min(620px,calc(100% - 32px)); }
+  .home-reading :is(.home-story,.home-questions) {
+    grid-template-columns:minmax(0,1fr); gap:24px; padding-inline:6px;
+  }
+}

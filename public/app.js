@@ -128,11 +128,12 @@ function openModal(markup) {
 }
 
 function growthStrip(length, current) {
-  const filled = current ? current.filledCount : 5;
-  const opened = current ? current.opened.length : 3;
+  if (!current) return `<button type="button" class="growth-strip">Village preview <span class="visually-hidden">with <b data-empty>${length - 5}</b> empty doors</span></button>`;
+  const filled = current.filledCount;
+  const opened = current.opened.length;
   return `<button type="button" class="growth-strip">
     <img width="80" height="45" src="${sceneImage(current?.appearance?.scene,true)}" alt="">
-    <span>${current ? 'Village' : 'Example'} <b>↗</b></span>
+    <span>Village <b>↗</b></span>
     <span><strong>${filled}</strong> Gifts</span><span><strong data-empty>${length-filled}</strong> Empty</span>
     <span><strong>${filled}</strong> Lights</span><span><strong data-ornaments>${opened}</strong> Ornaments</span>
   </button>`;
@@ -161,37 +162,42 @@ function home() {
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
-        <div class="board-heading">${helpButton()}<p class="eyebrow">CHRISTMAS MAGIC, MADE TOGETHER</p><h1 id="home-title">Your Christmas Advent Calendar</h1><div class="home-intro-actions"><p>Friends write notes. Open one a day.</p><a class="mobile-create-link button button-primary" href="#make-calendar">Create calendar</a><a class="home-play-entry" href="/play">${uiIcon('star')}<span>Voice gifts &amp; games</span><span aria-hidden="true">→</span></a><a class="direct-entry" href="/gift">Send one gift · from $2.99 →</a></div></div>
-        <div class="wall-overview">
+        <div class="board-heading">
+          <h1 id="home-title">Your Christmas Advent Calendar</h1>
+          <p>Friends leave private notes. You open one gift a day.</p>
+          <a class="mobile-create-link button button-primary" href="#make-calendar">Create my free calendar <span aria-hidden="true">→</span></a>
+        </div>
         <div class="wall-tools" aria-label="Choose a countdown">
           <div class="wall-switch"><button type="button" data-days="24" aria-pressed="true">24 days</button><button type="button" data-days="12" aria-pressed="false">12 days</button></div>
-          <span id="wall-dates" aria-live="polite">Dec 1–24 · Past days open right away</span>
-        </div>
-        ${growthStrip(24)}
+          <span id="wall-dates" aria-live="polite">Dec 1–24</span>
+          <a class="demo-entry" href="/demo" data-demo-entry>Try a sample <span aria-hidden="true">→</span></a>
         </div>
         <div class="gift-board theme-gingerbread" id="preview-board"><div class="door-grid preview-door-grid" aria-label="Preview your 24 Christmas gifts">${Array.from({length:24},(_,i)=>renderGift(i+1,{preview:true})).join('')}</div></div>
-        <div class="board-foot"><p class="board-caption">Tap a gift to peek at a sample. <a class="desktop-demo" href="/demo">Try the demo →</a></p><a class="board-how-link" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
+        <div class="board-foot">
+          <a class="home-play-entry" href="/play">Voice gifts &amp; games</a>
+          <a class="direct-entry" href="/gift">Send a gift · $2.99+</a>
+          ${growthStrip(24)}
+        </div>
       </section>
       <aside class="operation-sidebar" aria-label="Create and personalize your calendar">
         <section id="make-calendar" class="create-panel">
-          <div class="sidebar-heading"><span class="tiny-star">✦</span><span>YOUR CHRISTMAS STARTS HERE</span></div>
-          <h2>Create your calendar.</h2><p class="sidebar-intro">Add your name, pick a theme, and get one link to share.</p>
+          <h2>Make it yours</h2><p class="sidebar-intro">Get one link to share with friends.</p>
           <form id="create-form">
             <label class="field-label" for="owner-name">Your name <span>friends will see this</span></label>
             <input class="text-input" id="owner-name" name="ownerName" maxlength="40" placeholder="e.g. Charlie" required autocomplete="nickname">
-            <label class="field-label theme-label">Choose a Christmas theme</label>
+            <label class="field-label theme-label">Theme</label>
             <div class="theme-options compact-themes">${Object.entries(themes).map(([key,theme])=>`<label class="theme-choice ${theme.className} ${key==='gingerbread'?'selected':''}"><input type="radio" name="theme" value="${key}" ${key==='gingerbread'?'checked':''}><span class="theme-emblem"><img src="/art/themes/${theme.artwork}.webp?v=festive-20261204" width="52" height="52" alt="" decoding="async"></span><strong>${key==='gingerbread'?'Gingerbread':key==='snowy'?'Snowy':'Candy cane'}</strong><span class="theme-check">✓</span></label>`).join('')}</div>
             <fieldset class="length-options">
-              <legend>Choose your countdown</legend>
+              <legend>Countdown</legend>
               <label><input type="radio" name="length" value="24" checked><span><strong>24 days</strong>Dec 1–24</span></label>
               <label><input type="radio" name="length" value="12"><span><strong>12 days</strong>Dec 13–24</span></label>
             </fieldset>
-            <details class="recovery-details"><summary>${uiIcon("key")} Choose a recovery password (optional)</summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Leave this blank and we'll make a recovery code for you. Keep it private so you can open your calendar on another device.</small></details>
+            <details class="recovery-details"><summary>${uiIcon("key")} Recovery password (optional)</summary><label class="field-label" for="owner-password">Recovery password</label><input class="text-input" type="password" id="owner-password" name="ownerPassword" minlength="8" maxlength="100" autocomplete="new-password" placeholder="At least 8 characters"><small>Leave this blank and we'll make a recovery code for you. Keep it private so you can open your calendar on another device.</small></details>
             <button class="button button-primary button-wide create-cta" type="submit">Create my calendar <span>→</span></button>
             <p class="create-reassurance">✓ Free &nbsp; ✓ No app &nbsp; ✓ No sign-up</p>
           </form>
-          <button class="text-button enter-code-link" data-enter-code>Got a calendar code? Open a friend's calendar →</button>
-          <p class="sidebar-privacy">Friends' notes stay secret until their day.</p>
+          <button class="text-button enter-code-link" data-enter-code>Have a code? Open a calendar →</button>
+          <p class="sidebar-privacy">Past dates open right away. Future notes stay sealed until their day.</p>
         </section>
         ${boutiqueCard()}
       </aside>
@@ -216,7 +222,7 @@ function home() {
     const grid = document.querySelector("#preview-board .preview-door-grid");
     if (!grid) return;
     document.querySelectorAll("[data-days]").forEach(item => item.setAttribute("aria-pressed", String(item.dataset.days === input.value)));
-    document.querySelector("#wall-dates").textContent = `Dec ${25-count}–24 · Past days open right away`;
+    document.querySelector("#wall-dates").textContent = `Dec ${25-count}–24`;
     document.querySelector(".growth-strip").outerHTML = growthStrip(count);
     grid.classList.toggle("short-countdown", count === 12);
     grid.innerHTML = Array.from({ length: count }, (_, i) => renderGift(i + 1, { preview: true, short: count === 12 })).join("");

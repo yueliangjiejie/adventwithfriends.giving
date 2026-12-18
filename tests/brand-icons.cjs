@@ -4,7 +4,11 @@ const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const asser
  const files=['favicon.svg','favicon.ico','favicon.png','favicon-16.png','favicon-32.png','favicon-48.png','favicon-64.png','favicon-96.png','favicon-192.png','favicon-512.png','apple-touch-icon.png','icon-maskable-512.png','site.webmanifest'];
  for(const file of files){const response=await p.request.get(`${base}/${file}?v=${version}`);assert.equal(response.status(),200);const type=response.headers()['content-type'];assert(!type.includes('text/html'),`${file} SPA fallback`);if(file.endsWith('.png'))assert(type.includes('image/png'));if(file.endsWith('.svg'))assert(type.includes('image/svg+xml'));if(file.endsWith('.ico'))assert(/image\/(vnd.microsoft.icon|x-icon)/.test(type));assert.equal(crypto.createHash('sha256').update(await response.body()).digest('hex'),crypto.createHash('sha256').update(fs.readFileSync(`public/${file}`)).digest('hex'));}
  for(const route of ['/','/privacy.html']){await p.goto(base+route);assert.equal(await p.locator('link[rel="icon"]').count(),4);assert((await p.locator('link[rel="apple-touch-icon"]').getAttribute('href')).includes(version));const image=p.locator(route==='/'?'.brand-gift':'.privacy-brand img');await image.waitFor();assert(await image.evaluate(i=>i.complete&&i.naturalWidth===96));}
- await p.goto(base+'/pricing');await p.locator('.pricing-finale img').waitFor();for(const selector of ['.brand-gift','.pricing-finale img']){const image=p.locator(selector);assert((await image.getAttribute('src')).includes(version));assert(await image.evaluate(i=>i.complete&&i.naturalWidth===96));}
+ await p.goto(base+'/pricing');
+ await p.locator('.pricing-finale .button').waitFor();
+ const pricingMark = p.locator('.topbar .brand-gift');
+ assert((await pricingMark.getAttribute('src')).includes(version));
+ assert(await pricingMark.evaluate(i=>i.complete&&i.naturalWidth===96));
  await p.goto(base);const identity=await p.locator('script[type="application/ld+json"]').textContent();const brand=JSON.parse(identity)['@graph'].find(item=>item['@type']==='Brand');assert(brand.logo.url.includes('favicon-512.png'));
  assert.equal(brand.name,'Advent With Friends');assert.equal(brand.alternateName,'Friends Advent Calendar');
  assert.equal(await p.title(),'Free Christmas Advent Calendar for Friends | Advent With Friends');
@@ -22,6 +26,11 @@ const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const asser
    const style=getComputedStyle(el);
    return el.scrollWidth<=el.clientWidth&&(style.overflowY==='visible'||el.scrollHeight<=el.clientHeight+1);
   }),'Functional heading must not be clipped');
+  const reading = await p.locator('.home-reading').boundingBox();
+  assert(reading.x>=16 && reading.x+reading.width<=width-16,'Home copy needs gutters on both sides');
+  assert(await p.locator('.home-story p, .home-reading h2, .home-letter blockquote, .home-questions summary').evaluateAll(nodes=>
+    nodes.every(el=>el.clientWidth>8 && el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)
+  ),'Home headings, note and questions must fit without clipping');
   if(width===813||width===390)await p.screenshot({path:`docs/previews/advent-friends-${width}.png`});
  }
  const share=await p.request.get(base+'/share-card.jpg');assert(share.ok()&&share.headers()['content-type'].includes('image/jpeg'));
