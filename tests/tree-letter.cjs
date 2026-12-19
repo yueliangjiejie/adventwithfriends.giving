@@ -105,6 +105,7 @@ const base=process.env.TEST_URL || 'http://127.0.0.1:8793';
     await author.fill('#note','月光下见 🌙 <b>Happy & bright</b>');
     await author.click('#writer [type=submit]');
     await receiver.goto(await author.evaluate(()=>window.copied));
+    await receiver.waitForSelector('body.letter');
     await receiver.click('[data-shape=heart]');
     await receiver.waitForSelector('body.opened');
     assert((await receiver.innerText('#wish')).includes('月光下见 🌙 <b>Happy & bright</b>'));

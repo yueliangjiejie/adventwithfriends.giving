@@ -126,6 +126,8 @@ function unwrap(){
   if (surprises[turn%surprises.length]===mode) turn++;
   choose(surprises[turn++%surprises.length],true);
 }
+$('.selector').hidden=writing;
+$('.write').hidden=!!letter || writing;
 $('#unwrap').disabled=$('#card').disabled=false;
 $('#unwrap').onclick=unwrap;
 for(const b of shapes) b.onclick=()=>choose(b.dataset.shape);
