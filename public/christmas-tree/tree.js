@@ -23,7 +23,7 @@ const stories={moon:'Moonlit butterflies',whale:'Aurora whale',deer:'Starlit dee
 for(const [key,title] of Object.entries(stories)) $('#story').add(new Option(title,key));
 const surprises=['whale','deer','lanterns','rose','castle','swans','moon','heart','flower','saturn','tree'];
 const writer=$('#writer'), fields=[$('#recipient'),$('#sender'),$('#note')];
-const writing=location.hash==='#write' || location.hash.startsWith('#write=');
+let writing=location.hash==='#write' || location.hash.startsWith('#write=');
 let letter, opened=false;
 // The fragment stays in the browser. Possession of the link grants access.
 if(location.hash.startsWith('#letter=')){
@@ -39,18 +39,35 @@ if(location.hash.startsWith('#letter=')){
     $('#wish').textContent='This letter link looks incomplete. Ask the sender for the full link.';
   }
 }
-window.addEventListener('hashchange',()=>location.reload());
-if(writing){
+function showWriter(chosen){
   document.body.classList.add('writing');
   $('#reading').hidden=true; writer.hidden=false;
   $('#back').href='../'; $('#back').textContent='← Home'; $('#back').ariaLabel='Back home';
   $('#share').hidden=!navigator.share;
-  const chosen=location.hash.slice(7);
   if(Object.hasOwn(stories,chosen)){
     $('#story').value=chosen;
     choose(chosen);
   }
 }
+if(writing) showWriter(location.hash.slice(7));
+window.addEventListener('hashchange',event=>{
+  if(!opened || location.hash!=='#write') return location.reload();
+  closeCamera();
+  // Keep the names in this tab only. A reply starts with a blank message.
+  $('#recipient').value=letter[1];
+  $('#sender').value=letter[0];
+  const original=letter[3] || 'moon';
+  const choices=Object.keys(stories);
+  const next=Object.hasOwn(stories,mode) && mode!==original ? mode : choices[(choices.indexOf(original)+1)%choices.length];
+  letter=null; opened=false; writing=true;
+  document.body.classList.remove('letter','opened');
+  $('.selector').hidden=true;
+  showWriter(next);
+  $('#back').href=event.oldURL; $('#back').textContent='← Letter'; $('#back').ariaLabel='Back to your letter';
+  $('#writer h1').textContent='Send a wish back';
+  $('#writer p').textContent='Choose a scene and write a few words. They’ll find your reply in the star.';
+  $('#stage canvas').ariaLabel='Reply preview. Drag to rotate or pinch to zoom.';
+});
 function giftLink(){
   const values=fields.map(el=>el.value.trim().replace(/\s+/g,' '));
   fields.forEach((el,i)=>el.setCustomValidity(values[i]?'':'Please fill in this field.'));
@@ -90,7 +107,8 @@ if(letter){
   $('#wish').textContent='A letter from '+letter[1]+'. Tap the star or turn on Gestures and make a heart.';
   $('#unwrap').textContent='✦   Open my letter';
   $('#card').hidden=true;
-  $('.write').textContent='Write one back →';
+  $('.write').textContent='Send a wish back to '+letter[1]+' →';
+  $('.write').href='#write';
   $('.write').hidden=true;
   $('#stage canvas').ariaLabel='Tap the star to open your letter';
 }
@@ -98,10 +116,10 @@ function choose(next, reveal=false){
   if(letter && !opened && next==='heart') next=letter[3] || 'moon';
   mode=next;
   scene.shape(mode,reveal);
-  if(!writing){
+  if(!writing && !letter){
     const story=Object.hasOwn(stories,next);
     $('.write').href=story?'#write='+next:'#write';
-    if(!letter) $('.write').textContent=story?'Write a letter with this scene →':'Hide a letter in the star →';
+    $('.write').textContent=story?'Write a letter with this scene →':'Hide a letter in the star →';
   }
   for(const b of shapes) b.setAttribute('aria-pressed',b.dataset.shape===mode);
   if(letter){

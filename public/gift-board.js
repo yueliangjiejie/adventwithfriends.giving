@@ -1,5 +1,4 @@
-// Five vivid parcels repeat across the calendar; the date tag identifies each door.
-const giftColors = ['gold', 'blue', 'green', 'plum', 'cranberry'];
+const giftColors = ['star-aurora', 'star-garnet', 'star-sapphire', 'star-ivory', 'star-pine', 'star-plum'];
 let boardPreviewStyle = 'classic';
 function giftVariant(number) { return giftColors[(number - 1 + Math.floor((number - 1) / 6)) % giftColors.length]; }
 function renderGift(number, {preview=false, door=null, short=false}={}) {

@@ -9,7 +9,7 @@
 const demoApp = document.querySelector("#demo-app");
 const modal = document.querySelector("#demo-modal");
 const modalContent = document.querySelector("#demo-modal-content");
-const demoGiftColors = ["gold", "blue", "green", "plum", "cranberry"];
+const demoGiftColors = ["star-aurora", "star-garnet", "star-sapphire", "star-ivory", "star-pine", "star-plum"];
 const demoStickers = ["🎁", "🍪", "☕", "⭐", "❤️", "🧦"];
 let demoCalendar = null;
 let demoBusy = false;
