@@ -1,4 +1,4 @@
-const giftColors = ['star-aurora', 'star-garnet', 'star-sapphire', 'star-ivory', 'star-pine', 'star-plum'];
+const giftColors = ['gold', 'blue', 'green', 'plum', 'cranberry'];
 let boardPreviewStyle = 'classic';
 function giftVariant(number) { return giftColors[(number - 1 + Math.floor((number - 1) / 6)) % giftColors.length]; }
 function renderGift(number, {preview=false, door=null, short=false}={}) {

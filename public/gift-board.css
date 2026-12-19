@@ -48,38 +48,12 @@ body.home-page:before,body.calendar-page:before{background-image:radial-gradient
 /* The boutique thumbnail is a complete gift image; extra ornament would cover its bow. */
 .boutique-art>span{display:none}
 
-/* A night sky behind the six foil-stamped parcels. Keep premium wrapping separate. */
-body .gift-board:not(.preview-velvet,.owned-gold) {
-  background-color:#0a182b !important;
-  background-image:
-    radial-gradient(circle at 20% 10%,#ffeba294 .7px,transparent 1.3px),
-    radial-gradient(circle at 75% 80%,#dfedff85 .7px,transparent 1px),
-    radial-gradient(ellipse at 8% 4%,var(--parcel-sky,#175059),transparent 72%),
-    radial-gradient(ellipse at 100% 96%,#412538,transparent 62%),
-    linear-gradient(120deg,#0b2531,#101938) !important;
-  background-size:41px 47px,67px 53px,cover,cover,cover;
-  border:0 !important; border-radius:14px !important;
-  box-shadow:0 0 0 1px #dbba7b,0 0 0 4px #0b2330,0 0 0 5px #efd39666,0 16px 42px #00111b80 !important;
-}
-.gift-board.theme-snowy, .theme-snowy .gift-board { --parcel-sky:#455887 }
-.gift-board.theme-candy, .theme-candy .gift-board { --parcel-sky:#783449 }
-.gift-board:not(.preview-velvet,.owned-gold) .gift-tag {
-  transform:translateX(-50%); font-family:var(--sans); font-variant-numeric:tabular-nums;
-  color:#fff2c9; border:1px solid #f6d89d; background:linear-gradient(145deg,#234154,#0a1624 76%);
-  box-shadow:0 2px 4px #02091999;
-}
-.gift-board:not(.preview-velvet,.owned-gold) .gift-tag:before { display:none }
 .gift-board .door-grid.short-countdown .gift-tag {
   padding:0 6px; font:700 clamp(12px,1.3vw,15px)/1 var(--sans);
   height:clamp(21px,2.2vw,28px); border-radius:16px; white-space:nowrap;
 }
 .gift-board .short-countdown .gift-note-seal { bottom:32% }
-.gift-board .festive-gift:not(.has-note,.has-premium-wrap) .gift-art {
-  filter:drop-shadow(0 2px 4px #01061799);
-}
-.gift-board .festive-gift:is(:hover,:focus-visible):not(.has-premium-wrap) .gift-art {
-  filter:drop-shadow(0 0 7px #f7dba591) brightness(1.1);
-}
+.gift-board .short-countdown .gift-tag:before { display:none }
 :is(.home-page,.calendar-page,.demo-page) .fairy-lights { border-color:#e2c68c40 }
 :is(.home-page,.calendar-page,.demo-page) .fairy-lights i:nth-child(n) {
   width:6px; height:9px; border-radius:50%; background:#ffe5ac;
