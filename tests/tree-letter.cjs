@@ -30,6 +30,22 @@ const base=process.env.TEST_URL || 'http://127.0.0.1:8793';
       }));
       assert(layout.link>0 && layout.link<height/2 && layout.width<=width && layout.board<height,JSON.stringify(layout));
     }
+    const previewVideo=author.locator('.tree-scenes video');
+    await author.waitForFunction(()=>document.querySelector('.tree-scenes video')?.currentTime>0);
+    await author.getByRole('button',{name:'Pause animation preview'}).click();
+    assert(await previewVideo.evaluate(video=>video.paused && video.muted));
+    await author.emulateMedia({reducedMotion:'reduce'});
+    for(const scene of ['whale','deer','lanterns']){
+      await author.click(`.tree-scenes a[href$="#${scene}"]`);
+      await author.waitForSelector(`[data-shape="${scene}"][aria-pressed=true]`);
+      await author.click('.write');
+      await author.waitForSelector('#writer');
+      assert.equal(await author.inputValue('#story'),scene);
+      await author.click('#back');
+      await author.waitForSelector('#home-title');
+      assert(await previewVideo.evaluate(video=>video.paused && !video.src && !!video.poster));
+    }
+    await author.emulateMedia({reducedMotion:'no-preference'});
     await author.click('.tree-invite');
     await author.fill('#recipient','Mia');
     await author.fill('#sender','Leo');

@@ -98,7 +98,11 @@ function choose(next, reveal=false){
   if(letter && !opened && next==='heart') next=letter[3] || 'moon';
   mode=next;
   scene.shape(mode,reveal);
-  if(!writing) $('.write').href=Object.hasOwn(stories,next)?'#write='+next:'#write';
+  if(!writing){
+    const story=Object.hasOwn(stories,next);
+    $('.write').href=story?'#write='+next:'#write';
+    if(!letter) $('.write').textContent=story?'Write a letter with this scene →':'Hide a letter in the star →';
+  }
   for(const b of shapes) b.setAttribute('aria-pressed',b.dataset.shape===mode);
   if(letter){
     if(!opened && next===(letter[3] || 'moon')){
@@ -131,7 +135,10 @@ $('.write').hidden=!!letter || writing;
 $('#unwrap').disabled=$('#card').disabled=false;
 $('#unwrap').onclick=unwrap;
 for(const b of shapes) b.onclick=()=>choose(b.dataset.shape);
-if(Object.hasOwn(stories,location.hash.slice(1))) choose(location.hash.slice(1));
+if(Object.hasOwn(stories,location.hash.slice(1))){
+  $('#back').href='../'; $('#back').textContent='← Home'; $('#back').ariaLabel='Back home';
+  choose(location.hash.slice(1));
+}
 
 const pointers=new Map();
 let dragged=false;

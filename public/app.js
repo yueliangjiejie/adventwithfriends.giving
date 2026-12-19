@@ -154,11 +154,38 @@ function showGrowth() {
   };
 }
 
+function showWinterWishes() {
+  const video = document.querySelector(".tree-scenes video");
+  if (!video || video.poster) return;
+  video.poster = "/art/winter-wishes.webp";
+  if (!video.canPlayType("video/mp4")) return;
+  const toggle = document.querySelector(".tree-caption button");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let enabled = !motion.matches && !navigator.connection?.saveData;
+  let visible = false;
+  function update() {
+    if (enabled && visible && !document.hidden) {
+      if (!video.src) video.src = "/art/winter-wishes.mp4";
+      video.play().catch(error => {
+        if (error.name !== "AbortError") { enabled = false; update(); }
+      });
+    } else video.pause();
+    toggle.textContent = enabled ? "Ⅱ" : "▶";
+    toggle.setAttribute("aria-label", enabled ? "Pause animation preview" : "Play animation preview");
+  }
+  toggle.hidden = false;
+  toggle.onclick = () => { enabled = !enabled; update(); };
+  motion.addEventListener("change", () => { enabled = !motion.matches && !navigator.connection?.saveData; update(); });
+  document.addEventListener("visibilitychange", update);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(video);
+}
+
 function home() {
   calendar = null;
   document.title = "Free Christmas Advent Calendar for Friends | Advent With Friends";
   document.querySelector(".top-nav [data-pricing-link]")?.removeAttribute("aria-current");
   document.body.className = "home-page";
+  showWinterWishes();
   app.innerHTML = `
     <div class="festive-workspace home-workspace">
       <section class="calendar-main" aria-labelledby="home-title">
