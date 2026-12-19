@@ -37,7 +37,11 @@ try {
   const renderGift = new Function('premiumShellArt', 'escapeHTML',
     boardSource.split('function boutiqueCard(')[0] + '\nreturn renderGift;')(() => '', value => value);
   assert.ok(renderGift(1, {preview:true}).includes(tag.replace('${number}', '1')), 'P2: 24 门与示例均使用 DEC 角标');
-  assert.ok(renderGift(1, {preview:true, short:true}).includes('<small>DAY</small>1'), 'P2: 12 门使用 DAY 角标');
+  for (let day=1; day<=12; day++) {
+    const markup = renderGift(day, {preview:true, short:true});
+    assert.ok(markup.includes(`<span class="gift-tag">Dec ${day+12}</span>`));
+    assert.ok(markup.includes(`data-preview-door="${day}"`));
+  }
   assert.ok(!demoSource.includes('<span class="gift-tag">${number}</span>'), 'P2: 旧的纯数字角标已移除');
 
   // 隔离边界（回归护栏）：示例页 noindex，只调用 /api/demo/*。

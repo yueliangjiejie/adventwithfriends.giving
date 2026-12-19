@@ -107,7 +107,8 @@
   .home-workspace .board-heading p { font-size:14px; line-height:1.35 }
 }
 @media (max-width:360px), (min-width:701px) and (max-width:730px) {
-  .home-workspace #wall-dates { display:none; }
+  .home-workspace .wall-tools button { padding-inline:5px }
+  .home-workspace .wall-tools .demo-entry { font-size:12px; gap:2px }
 }
 @media (max-width:475px), (min-width:701px) and (max-width:830px) {
   .home-page .board-foot { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 8px; }

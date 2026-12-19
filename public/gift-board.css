@@ -69,6 +69,11 @@ body .gift-board:not(.preview-velvet,.owned-gold) {
   box-shadow:0 2px 4px #02091999;
 }
 .gift-board:not(.preview-velvet,.owned-gold) .gift-tag:before { display:none }
+.gift-board .door-grid.short-countdown .gift-tag {
+  padding:0 6px; font:700 clamp(12px,1.3vw,15px)/1 var(--sans);
+  height:clamp(21px,2.2vw,28px); border-radius:16px; white-space:nowrap;
+}
+.gift-board .short-countdown .gift-note-seal { bottom:32% }
 .gift-board .festive-gift:not(.has-note,.has-premium-wrap) .gift-art {
   filter:drop-shadow(0 2px 4px #01061799);
 }
