@@ -31,6 +31,13 @@ export async function onRequest(context) {
   if (/^\/(?:gift|countdown)(?:\.html|\/)?$/.test(url.pathname)) return context.next();
   const shell = APP_ROUTE.test(url.pathname) ? await appShell(context, url) : null;
   const response = shell || (await context.next());
+  if (/^\/christmas-tree(?:\/index\.html|\/)?$/.test(url.pathname)) {
+    // A 304 has no content type but still updates the cached page's camera and WASM policies.
+    const headers = new Headers(response.headers);
+    headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    return new Response(response.body, {status: response.status, headers});
+  }
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
   const match = url.pathname.match(/^\/(?:calendar|c)\/([a-zA-Z0-9-]+)\/?$/);
   const playground = /^\/(play|wallet)\/?$/.test(url.pathname);

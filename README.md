@@ -21,6 +21,10 @@ See [开发计划.md](./开发计划.md) for the current build status and the st
 
 3. Start the Pages dev server with `npm run dev` and open the local URL Wrangler prints.
 
+Open the homepage → Write for free to compose a tree letter, or `/play` → Christmas Wish Tree to play. The letter is encoded in the URL fragment. Anyone with the link can read it. No database record is created. The browser generates the animated GIF locally.
+
+Gestures require localhost or HTTPS. After camera opt-in the page loads MediaPipe and the model from `public/vendor/mediapipe-0.10.14/`. Video processing runs in the browser. To restore the runtime, install `@mediapipe/tasks-vision@0.10.14` in a temporary directory and copy its `vision_bundle.mjs` and `wasm/` directory together. Model sources are listed in [third-party notices](public/THIRD_PARTY_NOTICES.md).
+
 The first migration creates calendars, owner recovery sessions, private notes, and reports. Wrangler uses a local D1 database for development.
 
 See [DEPLOYMENT.md](./DEPLOYMENT.md) for the current release state and verification commands.

@@ -361,6 +361,7 @@ function startPartyCalendar() {
 }
 
 const playGifts = {
+  tree: ['Christmas Wish Tree', 'Tap the 3D tree to reveal a wish. Make a free card for a friend.', 'wish-tree.webp'],
   voice: ['Voice note', 'Record up to 30 seconds.', 'gifts/blue.webp'],
   song: ['A song for you', 'Turn a memory into a song on VoiceToSong.', 'gifts/cranberry.webp'],
   playlist: ['Holiday playlist', 'Send a playlist or make a beat.', 'gifts/plum.webp'],
@@ -385,6 +386,7 @@ function renderPlayground() {
   </section>`;
   app.querySelectorAll('.play-card').forEach(button => button.onclick = () => {
     const kind = button.dataset.demo || 'song';
+    if (kind === 'tree') { location.href = '/christmas-tree/'; return; }
     if (kind === 'sweaters') return startPartyCalendar();
     if (kind === 'story') return showStoryCreate();
     showPlayGift(kind);

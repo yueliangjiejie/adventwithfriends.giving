@@ -1,4 +1,24 @@
 /* The preview and the creation form share the first screen. */
+.tree-invite { display:none }
+.home-page:has(#home-title,#seo-home-title) .tree-invite {
+  display:flex; align-items:center; justify-content:center; gap:16px;
+  position:relative; margin:24px auto -12px; width:min(96%,760px);
+  color:#f9efdc; text-decoration:none; font:400 14px/1.45 var(--sans);
+  background:linear-gradient(105deg,#021817,#063a33 60%,#102928);
+  border:1px solid #e1be774f; border-radius:14px;
+}
+.tree-invite img { object-fit:contain; mask-image:radial-gradient(ellipse,black 52%,transparent 75%) }
+.tree-invite strong { display:block; font:700 21px/1.3 var(--serif); color:#ffe4a4 }
+.tree-invite b { margin-left:3vw; border-radius:30px; padding:10px 18px; color:#16362e; background:#ffde96; white-space:nowrap }
+.tree-invite:hover b { background:#fff2c9 }
+@media(max-width:700px) {
+  .home-page:has(#home-title,#seo-home-title) .tree-invite { gap:6px; padding:9px 6px; width:calc(100% - 26px); font-size:12px; margin:22px auto -6px }
+  .tree-invite img { width:14%; height:auto }
+  .tree-invite strong { font-size:17px; text-wrap:balance }
+  .tree-invite b { font-size:13px; padding:0; background:none; color:#ffde96; margin:0; text-align:center }
+  .tree-invite b span { display:block }
+  .tree-invite:hover b { background:none }
+}
 .home-page .brand-description, .home-page .top-nav a[href="/advent-with-friends"] { display:none; }
 .home-page .top-nav { font-size:14px; }
 .home-page .top-nav [data-help] { min-height:44px; }
@@ -34,7 +54,8 @@
 .home-workspace .length-options { min-width:0; }
 .home-workspace .create-cta { border-radius:10px; }
 @media (min-width:951px) {
-  .home-workspace .calendar-main { max-width:clamp(514px,calc(140vh - 483px),772px); width:100%; justify-self:center; }
+  .home-workspace .calendar-main { max-width:clamp(510px,calc(140vh - 520px),772px); width:100%; justify-self:center; }
+  .home-page .home-workspace .board-heading h1 { font-size:clamp(30px,min(3vw,calc(9vh - 34px)),40px) }
 }
 @media (max-width:950px) {
   .home-page .board-foot { column-gap:16px; }

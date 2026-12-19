@@ -1,5 +1,15 @@
 # Third-party notices
 
+## gifenc 1.0.3
+
+The Wish Tree uses [gifenc](https://www.npmjs.com/package/gifenc/v/1.0.3) for browser-side animated card export. [MIT license](vendor/gifenc-1.0.3/LICENSE.md).
+
+## MediaPipe Tasks Vision 0.10.14
+
+The Christmas Wish Tree loads the unmodified [@mediapipe/tasks-vision](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.14) browser module and WebAssembly runtime on camera opt-in. See the [Apache 2.0 license](vendor/mediapipe-0.10.14/LICENSE).
+
+The [Gesture Recognizer model](https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task) is served from the same versioned directory. The local copy from the [Baidu CDN](https://resource-static.cdn.bcebos.com/common/gesture_recognizer.task) matches the original model.
+
 ## Tabler Icons v3.31.0 — MIT
 
 Source: https://github.com/tabler/tabler-icons/tree/v3.31.0

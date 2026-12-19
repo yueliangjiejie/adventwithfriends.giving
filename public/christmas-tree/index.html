@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#041914">
+  <title>Christmas Wish Tree | Advent With Friends</title>
+  <meta name="description" content="Hide a letter in a Christmas tree. Send a link, open the star and save an animated Christmas card for free.">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="./tree.css">
+  <script defer src="./stories.js"></script>
+  <script defer src="./scene.js"></script>
+  <script defer src="./tree.js"></script>
+</head>
+<body>
+  <header>
+    <a id="back" href="../play" aria-label="Back to Christmas Playground">← <span>Playground</span></a>
+    <div class="brand">✧ &nbsp; Advent With Friends</div>
+    <div class="tools">
+      <button id="music" aria-pressed="false" title="Play or pause Jingle Bells">♫ &nbsp; Music</button>
+      <input id="volume" type="range" aria-label="Music volume" min="0" max="1" step="0.01" value=".24" hidden>
+      <button id="camera" aria-pressed="false" aria-controls="camera-panel">
+        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10 22 6V18L15 14Z"/></svg> Gestures
+      </button>
+    </div>
+  </header>
+  <main>
+    <section class="copy" id="reading">
+      <h1>Christmas <em>Wish Tree</em></h1>
+      <p id="wish" aria-live="polite">Tap the tree to unwrap a wish.</p>
+      <div class="actions">
+        <button class="gold" id="unwrap" disabled>✦ &nbsp; Reveal my wish</button>
+        <button id="card" disabled>Make a card</button>
+      </div>
+      <a class="write" href="#write">✧ &nbsp; Hide a letter in the star →</a>
+    </section>
+    <form class="copy" id="writer" hidden>
+      <h1>A letter in <em>the star</em></h1>
+      <p>They tap the star to open your letter and keep an animated Christmas card.</p>
+      <div class="names">
+        <label>To<input id="recipient" maxlength="24" placeholder="Their name" required></label>
+        <label>From<input id="sender" maxlength="24" placeholder="Your name" required></label>
+      </div>
+      <label>Your letter <textarea id="note" maxlength="90" rows="3" placeholder="I wish we could watch the first snow together." required></textarea></label>
+      <label>When they open the star<select id="story"></select></label>
+      <small>Anyone with the link can read your letter. Share it only with them.</small>
+      <div class="actions">
+        <button class="gold" type="button" id="preview">Preview gift ↗</button>
+        <button type="submit">Copy gift link</button>
+        <button type="button" id="share" hidden>Share</button>
+      </div>
+      <p role="status" id="sent"></p>
+      <input id="manual-link" aria-label="Gift link" readonly hidden>
+    </form>
+    <section id="stage" aria-label="Wish tree">
+      <div id="fallback"><img src="../art/wish-tree.webp" alt="A Christmas tree glowing with golden lights"><a href="./">Reload the interactive tree</a></div>
+      <canvas hidden aria-label="Tap for a wish, drag to rotate, pinch or scroll to zoom"></canvas>
+      <div class="zoom"><button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button></div>
+    </section>
+    <div class="selector">
+      <div role="group" aria-label="Choose a shape">
+        <button data-shape="whale"><svg viewBox="0 0 24 24"><path d="M17 12Q13 16 10 10C6 4 0 9 2 14S15 21 18 13Q24 12 22 6Q19 6 18 9Q15 5 12 6Q12 11 17 12ZM5 12H6"/></svg>Whale</button>
+        <button data-shape="deer"><svg viewBox="0 0 24 24"><path d="M8 11Q1 9 3 3M6 9Q9 6 7 2M16 11Q23 9 21 3M18 9Q15 6 17 2M7 13Q12 8 17 13L14 21H10ZM10 18H14"/></svg>Deer</button>
+        <button data-shape="lanterns"><svg viewBox="0 0 24 24"><path d="M7 17L4 5Q12 0 20 5L17 17Q12 20 7 17ZM7 17Q12 14 17 17M12 16V21M8 5L10 15M16 5L14 15"/></svg>Lanterns</button>
+        <button data-shape="rose"><svg viewBox="0 0 24 24"><path d="M12 22V15C4 14 5 8 5 6Q14 8 14 14Q19 13 19 5Q13 6 11 9M7 6Q8 0 17 5M12 20Q17 15 20 17Q17 21 12 20Z"/></svg>Rose</button>
+        <button data-shape="castle"><svg viewBox="0 0 24 24"><path d="M3 21V12L6 7L9 12V8L12 2L15 8V12L18 7L21 12V21ZM10 21V17Q12 13 14 17V21M3 12H9M15 12H21M9 8H15"/></svg>Castle</button>
+        <button data-shape="swans"><svg viewBox="0 0 24 24"><path d="M12 7C9 -1 3 5 7 10S8 16 2 13Q4 20 12 18Q20 20 22 13C16 16 13 15 17 10S15 -1 12 7ZM6 21H18"/></svg>Swans</button>
+        <button data-shape="tree" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 2 6 10H9L4 16H7L2 20H22L17 16H20L15 10H18Z M12 20V23"/></svg>Tree</button>
+        <button data-shape="moon"><svg viewBox="0 0 24 24"><path d="M11 2A10 10 0 1 0 22 15 9 9 0 0 1 11 2ZM18 2V10M14 6H22"/></svg>Moon</button>
+        <button data-shape="scatter"><svg viewBox="0 0 24 24"><path d="M9 4Q9 12 2 12Q9 12 9 21Q9 12 16 12Q9 12 9 4ZM18 2V9M14.5 5.5H21.5M19 15V21M16 18H22"/></svg>Scatter</button>
+        <button data-shape="heart"><svg viewBox="0 0 24 24"><path d="M12 21C8 18 2 13 2 8.5A5.5 5.5 0 0 1 12 5.4A5.5 5.5 0 0 1 22 8.5Q22 13 12 21Z"/></svg>Heart</button>
+        <button data-shape="saturn"><svg viewBox="0 0 24 24"><g transform="rotate(-30 12 12)"><circle cx="12" cy="12" r="8"/><path d="M4 10C-8 15 32 15 20 10"/></g></svg>Saturn</button>
+        <button data-shape="flower"><svg viewBox="0 0 24 24"><path d="M9 7C7 0 17 0 15 7C22 3 25 12 18 13C25 18 16 24 12 17C8 24 0 18 6 13C-1 12 2 3 9 7Z"/><circle cx="12" cy="12" r="2.5"/></svg>Flower</button>
+      </div>
+      <small>Drag to rotate &nbsp; · &nbsp; Pinch or scroll to zoom</small>
+    </div>
+  </main>
+  <aside id="camera-panel" hidden>
+    <button class="close" aria-label="Close gestures">×</button>
+    <strong>Hand gestures</strong>
+    <video muted playsinline hidden></video>
+    <p id="status" role="status">Use your camera to change shapes. Video stays on this device.</p>
+    <details id="guide" open>
+      <summary>Gesture guide</summary>
+      <p id="gesture-guide"></p>
+    </details>
+    <button class="gold" id="start">Enable camera</button>
+  </aside>
+  <dialog aria-label="Make a Christmas card">
+    <button class="close" aria-label="Close card">×</button>
+    <canvas width="1080" height="1350" aria-label="Card preview"></canvas>
+    <label>Your message <input id="message" maxlength="90" autocomplete="off"></label>
+    <button class="gold" id="animate">Save animated GIF</button>
+    <button id="save">Save PNG</button>
+    <small role="status" id="export-status"></small>
+  </dialog>
+</body>
+</html>
