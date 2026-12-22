@@ -159,6 +159,24 @@ async function restorePaidDraft(id) {
 function reportWrapEvent(name, offer_id, moment='note_wrap') {
   reportSiteEvent(name, { moment, offer_id, variant:'inline_preview' });
 }
+function reportCheckoutEvent(name, orderId, sku, props = {}) {
+  // checkout_start reports every real entry into provider checkout, so a retry
+  // emits a new start. Success, failure and cancel are marked once per order
+  // before they are reported, so repeat polls, replays and duplicate callbacks
+  // can never inflate them. Success is only ever reported by callers that hold
+  // the server-confirmed paid status, never from optimistic UI.
+  if (name !== 'checkout_start' && orderId) {
+    try {
+      const key = `hf-checkout-event-${orderId}-${name}`;
+      if (localGet(key) === '1') return;
+      localSet(key, '1');
+    } catch { /* A blocked store still reports; it may just repeat later. */ }
+  }
+  try { window.siteEvents?.track(name, { offer_id: sku, order_id: orderId, ...props }); } catch { /* Measurement must never disturb checkout. */ }
+}
+function checkoutStartReported(orderId) {
+  try { return Boolean(orderId) && localGet(`hf-checkout-event-${orderId}-checkout_start`) === '1'; } catch { return false; }
+}
 function watchWrapOffers(moment) {
   if (!window.IntersectionObserver) return () => {};
   const seen = new Set();
@@ -314,6 +332,7 @@ function mountWrappingPicker(form, door, sentNote = null) {
   return picker;
 }
 async function beginPaidCheckout(sku, calendarId = calendar?.id || '', postSend) {
+  let orderId = null;
   try {
     const token = writerToken();
     if (localStorage.getItem('hf-writer') !== token) return showToast('Enable browser storage before checkout so your purchase can return to this wallet.');
@@ -324,6 +343,7 @@ async function beginPaidCheckout(sku, calendarId = calendar?.id || '', postSend)
     localSet(pendingKey, clientKey);
     const response = await fetch('/api/shop/checkout', { method: 'POST', headers: { 'content-type': 'application/json', ...paymentHeaders() }, body: JSON.stringify({ sku, calendarId, clientKey, ...postSend }) });
     const data = await response.json();
+    orderId = data.orderId || null;
     if (data.orderId) { localSet(`hf-purchase-${calendarId || 'wallet'}`, data.orderId); localSet('hf-wallet-last-order', data.orderId); }
     if (!response.ok) { if (data.orderId) return showPurchaseStatus(data.orderId); throw new Error(data.error || 'Checkout is not available.'); }
     const destination = new URL(data.checkoutUrl);
@@ -335,9 +355,10 @@ async function beginPaidCheckout(sku, calendarId = calendar?.id || '', postSend)
       const draft = JSON.parse(localGet(draftKey(calendarId)) || 'null');
       if (draft?.door) history.replaceState(history.state, '', location.pathname + '?door=' + draft.door);
     }
+    reportCheckoutEvent('checkout_start', orderId, sku, { environment: status.environment });
     location.assign(destination.href);
     return true;
-  } catch (error) { showToast(error.message || 'Checkout could not open. Your wallet is unchanged.'); }
+  } catch (error) { reportCheckoutEvent('checkout_failure', orderId, sku); showToast(error.message || 'Checkout could not open. Your wallet is unchanged.'); }
 }
 async function showSnowflakeWallet(postSend) {
   try {
