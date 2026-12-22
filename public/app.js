@@ -297,6 +297,9 @@ async function createCalendar(event) {
     if (pricingGoldIntent) { pricingGoldIntent = false; showBoutique(); }
     window.scrollTo({ top: 0, behavior: "instant" });
   } catch (error) {
+    // One failure event per failed create attempt; a retry that succeeds still
+    // reports calendar_created exactly once, so success counts stay per real creation.
+    reportSiteEvent('task_fail', { operation: 'shared_calendar' });
     showToast(error.message);
     button.disabled = false;
     button.innerHTML = party ? "Create a party calendar →" : "Create my calendar <span aria-hidden=\"true\">→</span>";
@@ -873,6 +876,8 @@ function unwrapDoor(door) {
       try {
         openResult = await api(`calendars/${current.id}/open`, { method: 'POST', headers: { 'x-writer-token': writerToken(), authorization: `Bearer ${ownerToken(current.id)}` }, body: JSON.stringify({door:number,noteId:door.note?.id || null}) });
       } catch (error) {
+        // The failed open attempt reports task_fail; door_opened stays one per real open.
+        reportSiteEvent('task_fail', { operation: 'open_gift' });
         if (pending.isConnected) { modal.close(); showToast(error.message); }
         return;
       }
