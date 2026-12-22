@@ -14,6 +14,12 @@ window.escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;
 function track(name, props = {}) {
   if (!recipient && !navigator.webdriver) window.siteEvents?.track(name, props);
 }
+// Paid checkout outcomes share the site-wide reporting in paid-shop.js, behind
+// this page's own traffic gate: recipient previews and automated browsers
+// never check out here, so they never report checkout funnel events.
+function checkoutEvent(name, orderId, props = {}) {
+  if (!recipient && !navigator.webdriver) reportCheckoutEvent(name, orderId, sku, props);
+}
 function offer() { return {moment:'direct_gift', offer_id:sku, variant:'preview'}; }
 function fail(error) { notice.textContent = error.message || 'Please try again.'; notice.scrollIntoView({block:'nearest'}); }
 function walletHeaders() {
@@ -127,12 +133,17 @@ async function checkout() {
       purchase = error.orderId; saveDraft();
       return preview();
     }
+    checkoutEvent('checkout_failure', null);
     throw error;
   } finally { controls.inert = false; }
   purchase = result.orderId; saveDraft();
   localStorage.setItem('hf-wallet-last-order', result.orderId);
   const url = new URL(result.checkoutUrl);
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.waffo.ai')) throw new Error('Unable to verify this checkout address.');
+  if (url.protocol !== 'https:' || !url.hostname.endsWith('.waffo.ai')) {
+    checkoutEvent('checkout_failure', purchase);
+    throw new Error('Unable to verify this checkout address.');
+  }
+  checkoutEvent('checkout_start', purchase);
   location.assign(url.href);
 }
 function sharePanel(id) {
@@ -191,6 +202,9 @@ async function preview() {
   if (uuid.test(purchase)) {
     const result = await request('shop/orders/'+purchase,'GET',undefined,walletHeaders());
     if (current !== draft || $('#viewer').hidden) return;
+    if (result.status === 'paid') checkoutEvent('checkout_success', purchase, { environment: result.environment });
+    else if (result.status === 'expired' && !result.replaced) checkoutEvent('checkout_failure', purchase, { environment: result.environment, retryable: Boolean(result.canRetry) });
+    else if (result.status === 'checkout' && checkoutStartReported(purchase)) checkoutEvent('checkout_cancel', purchase, { environment: result.environment });
     if (!result.canRetry) {
       const payment = document.createElement('p');
       payment.setAttribute('role','status');

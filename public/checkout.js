@@ -62,6 +62,7 @@ async function showPurchaseStatus(orderId) {
       if(!modal.open||!modalContent.querySelector(`[data-purchase="${orderId}"]`))return;
       const message=modalContent.querySelector('#purchase-message');
       if(result.status==='paid') {
+        reportCheckoutEvent('checkout_success',orderId,result.sku,{environment:result.environment});
         history.replaceState(history.state,'',result.postSend?'/calendar/'+encodeURIComponent(result.calendarId):location.pathname);
         localSet(result.sku==='calendar_gold'?'hf-checkout-calendar-'+result.calendarId:`hf-checkout-${result.sku}`,'');
         modal.close();
@@ -90,6 +91,8 @@ async function showPurchaseStatus(orderId) {
         }
         return;
       }
+      if(result.status==='expired'&&!result.replaced)reportCheckoutEvent('checkout_failure',orderId,result.sku,{environment:result.environment,retryable:Boolean(result.canRetry)});
+      else if(result.status==='checkout'&&checkoutStartReported(orderId))reportCheckoutEvent('checkout_cancel',orderId,result.sku,{environment:result.environment});
       const messages={
         refunded:'This purchase was refunded. Its paid decoration is no longer active.',
         review:'This order needs a payment review. Contact support with the order reference below before paying again.',
