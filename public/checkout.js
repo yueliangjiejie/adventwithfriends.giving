@@ -92,7 +92,6 @@ async function showPurchaseStatus(orderId) {
         return;
       }
       if(result.status==='expired'&&!result.replaced)reportCheckoutEvent('checkout_failure',orderId,result.sku,{environment:result.environment,retryable:Boolean(result.canRetry)});
-      else if(result.status==='checkout'&&checkoutStartReported(orderId))reportCheckoutEvent('checkout_cancel',orderId,result.sku,{environment:result.environment});
       const messages={
         refunded:'This purchase was refunded. Its paid decoration is no longer active.',
         review:'This order needs a payment review. Contact support with the order reference below before paying again.',

@@ -43,13 +43,15 @@ assert.ok(htmlFiles.length > 0, 'expected HTML pages under public/');
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   const label = path.relative(publicDir, file);
-  const privateLink = ['gift.html', 'countdown.html'].includes(label);
+  const offlineLetter = label === 'christmas-tree/index.html';
+  const privateLink = offlineLetter || ['gift.html', 'countdown.html'].includes(label);
   const scripts = [...html.matchAll(/<script[^>]*\ssrc=["']([^"'?]+)/g)].map(m => m[1]);
   for (const src of ['/analytics-config.js', '/analytics.js']) {
     assert.equal(scripts.filter(s => s === src).length, privateLink ? 0 : 1, label + ' ' + src);
   }
   assert(!scripts.some(s => /^https?:|^\/\/|^\/(clarity|analytics-boot)\.js/.test(s)), label+' must not bootstrap vendors separately');
-  if (privateLink) assert(scripts.includes('/site-events.js'),label+' needs the sender-only event helper');
+  if (offlineLetter) assert(!scripts.includes('/site-events.js'), label+' keeps private letters offline');
+  else if (privateLink) assert(scripts.includes('/site-events.js'),label+' needs the sender-only event helper');
   else assert(scripts.indexOf('/analytics-config.js') < scripts.indexOf('/analytics.js'),label+' must load settings first');
 }
 

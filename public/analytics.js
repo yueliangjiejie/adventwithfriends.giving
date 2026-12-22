@@ -41,14 +41,11 @@
     } catch (error) { return false; }
   }
 
-  // Entrance dedupe key: the session's first-seen external referrer, kept in
-  // sessionStorage as { referrer, at }. Returns true only for the first
-  // entrance of this browser session, so a refresh, an in-site navigation or a
-  // back/forward traversal never records a second entry event.
-  function firstEntrance(referrerHost) {
+  // Remember only whether this tab has already recorded an entrance.
+  function firstEntrance() {
     try {
       if (window.sessionStorage.getItem('shipsite-entry')) return false;
-      window.sessionStorage.setItem('shipsite-entry', JSON.stringify({ referrer: referrerHost || '', at: new Date().toISOString() }));
+      window.sessionStorage.setItem('shipsite-entry', '1');
       return true;
     } catch (error) { return false; }
   }
@@ -59,7 +56,7 @@
     // the repository's browser tests — and bot traffic must not pollute the record.
     if (navigator.webdriver) return;
     var safeProps = props || {};
-    if (testMode()) safeProps.test_mode = true;
+    if (testMode()) { safeProps.test_mode = true; safeProps.probe = 1; }
     var at = new Date().toISOString();
     try {
       (window.__shipsiteEvents = window.__shipsiteEvents || []).push({ name: name, path: eventPath(), at: at });
@@ -67,9 +64,9 @@
     try {
       // Mirror into every analytics platform the page loads (production only), so the
       // owner opens a vendor's recordings filtered on one funnel step.
-      if (window.gtag) window.gtag('event', name, safeProps);
-      if (window.plausible) window.plausible(name, { props: safeProps });
-      if (window.clarity) {
+      if (!safeProps.probe && window.gtag) window.gtag('event', name, safeProps);
+      if (!safeProps.probe && window.plausible) window.plausible(name, { props: safeProps });
+      if (!safeProps.probe && window.clarity) {
         window.clarity('event', name);
         window.clarity('set', 'funnel_step', name);
       }
@@ -105,7 +102,7 @@
     // first-seen-external-referrer key above — only the session's first
     // external referrer (or a referrer-less landing) records the entry.
     var entranceEligible = (!document.referrer || external) && (!navigation || navigation.type !== 'reload');
-    if (entranceEligible && firstEntrance(external ? referrerHost : '')) props.entrance = true;
+    if (entranceEligible && firstEntrance()) props.entrance = true;
     track('page_view', props);
   } catch (error) { /* A broken referrer must never break the page view. */ }
 
@@ -117,7 +114,7 @@
 
   // Everything below loads vendor tags; on any non-production origin the loader stays
   // completely silent.
-  if (location.hostname !== PRODUCTION_HOSTNAME) return;
+  if (location.hostname !== PRODUCTION_HOSTNAME || testMode()) return;
 
   var analyticsTags = window.analyticsTags || {};
 

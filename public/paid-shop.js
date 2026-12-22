@@ -168,14 +168,11 @@ function reportCheckoutEvent(name, orderId, sku, props = {}) {
   if (name !== 'checkout_start' && orderId) {
     try {
       const key = `hf-checkout-event-${orderId}-${name}`;
-      if (localGet(key) === '1') return;
-      localSet(key, '1');
+      if (localStorage.getItem(key) === '1') return;
+      localStorage.setItem(key, '1');
     } catch { /* A blocked store still reports; it may just repeat later. */ }
   }
-  try { window.siteEvents?.track(name, { offer_id: sku, order_id: orderId, ...props }); } catch { /* Measurement must never disturb checkout. */ }
-}
-function checkoutStartReported(orderId) {
-  try { return Boolean(orderId) && localGet(`hf-checkout-event-${orderId}-checkout_start`) === '1'; } catch { return false; }
+  try { window.siteEvents?.track(name, { offer_id: sku, ...props }); } catch { /* Measurement must never disturb checkout. */ }
 }
 function watchWrapOffers(moment) {
   if (!window.IntersectionObserver) return () => {};

@@ -204,7 +204,6 @@ async function preview() {
     if (current !== draft || $('#viewer').hidden) return;
     if (result.status === 'paid') checkoutEvent('checkout_success', purchase, { environment: result.environment });
     else if (result.status === 'expired' && !result.replaced) checkoutEvent('checkout_failure', purchase, { environment: result.environment, retryable: Boolean(result.canRetry) });
-    else if (result.status === 'checkout' && checkoutStartReported(purchase)) checkoutEvent('checkout_cancel', purchase, { environment: result.environment });
     if (!result.canRetry) {
       const payment = document.createElement('p');
       payment.setAttribute('role','status');
