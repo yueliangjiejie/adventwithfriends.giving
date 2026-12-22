@@ -26,12 +26,40 @@
   // The site's one event helper: anonymous counts only (the config's default
   // "aggregate" measurement mode) — no sid, and nothing is kept in the browser
   // to measure.
+  // Anonymous/QA test traffic: an automated browser (navigator.webdriver) or any
+  // visit that carries ?shipsite_test=1 is tagged test_mode=true in the events
+  // table for its whole session (persisted in sessionStorage), so it can be
+  // filtered out of production counts without changing the reporting path.
+  function testMode() {
+    try {
+      if (navigator.webdriver) return true;
+      if (new URLSearchParams(location.search).get('shipsite_test') === '1') {
+        window.sessionStorage.setItem('shipsite-test-session', '1');
+        return true;
+      }
+      return window.sessionStorage.getItem('shipsite-test-session') === '1';
+    } catch (error) { return false; }
+  }
+
+  // Entrance dedupe key: the session's first-seen external referrer, kept in
+  // sessionStorage as { referrer, at }. Returns true only for the first
+  // entrance of this browser session, so a refresh, an in-site navigation or a
+  // back/forward traversal never records a second entry event.
+  function firstEntrance(referrerHost) {
+    try {
+      if (window.sessionStorage.getItem('shipsite-entry')) return false;
+      window.sessionStorage.setItem('shipsite-entry', JSON.stringify({ referrer: referrerHost || '', at: new Date().toISOString() }));
+      return true;
+    } catch (error) { return false; }
+  }
+
   function track(name, props) {
     // Automated browsers (Playwright/WebDriver) are not visitors: their page views
     // must not create data requests — browsing the site has to stay write-free for
     // the repository's browser tests — and bot traffic must not pollute the record.
     if (navigator.webdriver) return;
     var safeProps = props || {};
+    if (testMode()) safeProps.test_mode = true;
     var at = new Date().toISOString();
     try {
       (window.__shipsiteEvents = window.__shipsiteEvents || []).push({ name: name, path: eventPath(), at: at });
@@ -73,7 +101,11 @@
     if (external) props.referrer = referrerHost;
     var utmSource = new URLSearchParams(location.search).get('utm_source');
     if (utmSource) props.utm_source = utmSource;
-    if ((!document.referrer || external) && (!navigation || navigation.type !== 'reload')) props.entrance = true;
+    // One entrance per session: the reload guard plus the sessionStorage
+    // first-seen-external-referrer key above — only the session's first
+    // external referrer (or a referrer-less landing) records the entry.
+    var entranceEligible = (!document.referrer || external) && (!navigation || navigation.type !== 'reload');
+    if (entranceEligible && firstEntrance(external ? referrerHost : '')) props.entrance = true;
     track('page_view', props);
   } catch (error) { /* A broken referrer must never break the page view. */ }
 
