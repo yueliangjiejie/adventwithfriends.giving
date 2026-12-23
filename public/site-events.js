@@ -127,7 +127,18 @@
     safe(() => {
       (window.__shipsiteEvents = window.__shipsiteEvents || []).push({ name, path, at: new Date().toISOString() });
     });
-    mirrorToPlatforms(name, clean);
+    const tagged = new URLSearchParams(location.search).get('shipsite_test') === '1';
+    let testVisit = tagged || clean.environment === 'test';
+    safe(() => {
+      if (tagged) sessionStorage.setItem('shipsite-test-session', '1');
+      if (sessionStorage.getItem('shipsite-test-session') === '1') testVisit = true;
+    });
+    if (testVisit) {
+      clean.probe = 1;
+      clean.test_mode = true;
+    } else {
+      mirrorToPlatforms(name, clean);
+    }
     send({ name, path, props: clean });
     return true;
   }

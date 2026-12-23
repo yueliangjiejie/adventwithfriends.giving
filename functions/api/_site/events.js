@@ -42,6 +42,9 @@ async function handle(request, env) {
   // The four payment names are written only by the payment webhook itself: a
   // browser-reported purchase is never a payment, so refuse and store nothing.
   if (isPaymentEventName(event.name)) return fail("Payments are recorded only by the payment webhook, never from the browser.");
+  if (data.props?.probe === 1 || data.props?.test_mode === true) {
+    return json({ recorded: false, excluded: true });
+  }
   const result = await recordEvent(env, event);
   if (!result.recorded) return json({ recorded: false }, 202);
   return json({ recorded: true, id: result.id, name: event.name, path: event.path, occurredAt: result.occurredAt });
